@@ -4,6 +4,14 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-28 — Drume: sala nova + mecânica de invocação
+
+- **Mapa novo** `drume_room.otbm` (crop 67×44 z=7, arena de 753 sqm conectados): boss em {1049,1033}, spawn do jogador em {1059,1033}. 25 sprites de tile + 38 patterns importados.
+- **Escolta de nascimento**: o Drume aparece com 4 Usurper Knights + 4 Usurper Archers ao redor (engine `arenaBossBindMechanics` + espelho `drumeBossInit` no cliente).
+- **Summon recorrente**: 1 oficial por vez — Preceptor Lazare, Grand Commander Soeren ou Grand Chaplain Gaunder (`summonSlugs` + `summonMax:1`). A engine ganhou paridade com o cliente para múltiplos slugs e cap de summons vivos; a skill é injetada no `MONSTERS` do servidor via `registerMonsters` (antes o Drume nunca invocava fora do cliente).
+
+---
+
 ## 2026-11-28 — Anti-dupe no claim de reward de boss
 
 - O claim era decidido numa **cópia** do baú (descritor da instância ou save do char na cidade) — duas requisições concorrentes (outro char da conta, 2ª sessão, ou claim na cidade logo após o fim da instância) liam o baú ainda cheio e o `pouchDelta` somava os itens **duas vezes** no shared.

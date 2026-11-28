@@ -111,6 +111,8 @@ function arenaBossBindMechanics(c, now) {
     brainheadBossInit(c, player);
   if (id === "adventurer-group" && typeof adventurerGroupBossInit === "function" && !c.ag)
     adventurerGroupBossInit(c, player);
+  if (id === "drume" && typeof drumeBossInit === "function" && !c.drumeAdds)
+    drumeBossInit(c, player);
   if (id === "eldritch-dragon-lord" && typeof eldritchBossInit === "function" && !c.eld)
     eldritchBossInit(c, player);
   if (id === "ice-horror" && typeof iceHorrorBossInit === "function" && !c.iceH)

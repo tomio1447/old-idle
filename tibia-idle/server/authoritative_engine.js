@@ -83,6 +83,10 @@ require("../game/js/roost-graveborn.js").registerMonsters(MONSTERS);
 /* Court Warlock (Order of the Stag, update 15.20): boss + Raubritters
  * — fichas oficiais registradas no MONSTERS. */
 require("../game/js/court-warlock.js").registerMonsters(MONSTERS);
+/* Drume (Order of the Lion, 250+): a skill de summon dos oficiais
+ * (summonSlugs/summonMax) é injetada pelo patch — sem isto a autoridade
+ * lutava só com as skills do dump e o Drume nunca invocava. */
+require("../game/js/drume-boss.js").registerMonsters(MONSTERS);
 /* The Mega Magmaoid (Dwelling of the Forgotten, 250+): boss oficial do
  * update 12.70 ausente do dump Canary — ficha oficial no patch. */
 require("../game/js/mega-magmaoid-boss.js").registerMonsters(MONSTERS);
@@ -5177,20 +5181,33 @@ function runMobSkills(auth,mob,victim,now,stepTs,mobHitIdx,dt){
       // Summon genérico do Canary (ex.: Leiden invoca 1-2 Barkless Fanatic).
       // O skill carrega summonSlug/summonCount quando o import encontra o
       // <summon name="..."/> no XML do monstro.
-      if(sk.summonSlug&&monsterDef(sk.summonSlug)){
+      // summonSlugs + summonMax (ex.: Drume alterna entre os 3 oficiais e
+      // mantém no máximo 1 vivo) — paridade do cliente (combat.js).
+      const slugs=sk.summonSlugs&&sk.summonSlugs.length?sk.summonSlugs:(sk.summonSlug?[sk.summonSlug]:[]);
+      const valid=slugs.filter((s)=>monsterDef(s));
+      if(valid.length){
         if(random(auth)*100>=(sk.ch===undefined?15:sk.ch))continue;
-        const count=Math.max(1,Number(sk.summonCount)||1);
+        const cap=Number(sk.summonMax)||0;
+        let count=Math.max(1,Number(sk.summonCount)||1);
+        if(cap>0){
+          const current=(auth.mobs||[]).filter((m2)=>m2&&m2.hp>0&&
+            valid.indexOf(m2.slug)!==-1).length;
+          count=Math.min(count,cap-current);
+        }
+        const w=Number(auth.gridW)||30,h=Number(auth.gridH)||30;
+        const bx=Number.isFinite(Number(mob.cx))?Number(mob.cx):Math.floor(w/2);
+        const by=Number.isFinite(Number(mob.cy))?Number(mob.cy):Math.floor(h/2);
         for(let n=0;n<count;n++){
-          const add=makeMob(auth,String(sk.summonSlug),false);
+          const slug=valid.length>1?valid[Math.floor(random(auth)*valid.length)]:valid[0];
+          const add=makeMob(auth,String(slug),false);
           if(!add)break;
           add.summoned=true;
-          const w=Number(auth.gridW)||30,h=Number(auth.gridH)||30;
-          const cell=claimSpawnCell(auth,Math.floor(w/2)+((n%3)-1),Math.floor(h/2)+Math.floor(n/3));
+          const cell=claimSpawnCell(auth,bx+((n%3)-1),by+Math.floor(n/3));
           add.cx=cell.cx;add.cy=cell.cy;
           add.x=(add.cx+.5)/w;add.y=(add.cy+.5)/h;add.sx=add.x;add.sy=add.y;
           auth.mobs=auth.mobs||[];auth.mobs.unshift(add);
           auth.events=auth.events||[];
-          auth.events.push({t:"spawn",slug:String(sk.summonSlug),x:add.x,y:add.y,
+          auth.events.push({t:"spawn",slug:String(slug),x:add.x,y:add.y,
             targetId:String(add.id),screen:true,ts:stepTs});
         }
       }
@@ -7831,6 +7848,28 @@ function arenaBossBindMechanics(auth,now){
       m.brainHeadAdd=true;m.exp=0;m.speed=0;
       if(m.def)m.def=Object.assign({},m.def,{speed:0});
       m.staticAttack=100;m.noMove=true;
+      const cell=claimSpawnCell(auth,bx+dx,by+dy);
+      m.cx=cell.cx;m.cy=cell.cy;m.x=(m.cx+.5)/w;m.y=(m.cy+.5)/h;
+      m.sx=m.x;m.sy=m.y;
+      auth.mobs.unshift(m);
+      auth.events.push({t:"spawn",slug:m.slug,x:m.x,y:m.y,
+        targetId:String(m.id),screen:true,ts:now});
+    }
+  }
+  /* Drume (Order of the Lion): nasce escoltado por 4 Usurper Knights +
+   * 4 Usurper Archers ao redor da célula do boss. Espelho do cliente
+   * (drumeBossInit em drume-boss.js). */
+  if(auth.bossId==="drume"&&!auth.drumeAdds){
+    auth.drumeAdds={startedAt:now};
+    const bx=Number(boss.cx)||0,by=Number(boss.cy)||0;
+    const w=Number(auth.gridW)||30,h=Number(auth.gridH)||30;
+    const DRUME_ADDS=[["usurper-knight",-1,-1],["usurper-knight",1,-1],
+      ["usurper-knight",-1,1],["usurper-knight",1,1],
+      ["usurper-archer",-2,0],["usurper-archer",2,0],
+      ["usurper-archer",0,-2],["usurper-archer",0,2]];
+    for(const [slug,dx,dy] of DRUME_ADDS){
+      const m=makeMob(auth,slug,false);if(!m)continue;
+      m.summoned=true;m.bossHelper=true;
       const cell=claimSpawnCell(auth,bx+dx,by+dy);
       m.cx=cell.cx;m.cy=cell.cy;m.x=(m.cx+.5)/w;m.y=(m.cy+.5)/h;
       m.sx=m.x;m.sy=m.y;
