@@ -4,6 +4,15 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-28 — Nova hunt 250+: Usurpers Bounac
+
+- Mapa `usurper_bounac.otbm` (80×61 z=7, fortaleza completa; pátio jogável de ~737 sqm conectados): spawn em {1055,1057}, zona de respawn {1042,1038}–{1053,1047} (95 sqm caminháveis).
+- **Usurper Warlock + Usurper Knight + Usurper Archer**, respawn de **8–10** monstros por wave.
+- **Mini boss Ancient Lion Knight** com **0,01%** de chance por slot de spawn (peso 1/10000 — mesma convenção do Ugly Monster/Mawhawk/oficiais do Falcon Bastion); nasce flaggado como mini boss (loot/exp de boss).
+- 24 sprites de tile + 46 patterns importados.
+
+---
+
 ## 2026-11-28 — Drume: sala nova + mecânica de invocação
 
 - **Mapa novo** `drume_room.otbm` (crop 67×44 z=7, arena de 753 sqm conectados): boss em {1049,1033}, spawn do jogador em {1059,1033}. 25 sprites de tile + 38 patterns importados.
