@@ -2429,6 +2429,8 @@ button.full { width: 100%; }
 }
 .tab.active { background: var(--panel); color: var(--gold); }
 .tab:hover { color: var(--text-bright); }
+.helper-tab-icon { width: 16px; height: 16px; image-rendering: pixelated;
+  vertical-align: -4px; margin-right: 4px; object-fit: contain; }
 
 /* ---------------------------------------------------------- inventario */
 .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, 32px); gap: 2px; }  /* v32 */

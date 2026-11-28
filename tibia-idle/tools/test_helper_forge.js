@@ -51,6 +51,27 @@ const combat = read("game/js/combat.js");
 ok(combat.includes("forgeHelperAutoRun(p)"), "combat.js não chama forgeHelperAutoRun");
 ok(combat.includes('"helper-forge"') || combat.includes('nome: "helper-forge"'), "evento helper-forge ausente");
 
+// --- ícones das tabs do Helper ---
+ok(html.includes('assets/item/ultimate-health-potion.gif'), "ícone Cura (ultimate health potion)");
+ok(html.includes('assets/item/stone-skin-amulet.png'), "ícone Equipamento (stoneskin amulet)");
+ok(html.includes('id="helper-atk-icon"'), "ícone dinâmico da aba Ataque");
+ok(html.includes('assets/spell/icon-48.png'), "ícone Combo (exevo gran mas flam)");
+ok(html.includes('assets/item/exalted-core.gif'), "ícone Forja (exalted core)");
+ok(ui.includes("helper-atk-icon") && ui.includes("stanceIconByVoc"), "mapa de postura por vocação ausente");
+for (const v of ["knight: \"187\"", "paladin: \"189\"", "sorcerer: \"198\"", "druid: \"203\"", "monk: \"163\""])
+  ok(ui.includes(v), "stanceIconByVoc falta " + v);
+// ícones existem em disco
+for (const a of ["game/assets/spell/icon-187.png", "game/assets/spell/icon-189.png",
+  "game/assets/spell/icon-198.png", "game/assets/spell/icon-203.png", "game/assets/spell/icon-163.png",
+  "game/assets/spell/icon-48.png", "game/assets/spell/icon-7.png", "game/assets/spell/icon-123.png",
+  "game/assets/item/ultimate-health-potion.gif", "game/assets/item/stone-skin-amulet.png",
+  "game/assets/item/exalted-core.gif"])
+  ok(fs.existsSync(path.join(ROOT, a)), "asset ausente: " + a);
+// label dentro de span (data-i18n usa textContent — mataria o <img>)
+ok(html.includes('helper-tab-icon" src="assets/item/ultimate-health-potion.gif" alt=""><span data-i18n="tab.heal">'),
+  "label de Cura sem span (i18n apagaria o ícone)");
+ok(read("game/css/layout.css").includes(".helper-tab-icon"), "CSS .helper-tab-icon ausente");
+
 // --- funcional: forgeHelperAutoRun no sandbox com forge.js/forgedata.js reais ---
 const sandbox = {
   window: {}, isVip: () => true,

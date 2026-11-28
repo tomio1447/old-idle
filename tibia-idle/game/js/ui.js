@@ -3926,6 +3926,19 @@ function renderHelper(p) {
   if (!canHealFriend && friendPanel) friendPanel.style.display = "none";
   if (typeof renderHealFriend === "function") renderHealFriend(p);
   if (typeof renderForgeHelper === "function") renderForgeHelper(p);
+  // Ícone da aba ATAQUE = a postura da vocação (stances do 15.25; monk usa
+  // Virtue of Justice — não tem stance própria no jogo).
+  const atkIcon = document.getElementById("helper-atk-icon");
+  if (atkIcon) {
+    const stanceIconByVoc = {
+      knight: "187", "elite knight": "187",
+      paladin: "189", "royal paladin": "189",
+      sorcerer: "198", "master sorcerer": "198",
+      druid: "203", "elder druid": "203",
+      monk: "163", "exalted monk": "163",
+    };
+    atkIcon.src = "assets/spell/icon-" + (stanceIconByVoc[p.voc] || "187") + ".png";
+  }
   const comboEl = $("#helper-combo");
   if (healEl) {
     // A aba Cura contém somente autocura. Spells de aliado (exura sio,

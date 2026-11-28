@@ -4,6 +4,12 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-28 — Ícones nas abas do Helper
+
+- **Cura**: Ultimate Health Potion · **Curar aliado**: exura sio · **Escudo mágico**: utamo vita · **Equipamento**: Stone Skin Amulet · **Ataque**: postura da vocação (Blood Rage knight / Sharpshooter paladin / Master of Flames sorcerer / Shared Conservation druid / Virtue of Justice monk) · **Combo**: exevo gran mas flam · **Forja**: Exalted Core. Labels viraram `<span data-i18n>` dentro da tab — o i18n escreve `textContent` e apagaria o `<img>` se ficasse na div.
+
+---
+
 ## 2026-11-28 — Aba FORJA no Helper (VIP) no lugar de Magias
 
 - **Aba MAGIAS removida do Helper** — era só consulta (a rotação de magias já é montada pela aba COMBO e a cura pela HEAL); `renderSpells` e o painel saíram junto.
