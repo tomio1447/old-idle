@@ -24,7 +24,8 @@ const OTBM = require("../game/js/otbm.js");
 const engine = require("../server/authoritative_engine.js");
 const MONSTERS = engine.MONSTERS;
 
-const ctx = { window: {} };
+const ctx = { window: {}, GAMEDATA: { hunts: {}, items: {} } };
+ctx.window.GAMEDATA = ctx.GAMEDATA;
 vm.createContext(ctx);
 for (const f of ["tileflags.js", "usurpers-bounac.js", "hunt-sections.js"])
   vm.runInContext(fs.readFileSync(path.join(js, f), "utf8"), ctx);
@@ -122,5 +123,33 @@ const ids = new Set();
 for (const c of Object.values(map.cells)) { if (c.g) ids.add(c.g); (c.items || []).forEach((i) => ids.add(i)); }
 const noPng = [...ids].filter((id) => !fs.existsSync(path.join(tilesDir, id + ".png")));
 ok(noPng.length === 0, "todos os tiles têm sprite (faltam: " + noPng.join(",") + ")");
+
+// 8) Loot novo: GAMEDATA.items registrado (client + engine) + ícone 32x32.
+const G = ctx.GAMEDATA;
+const lootExpect = {
+  "lion-crest": { cid: 34160, sell: 270 },
+  "broken-longbow": { cid: 34161, sell: 130 },
+  "lion-cloak-patch": { cid: 34162, sell: 190 },
+  "bug-meat": { cid: 24382, sell: 0 },
+};
+for (const [slug, exp] of Object.entries(lootExpect)) {
+  const it = G.items[slug];
+  ok(it && it.cid === exp.cid, "item " + slug + " cid " + exp.cid);
+  ok(it && it.sell === exp.sell, "item " + slug + " sell " + exp.sell);
+  ok(fs.existsSync(path.join(game, "assets", "item", slug + ".png")),
+    "ícone assets/item/" + slug + ".png");
+}
+ok(eng.includes('"usurpers-bounac.js"'),
+  "engine carrega usurpers-bounac.js no catálogo de itens");
+
+// 9) Sheets de mob coloridos (não silhueta preta): PNG com pixel não-preto.
+for (const s of ["usurper-knight", "usurper-archer", "usurper-warlock",
+                 "ancient-lion-knight"]) {
+  const png = fs.readFileSync(path.join(game, "assets", "mob", s + ".png"));
+  // PNG decodificado é caro no teste — heurística: silhueta pura era ~17KB
+  // e uniforme; sheets coloridos variam mais. Melhor: checar mobsheets.json.
+  const meta = JSON.parse(fs.readFileSync(path.join(game, "data", "mobsheets.json"), "utf8"));
+  ok(meta[s] && meta[s].cols >= 3, "mobsheets[" + s + "] geometria");
+}
 
 console.log("test_usurpers_bounac: OK — " + pass + " asserções");

@@ -4,6 +4,13 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-28 — Fix: sprites e loot da Usurpers Bounac
+
+- **Outfits sem cor corrigidas**: os sheets dos usurpers e dos Ancient Lions estavam como silhueta preta — nunca passaram pelo `colorize_monsters_canary.py`. Regerados com as cores e addons oficiais do Canary (lookHead/Body/Legs/Feet + lookAddons dos .lua): usurper-knight/archer/warlock, hardened-usurper-\*, ancient-lion-knight/archer/warlock e usurper-commander.
+- **4 ícones de loot que davam 404**: lion-crest (34160), broken-longbow (34161), lion-cloak-patch (34162) e bug-meat (24382) renderizados 32×32 do DAT convertido e registrados em `GAMEDATA.items` — preços oficiais Yasir (270/130/190) e bug-meat sem comprador NPC (sell 0). `usurpers-bounac.js` entrou no catálogo de itens da engine (Sell All no servidor).
+
+---
+
 ## 2026-11-28 — Nova hunt 250+: Usurpers Bounac
 
 - Mapa `usurper_bounac.otbm` (80×61 z=7, fortaleza completa; pátio jogável de ~737 sqm conectados): spawn em {1055,1057}, zona de respawn {1042,1038}–{1053,1047} (95 sqm caminháveis).

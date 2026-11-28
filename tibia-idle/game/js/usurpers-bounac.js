@@ -13,6 +13,34 @@
   if (typeof GAMEDATA === "undefined") return;
   if (!GAMEDATA.hunts) GAMEDATA.hunts = {};
 
+  /* Loot novo + preços NPC oficiais (TibiaWiki): os três creature products
+   * dos usurpers vendem ao Yasir; bug-meat não tem comprador NPC
+   * (sell=0, sem valor inventado). */
+  const items = GAMEDATA.items;
+  const registerLootItem = (slug, def) => {
+    const sell = Math.max(0, Math.floor(Number(def.sell) || 0));
+    const npcSell = def.npcSell != null
+      ? Math.max(0, Math.floor(Number(def.npcSell) || 0))
+      : sell;
+    const base = Object.assign({ s: null, t: "loot" }, def, { sell, npcSell });
+    if (!items[slug]) items[slug] = base;
+    else {
+      items[slug].sell = sell;
+      items[slug].npcSell = npcSell;
+      if (def.n && !items[slug].n) items[slug].n = def.n;
+      if (def.cid && items[slug].cid == null) items[slug].cid = def.cid;
+      if (def.w != null && items[slug].w == null) items[slug].w = def.w;
+    }
+  };
+  const bounacLootItems = {
+    "lion-crest":       { n: "lion crest", cid: 34160, w: 2, sell: 270 },
+    "broken-longbow":   { n: "broken longbow", cid: 34161, w: 5, sell: 130 },
+    "lion-cloak-patch": { n: "lion cloak patch", cid: 34162, w: 5, sell: 190 },
+    "bug-meat":         { n: "bug meat", cid: 24382, w: 11, sell: 0 },
+  };
+  Object.keys(bounacLootItems).forEach(
+    (slug) => registerLootItem(slug, bounacLootItems[slug]));
+
   GAMEDATA.hunts["usurpers-bounac"] = {
     name: "Usurpers Bounac",
     level: 250,

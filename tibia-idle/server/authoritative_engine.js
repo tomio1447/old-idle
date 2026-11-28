@@ -583,7 +583,8 @@ try{
     "magma-bubble.js","sugar-daddy.js","sugar-mommy.js","gnomprona.js",
     "azzilon-castle.js","lion-sanctum.js","elder-wyrm-darashia.js",
     "warzone9.js","nimmersatt.js","podzilla-bottom.js","rootkraken-boss.js",
-    "umbral-creation.js","urmahlullu.js","bloodrotten.js"]){
+    "umbral-creation.js","urmahlullu.js","bloodrotten.js",
+    "usurpers-bounac.js"]){
     try{vm.runInNewContext(fs.readFileSync(path.join(js,f),"utf8"),sandbox);}catch(_f){/* opcional */}
   }
   const gd=sandbox.GAMEDATA&&sandbox.GAMEDATA.items||{};
