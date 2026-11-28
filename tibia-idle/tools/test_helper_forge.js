@@ -58,6 +58,11 @@ ok(html.includes('id="helper-atk-icon"'), "ícone dinâmico da aba Ataque");
 ok(html.includes('assets/spell/icon-48.png'), "ícone Combo (exevo gran mas flam)");
 ok(html.includes('assets/item/exalted-core.gif'), "ícone Forja (exalted core)");
 ok(ui.includes("helper-atk-icon") && ui.includes("stanceIconByVoc"), "mapa de postura por vocação ausente");
+// Regressão: renderForgeHelper não pode estar dentro de comentário não
+// fechado (/* sem */) — a função inteira era engolida e a aba ficava vazia.
+const beforeFn = ui.slice(0, ui.indexOf("function renderForgeHelper"));
+ok(beforeFn.lastIndexOf("/*") < beforeFn.lastIndexOf("*/"),
+  "comentário não fechado engole renderForgeHelper");
 for (const v of ["knight: \"187\"", "paladin: \"189\"", "sorcerer: \"198\"", "druid: \"203\"", "monk: \"163\""])
   ok(ui.includes(v), "stanceIconByVoc falta " + v);
 // ícones existem em disco

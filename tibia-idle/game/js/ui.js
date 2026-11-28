@@ -4507,10 +4507,9 @@ function renderNpcQuick() {
   el.innerHTML = "";
 }
 
-/* Painel "Magias": o grimorio completo da vocacao — SOMENTE LEITURA.
- *
- * Mostra TODAS as magias que a vocacao tem no 15.x (nao so as ofensivas),
- * agrupadas por tipo, com o icone oficial, as palavras, o custo e — o mais
+/* Painel "Forja" (VIP): automacoes da Exaltation Forge —
+ * auto aumentar limite de Dust e auto converter Slivers em Exalted Cores.
+ * Conta free ve os botoes bloqueados com o motivo no tooltip. */
 function renderForgeHelper(p) {
   const box = $("#helper-forge");
   if (!box) return;
