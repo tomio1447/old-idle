@@ -185,7 +185,36 @@ const store = await getDb();
   must(!stale.ok && stale.error === "INSTANCE_VERSION_CONFLICT",
     "versão stale não gerou INSTANCE_VERSION_CONFLICT");
 }
+// 6) DUPE de reward: claim decidido numa cópia atrasada (outro char/sessão
+//    coletou primeiro) — chestRemovalApply devolve o shortfall e o split
+//    estorna do pouch o que o baú vivo não continha.
+{
+  must(serverSource.includes("opts.staleClaimed"),
+    "split não reporta o estorno do claim atrasado (staleClaimed)");
+  const fnSrc = serverSource.match(/function chestRemovalApply\(shared, removal\) \{[\s\S]*?\n\}/)[0];
+  const chestRemovalApply = eval("(" + fnSrc + ")");
+  const shared = { rewardChest: { sword: 3 }, rewardChestBundles: [{ id: "b1", items: { sword: 3 } }] };
+  // Claim legítimo: remove tudo, sem shortfall.
+  let short = chestRemovalApply(shared, { items: { sword: 3 }, bundles: { b1: { sword: 3 } }, removeBundleIds: ["b1"] });
+  must(short === null && !shared.rewardChest.sword && shared.rewardChestBundles.length === 0,
+    "claim legítimo gerou shortfall/não limpou o baú");
+  // REPLAY (a cópia atrasada pedia os mesmos 3): baú vivo vazio → shortfall 3.
+  short = chestRemovalApply(shared, { items: { sword: 3 }, bundles: { b1: { sword: 3 } }, removeBundleIds: ["b1"] });
+  must(short && short.sword === 3, "claim atrasado não produziu shortfall — pouch somaria em dobro");
+  // Parcial: baú tinha 5, a cópia pedia 7 → tira 5, shortfall 2.
+  shared.rewardChest = { sword: 5 };
+  short = chestRemovalApply(shared, { items: { sword: 7 } });
+  must(short && short.sword === 2 && !shared.rewardChest.sword, "shortfall parcial errado");
+  // Estorno no pouch: floor = saldo pré-claim do shared (loot legítimo não morre).
+  const keepPouch = { rope: 2 }, merged = { sword: 7, rope: 2 };
+  for (const slug of Object.keys(short)) {
+    const floor = Number(keepPouch[slug]) || 0;
+    const n = Math.max(floor, (Number(merged[slug]) || 0) - short[slug]);
+    if (n > 0) merged[slug] = n; else delete merged[slug];
+  }
+  must(merged.sword === 5 && merged.rope === 2, "estorno removeu loot legítimo/quantidade errada");
+}
 console.log("OK: shared_inventory atômico (FOR UPDATE), caminho quente do patch gated por peek, " +
-  "chestRemoval no claim, syncs convertidos, retry de equip server+client, pouchDelta e refs de chest.");
+  "chestRemoval no claim (+ shortfall anti-dupe), syncs convertidos, retry de equip server+client, pouchDelta e refs de chest.");
 }
 main().catch((e) => { console.error(e); process.exit(1); });

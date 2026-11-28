@@ -1838,13 +1838,23 @@ async function enforceAuthoritativeProgress(db,accountId,prepared){
  * o baú com a cópia do personagem: um bundle entregue por outra extração
  * concorrente não pode ser derrubado). removeBundleIds = pacotes que o
  * claim esvaziou e eliminou no descritor. */
+/* Aplica a remoção no baú VIVO (dentro da tx FOR UPDATE) e devolve o
+ * shortfall — o que a remoção pediu mas o baú vivo não tinha. Um claim
+ * decidido numa cópia atrasada (outro personagem da conta ou segunda
+ * sessão coletou primeiro) chega com removal cheio e baú já vazio: sem o
+ * shortfall o pouchDelta somava os itens de novo = dupe. */
 function chestRemovalApply(shared, removal) {
-  if (!shared || !removal) return;
+  if (!shared || !removal) return null;
+  const short = {};
   shared.rewardChest = shared.rewardChest && typeof shared.rewardChest === "object" &&
     !Array.isArray(shared.rewardChest) ? shared.rewardChest : {};
   for (const slug of Object.keys(removal.items || {})) {
-    const n = Math.max(0, (Number(shared.rewardChest[slug]) || 0) - (Number(removal.items[slug]) || 0));
+    const have = Number(shared.rewardChest[slug]) || 0;
+    const want = Math.max(0, Number(removal.items[slug]) || 0);
+    const take = Math.min(have, want);
+    const n = have - take;
     if (n > 0) shared.rewardChest[slug] = n; else delete shared.rewardChest[slug];
+    if (want > take) short[slug] = want - take;
   }
   const bundles = Array.isArray(shared.rewardChestBundles) ? shared.rewardChestBundles : [];
   for (const b of bundles) {
@@ -1862,6 +1872,7 @@ function chestRemovalApply(shared, removal) {
     if (rid != null && dropIds.has(String(rid))) bundles.splice(i, 1);
   }
   shared.rewardChestBundles = bundles;
+  return Object.keys(short).length ? short : null;
 }
 
 /* Diff do chest pré→pós-claim (itens removidos por slug e por bundle +
@@ -1908,7 +1919,23 @@ async function splitSharedInventory(db, acc, p, authoritative, opts) {
     if (!authoritative) shared.supplyStash = keep.supplyStash;
     shared.rewardChest = keep.rewardChest;
     shared.rewardChestBundles = keep.rewardChestBundles;
-    if (removal) chestRemovalApply(shared, removal);
+    if (removal) {
+      const short = chestRemovalApply(shared, removal);
+      /* Claim decidido numa cópia atrasada (outro char da conta ou sessão
+       * paralela coletou antes): o baú vivo não tinha os itens — estorna do
+       * pouch o que não saiu do baú de verdade. O piso é o saldo pré-claim
+       * do shared para não comer loot legítimo de mesmo slug. */
+      if (short && shared.lootPouch) {
+        let stale = 0;
+        for (const slug of Object.keys(short)) {
+          const floor = Number(keep.lootPouch[slug]) || 0;
+          const n = Math.max(floor, (Number(shared.lootPouch[slug]) || 0) - short[slug]);
+          if (n > 0) shared.lootPouch[slug] = n; else delete shared.lootPouch[slug];
+          stale += short[slug];
+        }
+        if (opts) opts.staleClaimed = stale;
+      }
+    }
     // Stamina da conta: a extração gravou o espelho (com guarda de carimbo);
     // materializa a cauda ociosa até agora e espelha o pool de volta no save.
     SharedInv.regenSharedStamina(shared, Date.now(), 0.5, p.stamina);
@@ -2283,6 +2310,10 @@ async function persistClaimedPlayer(db,acc,character,p,lease,claimedCount,shared
   let sharedInventory=null;
   if(SharedInv&&typeof db.accountSharedInventory==="function")
     sharedInventory=await splitSharedInventory(db,acc,p,true,sharedOps);
+  /* Claim atrasado/repetido: o baú vivo já tinha sido drenado — a resposta
+   * reporta só o que saiu de verdade (estorno aplicado no split). */
+  const staleClaimed=Math.max(0,Number(sharedOps&&sharedOps.staleClaimed)||0);
+  if(staleClaimed)claimedCount=Math.max(0,(Number(claimedCount)||0)-staleClaimed);
   const updated=result.characters[0];
   if(typeof db.snapshotAdd==="function")await db.snapshotAdd(acc.id,"character",updated.id,updated.save_version,"reward-claim",updated,false);
   publishSync(acc.id,"character",{id:Number(updated.id),saveVersion:Number(updated.save_version),source:"reward-claim"});

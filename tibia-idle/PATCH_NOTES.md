@@ -4,6 +4,13 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-28 — Anti-dupe no claim de reward de boss
+
+- O claim era decidido numa **cópia** do baú (descritor da instância ou save do char na cidade) — duas requisições concorrentes (outro char da conta, 2ª sessão, ou claim na cidade logo após o fim da instância) liam o baú ainda cheio e o `pouchDelta` somava os itens **duas vezes** no shared.
+- `chestRemovalApply` agora devolve o **shortfall** (o que o baú vivo não tinha) e o split **estorna do pouch** só o que não saiu de verdade do baú canônico — piso = saldo pré-claim, loot legítimo preservado. `claimedCount` da resposta também é ajustado.
+
+---
+
 ## 2026-11-28 — Ícones nas abas do Helper
 
 - **Cura**: Ultimate Health Potion · **Curar aliado**: exura sio · **Escudo mágico**: utamo vita · **Equipamento**: Stone Skin Amulet · **Ataque**: postura da vocação (Blood Rage knight / Sharpshooter paladin / Master of Flames sorcerer / Shared Conservation druid / Virtue of Justice monk) · **Combo**: exevo gran mas flam · **Forja**: Exalted Core. Labels viraram `<span data-i18n>` dentro da tab — o i18n escreve `textContent` e apagaria o `<img>` se ficasse na div.
