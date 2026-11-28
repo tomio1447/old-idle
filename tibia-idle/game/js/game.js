@@ -6507,7 +6507,6 @@ function renderAll() {
   renderLootPouch(p);
   if (typeof renderSupplyStash === "function") renderSupplyStash(p);
   renderSupplies(p);
-  renderSpells(p);
   renderHelper(p);
   renderMission();
   if (typeof renderTrainingPanel === "function") renderTrainingPanel();

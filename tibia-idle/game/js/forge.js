@@ -497,6 +497,40 @@ function forgeGainDust(p, amount) {
   return { gained: gained, overflow: overflow, total: p.dust };
 }
 
+/* Helper Forja (VIP): roda as automações habilitadas em p.config —
+ * "forgeAutoDustLimit" gasta dust para subir o limite quando dá para pagar
+ * e "forgeAutoCore" converte 50 slivers em 1 exalted core sempre que o
+ * estoque fecha um lote. Chamada depois de cada ganho de dust/slivers
+ * (combat.js); o espelho server-side é authForgeHelperAutoRun na
+ * authoritative_engine (instâncias offline). Sem config VIP o jogador não
+ * deveria chegar aqui, mas o gate duplica a checagem da aba. */
+function forgeHelperAutoRun(p) {
+  if (!p) return null;
+  if (typeof isVip === "function" && !isVip()) return null;
+  var cfg = p.config || {};
+  var out = { dustUps: 0, cores: 0 };
+  if (cfg.forgeAutoDustLimit) {
+    ensureForge(p);
+    while (p.dustLimit < 325) {
+      var cost = forgeDustLimitCost(p);
+      if (p.dust < cost) break;
+      p.dust -= cost;
+      p.dustLimit += 1;
+      out.dustUps += 1;
+    }
+  }
+  if (cfg.forgeAutoCore) {
+    var need = (typeof FORGE_CONVERGENCE !== "undefined" && FORGE_CONVERGENCE.sliversToCore)
+      ? FORGE_CONVERGENCE.sliversToCore.slivers : 50;
+    while ((p.slivers || 0) >= need) {
+      var r = forgeConvergenceSliversToCore(p);
+      if (!r.ok) break;
+      out.cores += 1;
+    }
+  }
+  return (out.dustUps || out.cores) ? out : null;
+}
+
 /* Compat com o sistema antigo. */
 function dustFuse(p) {
   return forgeConvergenceDustToSlivers(p);

@@ -3925,6 +3925,7 @@ function renderHelper(p) {
   if (friendTab) friendTab.style.display = canHealFriend ? "" : "none";
   if (!canHealFriend && friendPanel) friendPanel.style.display = "none";
   if (typeof renderHealFriend === "function") renderHealFriend(p);
+  if (typeof renderForgeHelper === "function") renderForgeHelper(p);
   const comboEl = $("#helper-combo");
   if (healEl) {
     // A aba Cura contém somente autocura. Spells de aliado (exura sio,
@@ -4497,95 +4498,49 @@ function renderNpcQuick() {
  *
  * Mostra TODAS as magias que a vocacao tem no 15.x (nao so as ofensivas),
  * agrupadas por tipo, com o icone oficial, as palavras, o custo e — o mais
- * util — a faixa de dano/cura JA CALCULADA para o personagem atual usando a
- * formula do canary.
- *
- * Nao ha mais botao USAR aqui: quem manda na rotacao e a aba COMBO, onde o
- * jogador monta os slots na ordem de prioridade. Esta aba serve apenas para
- * o jogador consultar o que ele tem disponivel (como o spellbook do client,
- * que tambem nao conjura nada). */
-function renderSpells(p) {
-  const box = $("#helper-spells");
+function renderForgeHelper(p) {
+  const box = $("#helper-forge");
   if (!box) return;
-  if (typeof spellsByType !== "function") { box.innerHTML = ""; return; }
-
-  const grupos = spellsByType(p.voc);
-  const filtro = (p.config.spellFilter || "all");
-  const somenteDisponiveis = !!p.config.spellOnlyReady;
-  // spells presentes na barra de COMBO: so para exibir o selo "na rotação"
-  const combo = typeof ensureCombo === "function" ? ensureCombo(p) : [];
-  const noCombo = {};
-  for (const entrada of combo) {
-    if (entrada && entrada.kind === "spell") noCombo[entrada.id] = true;
-  }
-
-  const ordem = ["attack", "heal", "cure", "support", "conjure", "summon"];
-  const contagem = ordem.reduce((acc, t) => {
-    acc[t] = (grupos[t] || []).length; return acc;
-  }, {});
-  const total = ordem.reduce((n, t) => n + contagem[t], 0);
-  const liberadas = ordem.reduce((n, t) =>
-    n + (grupos[t] || []).filter((s) => spellUnlocked(p, s)).length, 0);
-
-  const linha = (s) => {
-    const ok = spellUnlocked(p, s);
-    const id = s.id;
-    const marc = !!noCombo[id];
-    const faixa = ok ? spellRangeText(p, s) : "";
-    return `<div class="spell-row ${marc ? "selected" : ""}" style="opacity:${ok ? 1 : .4}">
-      ${spellIcon(s)}
+  const vip = typeof isVip === "function" ? isVip() : false;
+  const dustLimit = Math.max(100, Math.min(325, Number(p.dustLimit) || 100));
+  const dustCost = typeof forgeDustLimitCost === "function" ? forgeDustLimitCost(p) : Math.max(1, dustLimit - 75);
+  const sliverNeed = (typeof FORGE_CONVERGENCE !== "undefined" && FORGE_CONVERGENCE.sliversToCore)
+    ? FORGE_CONVERGENCE.sliversToCore.slivers : 50;
+  const vipHint = "Recurso VIP — assine o VIP na STORE para usar as automações da Forja.";
+  const row = (key, icon, titulo, desc) => {
+    const on = !!p.config[key];
+    return `<div class="helper-supply-row ${on ? "selected" : ""}" style="opacity:${vip ? 1 : .55}">
+      ${icon}
       <div style="flex:1;min-width:0">
-        <div class="small">${s.name}
-          ${s.stance ? `<span class="tiny" style="color:#d4af37">· stance</span>` : ""}
-          ${faixa ? `<span style="color:${s.type === "heal" ? "#7ae87a" : "#ff9a4a"}">· ${faixa}</span>` : ""}</div>
-        <div class="tiny dim"><b>${s.words}</b> · ${s.mana} mana · nv ${s.lvl}${s.ml ? " · ml " + s.ml : ""} · cd ${Math.round(s.cd / 1000)}s</div>
-        <div class="tiny dim">${s.stance ? "Postura do 15.25 — ative/desligue na aba ATAQUE." : spellDesc(s)}</div>
+        <div class="small">${titulo}</div>
+        <div class="tiny dim">${desc}</div>
+        ${!vip ? `<div class="tiny" style="color:#ffb060">🔒 ${vipHint}</div>` : ""}
       </div>
-      ${marc
-        ? `<span class="tiny" style="white-space:nowrap;color:#9ce84a">na rotação</span>`
-        : `<span class="tiny dim" style="white-space:nowrap">${ok ? "aprendida" : "nv " + s.lvl}</span>`}
+      <button class="sm ${on ? "primary" : ""}" data-forge-auto="${key}" ${vip ? "" : "disabled"}
+        title="${vip ? "" : vipHint}">${on ? "ATIVO" : "ATIVAR"}</button>
     </div>`;
   };
-
-  const secao = (tipo) => {
-    let ls = grupos[tipo] || [];
-    if (somenteDisponiveis) ls = ls.filter((s) => spellUnlocked(p, s));
-    if (!ls.length) return "";
-    return `<div class="small dim mt8 mb4">${SPELL_TIPOS[tipo]} (${ls.length})</div>
-      <div class="list" style="max-height:290px">${ls.map(linha).join("")}</div>`;
-  };
-
   box.innerHTML = `
     <div class="tiny dim mb8">
-      <b style="color:#d4af37">${liberadas}</b> de <b>${total}</b> magias de
-      ${VOCATIONS[p.voc].name} liberadas no nível ${p.level}.
-      Valores calculados com a fórmula real do Canary para este personagem.<br>
-      Esta aba é só consulta: as magias de ataque entram em combate pela aba
-      <b style="color:#9ce84a">COMBO</b> (e a cura pela aba <b>HEAL</b>).
+      Automações da Exaltation Forge — convertem os recursos sozinho enquanto
+      você caça (online e offline). <b style="color:#d4af37">Exclusivo VIP</b>.
     </div>
-    <div class="row wrap mb4" style="gap:4px">
-      ${[["all", "Todas"]].concat(ordem.filter((t) => contagem[t])
-        .map((t) => [t, SPELL_TIPOS[t] + " " + contagem[t]]))
-        .map(([id, label]) =>
-          `<button class="sm ${filtro === id ? "primary" : ""}" data-spell-filter="${id}">${label}</button>`).join("")}
-    </div>
-    <label class="toggle tiny"><input type="checkbox" id="spell-only-ready"
-      ${somenteDisponiveis ? "checked" : ""}> Mostrar só as que já posso lançar</label>
-    ${(filtro === "all" ? ordem : [filtro]).map(secao).join("")
-      || `<div class="dim tiny">Nenhuma magia neste filtro.</div>`}`;
-
-  $$("#helper-spells [data-spell-filter]").forEach((b) =>
-    b.addEventListener("click", () => {
-      p.config.spellFilter = b.dataset.spellFilter;
-      renderSpells(p);
-    }));
-  const chk = $("#spell-only-ready");
-  if (chk) chk.addEventListener("change", () => {
-    p.config.spellOnlyReady = chk.checked;
-    renderSpells(p);
-  });
-  // sem handler de USAR: a aba Magias e somente leitura. A escolha das
-  // magias de ataque acontece na barra de COMBO (openComboPicker).
+    ${row("forgeAutoDustLimit",
+      typeof forgeResourceImg === "function" ? forgeResourceImg("dust", 26) : "",
+      "Auto aumentar limite de Dust",
+      `Gasta dust para subir o limite (+1 por vez, custo crescente). Limite atual:
+       <b>${dustLimit}</b>${dustLimit < 325 ? ` · próximo custa <b>${dustCost}</b> dust` : " · máximo (325)"}`)}
+    ${row("forgeAutoCore",
+      typeof forgeResourceImg === "function" ? forgeResourceImg("exalted-core", 26) : "",
+      "Auto converter Slivers em Exalted Cores",
+      `Cada ${sliverNeed} slivers viram 1 core automaticamente. Você tem
+       <b>${fmtFull(p.slivers || 0)}</b> slivers · <b>${fmtFull(p.exaltedCores || 0)}</b> cores`)}
+    ${!vip ? `<div class="tiny dim mt8">Conta FREE: os botões ficam bloqueados até ativar o VIP.</div>` : ""}`;
+  $$("#helper-forge [data-forge-auto]").forEach((b) => b.addEventListener("click", () => {
+    if (!(typeof isVip === "function" && isVip())) return;
+    p.config[b.dataset.forgeAuto] = !p.config[b.dataset.forgeAuto];
+    renderForgeHelper(p);
+  }));
 }
 
 /* ------------------------------------------------- barra de cooldown */

@@ -4,6 +4,16 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-28 — Aba FORJA no Helper (VIP) no lugar de Magias
+
+- **Aba MAGIAS removida do Helper** — era só consulta (a rotação de magias já é montada pela aba COMBO e a cura pela HEAL); `renderSpells` e o painel saíram junto.
+- **Nova aba FORJA (exclusiva VIP)**: automações da Exaltation Forge que rodam enquanto você caça — online e offline (espelho na authoritative engine). Conta FREE vê os botões bloqueados com tooltip explicando o VIP:
+  - **Auto aumentar limite de Dust** — gasta dust para subir o limite (+1 por vez, custo crescente até 325) sempre que o estoque fecha um nível
+  - **Auto converter Slivers em Exalted Cores** — cada lote de 50 slivers vira 1 core automaticamente
+- As opções vivem em `p.config` (`forgeAutoDustLimit`/`forgeAutoCore`, na whitelist do Helper — chegam à autoridade pelo `pos.cfg` do tick e entram nos presets) e rodam no líder da instância (dust/slivers/cores são da conta). A engine converte após cada ganho de dust/slivers e marca `_forgeDirty` para o flush imediato no shared_inventory.
+
+---
+
 ## 2026-11-28 — Painel de missão com tamanho do conteúdo
 
 - **FIX — Painel "Missão:" cobria uma faixa enorme da arena**: duas regras de `.mission-box` em CSS diferentes se somavam (`top`/`right` do layout.css + `bottom`/`left` do otc-complete.css) — com `top+bottom` setados e altura automática, o box esticava da linha do topo até o fim da tela, exibindo informação só no topo e o resto como faixa escura. Agora `bottom`/`right` são `auto` — o painel fica no canto superior esquerdo ocupando só o tamanho do conteúdo (com `max-height` + scroll como teto para missões de muitas tasks). Colapsada também encolhe ao cabeçalho em vez de virar uma barra transparente full-width.

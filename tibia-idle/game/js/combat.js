@@ -5066,6 +5066,11 @@ function rollLoot(c, p, mob) {
       got.push({ item: "slivers", count: slivers });
       c.events.push({ t: "dust", dust: 0, slivers: slivers, fiendish: true });
     }
+    // Helper Forja (VIP): auto limite de dust / auto slivers→cores.
+    if (typeof forgeHelperAutoRun === "function") {
+      const far = forgeHelperAutoRun(p);
+      if (far) c.events.push({ t: "forge", nome: "helper-forge", dustUps: far.dustUps, cores: far.cores });
+    }
   }
   // Deathstrike, Gnomevil e The Abyssador: 3 major crystalline tokens para
   // cada participante, sempre. Online não passa daqui (crédito no servidor).

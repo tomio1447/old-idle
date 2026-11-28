@@ -4663,6 +4663,34 @@ function potionAllowed(p,slug,pot){
 }
 
 /* ---------- Exaltation Forge (Canary / cliente forge.js) ---------- */
+/* Helper Forja (VIP) — espelho de forgeHelperAutoRun do cliente: roda as
+ * automações de p.config (whitelist via AUTHORITY_CONFIG_EXTRA_FIELDS do
+ * pos.cfg do tick) depois de cada ganho de dust/slivers no líder.
+ * "forgeAutoDustLimit": gasta dust para +1 dustLimit (custo dustLimit-75,
+ * cap 325 — paridade forgeIncreaseDustLimit). "forgeAutoCore": cada lote
+ * de 50 slivers vira 1 exalted core (paridade sliversToCore). Dust/slivers/
+ * cores são da CONTA (shared): o _forgeDirty flusheia o delta no tick. */
+function authForgeHelperAutoRun(leader,auth,stepTs){
+  if(!leader||!auth||!accountIsVip(leader))return;
+  const cfg=leader.config||{};
+  let dustUps=0,cores=0;
+  if(cfg.forgeAutoDustLimit){
+    leader.dustLimit=Math.max(100,Math.min(325,Math.floor(Number(leader.dustLimit)||100)));
+    leader.dust=Math.max(0,Math.floor(Number(leader.dust)||0));
+    while(leader.dustLimit<325){
+      const cost=Math.max(1,leader.dustLimit-75);
+      if(leader.dust<cost)break;
+      leader.dust-=cost;leader.dustLimit+=1;dustUps++;
+    }
+  }
+  if(cfg.forgeAutoCore){
+    leader.slivers=Math.max(0,Math.floor(Number(leader.slivers)||0));
+    while(leader.slivers>=50){leader.slivers-=50;
+      leader.exaltedCores=Math.max(0,Math.floor(Number(leader.exaltedCores)||0))+1;cores++;}
+  }
+  if(dustUps||cores){leader._forgeDirty=1;
+    auth.events.push({t:"forge",nome:"helper-forge",dustUps:dustUps,cores:cores,screen:true,ts:stepTs+900});}
+}
 /* Onslaught (Fatal): chance = tabela weapon[tier] (+ Amplification das boots).
  * Sem tier / T0 → chance 0. NÃO vem de crítico base nem de chance flat.
  * Bônus no golpe: +60% (soma com crítico), igual ao cliente. */
@@ -7124,6 +7152,7 @@ function reward(auth,mob,players,stepTs){const alive=players.filter((x)=>x&&x.p&
     if(gained||sliversGained)auth.events.push({t:"dust",dust:gained,slivers:sliversGained,
       stacks:stacks,x:Number(mob.x)||0.5,y:Number(mob.y)||0.5,targetId:String(mob.id),
       fiendish:!!mob.fiendish,screen:true,ts:stepTs+900});
+    authForgeHelperAutoRun(leader,auth,stepTs);
   }
   // Deathstrike / Gnomevil / The Abyssador: 3 major crystalline tokens para
   // CADA participante (vivo ou morto), não só o líder. Sem isso o loot
