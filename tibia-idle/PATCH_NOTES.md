@@ -4,6 +4,13 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Recompensa semanal: domingo 5.000 cargas + botão de coleta restaurado
+
+- **Domingo**: 1.500 → **5.000 cargas de Exercise Weapon** (`WEEKLY_REWARDS`).
+- **Fix do modal**: o modal de coleta usava `reward-modal-shell` (do Reward Chest), que tem `overflow:hidden` — o conteúdo estourava ~90vh e os botões "Pegar a recompensa"/"Talvez depois" ficavam cortados fora da tela. Shell própria `daily-reward-modal-shell`: título fixo e corpo rolável — as ações sempre alcançáveis.
+
+---
+
 ## 2026-11-29 — Arquitetura nova: pump servidor + intents leves (combate em tempo real)
 
 - **Pump server-side** (`startInstancePump`, ~300ms): instâncias com viewer vivo (tick ou intent recente, TTL 4s) avançam o descritor quente em cadência própria — o combate não depende mais do RTT do cliente para andar. Mesmo mutex `pvpAuthSerialize(ownerId)`, mesmo `instanceAuthorityTick` e step budget do tick — pump e tick repartem o tempo simulado pelo `worker_cursor_at` compartilhado, sem duplicar.

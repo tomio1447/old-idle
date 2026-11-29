@@ -2219,6 +2219,7 @@ button.reward-boss-card--empty .reward-boss-chest { background:#1a0d0d; border-c
 .modal-bg .modal.npcs-modal-shell,
 .modal-bg .modal.npc-modal-shell,
 .modal-bg .modal.reward-modal-shell,
+.modal-bg .modal.daily-reward-modal-shell,
 .modal-bg .modal.forge-pattern-modal-shell,
 .modal-bg .modal.quests-modal-shell,
 .modal-bg .modal.quest-detail-shell,
@@ -2242,6 +2243,7 @@ button.reward-boss-card--empty .reward-boss-chest { background:#1a0d0d; border-c
 .modal-bg .modal.npcs-modal-shell .panel-title,
 .modal-bg .modal.npc-modal-shell .panel-title,
 .modal-bg .modal.reward-modal-shell .panel-title,
+.modal-bg .modal.daily-reward-modal-shell .panel-title,
 .modal-bg .modal.forge-pattern-modal-shell .panel-title,
 .modal-bg .modal.quests-modal-shell .panel-title,
 .modal-bg .modal.quest-detail-shell .panel-title,
@@ -2265,6 +2267,7 @@ button.reward-boss-card--empty .reward-boss-chest { background:#1a0d0d; border-c
 .modal-bg .modal.npcs-modal-shell .panel-body,
 .modal-bg .modal.npc-modal-shell .panel-body,
 .modal-bg .modal.reward-modal-shell .panel-body,
+.modal-bg .modal.daily-reward-modal-shell .panel-body,
 .modal-bg .modal.forge-pattern-modal-shell .panel-body,
 .modal-bg .modal.quests-modal-shell .panel-body,
 .modal-bg .modal.quest-detail-shell .panel-body,
@@ -6947,6 +6950,19 @@ body.quest-lobby-open #party-panel { display:none !important; }
 @media (max-width:760px) { .quest-lobby-box { width:min(240px, calc(100% - 12px)); } }
 
 /* -------------------------- server save — recompensa diária */
+/* Shell própria (não reward-modal-shell): overflow:hidden do chest cortava
+ * os botões quando o conteúdo passava de ~90vh. Aqui o painel rola por
+ * dentro — título fixo, ações sempre alcançáveis. */
+.modal-bg .modal.daily-reward-modal-shell {
+  width:min(740px,calc(100vw - 32px));
+  max-height:calc(100vh - 32px);
+  max-height:calc(100dvh - 32px);
+  overflow:hidden;
+  display:flex; flex-direction:column;
+}
+.modal-bg .modal.daily-reward-modal-shell .panel-body {
+  overflow-y:auto; flex:1 1 auto; min-height:0;
+}
 .daily-reward-body { display:flex; flex-direction:column; gap:10px; }
 .dr-grid {
   display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;

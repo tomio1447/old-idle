@@ -314,7 +314,7 @@ const EXERCISE_REWARD_WEAPONS={"exercise-sword":"sword","exercise-axe":"axe","ex
  *       exp (p.expBoost {mul,leftMs} — só drena/aplica em hunt),
  *       skill (p.skillBoost {mul,leftMs} — só drena/aplica na área de treino). */
 const WEEKLY_REWARDS=[
-  {type:"exercise",charges:1500,label:"1.500 cargas de Exercise Weapon"},        // domingo
+  {type:"exercise",charges:5000,label:"5.000 cargas de Exercise Weapon"},        // domingo
   {type:"wildcard",cards:10,label:"10 Prey Wildcards"},                          // segunda
   {type:"exp",mul:1.25,leftMs:3600000,label:"+25% de EXP por 1h de caça"},       // terça
   {type:"wildcard",cards:10,label:"10 Prey Wildcards"},                          // quarta

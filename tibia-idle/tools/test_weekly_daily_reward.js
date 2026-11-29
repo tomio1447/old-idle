@@ -82,8 +82,8 @@ async function main() {
     const types = st.schedule.map((row) => row.reward && row.reward.type);
     check(JSON.stringify(types) === JSON.stringify(["exercise", "wildcard", "exp", "wildcard", "exercise", "exp", "skill"]),
       "cronograma dom=exercise seg/qua=wildcard ter/sex=exp qui=exercise sáb=skill", types);
-    check(st.schedule[0].reward.charges === 1500 && st.schedule[4].reward.charges === 500,
-      "cargas dom=1500 qui=500", st.schedule);
+    check(st.schedule[0].reward.charges === 5000 && st.schedule[4].reward.charges === 500,
+      "cargas dom=5000 qui=500", st.schedule);
     check(st.schedule[2].reward.mul === 1.25 && st.schedule[2].reward.leftMs === 3600000,
       "terça exp ×1.25 por 1h", st.schedule[2].reward);
     check(st.schedule[5].reward.mul === 2 && st.schedule[5].reward.leftMs === 1800000,

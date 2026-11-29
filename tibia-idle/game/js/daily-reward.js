@@ -2,7 +2,7 @@
 /* daily-reward.js — coleta da recompensa do server save diário (00h, Brasília).
  *
  * Cronograma SEMANAL POR CONTA (antes: 3000 cargas por personagem):
- *   dom 1500 cargas de Exercise Weapon · seg/qua 10 Prey Wildcards
+ *   dom 5000 cargas de Exercise Weapon · seg/qua 10 Prey Wildcards
  *   ter  +25% EXP por 1h de caça · qui 500 cargas · sex +100% EXP por 30min
  *   sáb  +100% Skill por 30min de treino
  * Um claim por conta por server save — não acumula: sem coletar, o próximo
@@ -107,9 +107,12 @@ function openDailyRewardModal(p, status) {
   if (!modal || !body) return;
   body.classList.remove(
     "boss-modal-shell", "hunts-modal-shell", "npcs-modal-shell",
-    "cidade-modal-shell", "ranking-modal-shell"
+    "cidade-modal-shell", "ranking-modal-shell", "reward-modal-shell",
+    "daily-reward-modal-shell"
   );
-  body.classList.add("reward-modal-shell");
+  // Shell própria: reward-modal-shell usa overflow:hidden (Reward Chest
+  // tem scroll interno) e cortava os botões de coleta fora da viewport.
+  body.classList.add("daily-reward-modal-shell");
 
   const fmt = typeof fmtFull === "function" ? fmtFull : (n) => String(n);
   const reward = status && status.reward || { type: "exercise", charges: 3000 };
