@@ -4,6 +4,13 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Echo Raid estendida para monstros 1–4★ + aba Curar aliado restaurada
+
+- **Echo Raid**: o portal agora rola em monstros de bestiário **1–4 estrelas** (antes só 1–2★ oficial). Cobre as hunts 250+/400+ — Usurpers Bounac (4★), por exemplo, passa a dropar portais. Chance por kill inalterada: 100/200000 (0,05%).
+- **Aba Curar aliado**: voltou a funcionar — `renderHealFriend` e os helpers de outfit foram restaurados em `heal-friend.js` (morreram junto com o `party-ui.js` removido). Configs salvas intactas.
+
+---
+
 ## 2026-11-29 — Recompensa semanal: domingo 5.000 cargas + botão de coleta restaurado
 
 - **Domingo**: 1.500 → **5.000 cargas de Exercise Weapon** (`WEEKLY_REWARDS`).

@@ -8913,7 +8913,8 @@ function oberonSpawnHelpersAuth(auth,now){
 }
 /* ================================================================ ECHO RAID
  * Port do sistema do crystalserver (data-global/lib/core/echo_warden.lua):
- * kill de monstro comum/incomum (1–2★, sem boss/summon/forge stack) rola
+ * kill de monstro 1–4★ do bestiário (sem boss/summon/forge stack) rola
+ * — estendido de 1–2★ oficial para cobrir as hunts 250+/400+ (4★).
  * 100/200000 (0.05%) → portal nasce no tile do cadáver 30s depois e fica
  * 2min no chão. Jogador pisando arma a raid: portal some, aguarda 60s e
  * nascem 1 Echo Warden (4x HP) + 7–12 minions (1.5x HP) no tile.
@@ -8938,7 +8939,7 @@ function echoEligibleAuth(mob){
   if(!mob||mob.boss||mob.bossHelper||mob.summoned)return false;
   if(mob.echoSpawned||mob.echoWarden||mob.echoMinion)return false;
   if(mob.fiendish||mob.influenced||Number(mob.sinisterStacks)>0)return false;
-  const s=echoMobStarsAuth(mob);return s>=1&&s<=2;
+  const s=echoMobStarsAuth(mob);return s>=1&&s<=4;
 }
 /* Chamado no loop de mortes: warden → recompensa; elegível → roll do portal. */
 function echoOnKillAuth(auth,mob,now){
@@ -10777,7 +10778,7 @@ function step(auth,now,opts){if(auth.ended)return;
       loot:lootDrops,x:deadPos.x,y:deadPos.y,
       screen:true,boss:!!mob.boss,influenced:!!mob.influenced,fiendish:!!mob.fiendish,
       ts:stepTs+800});
-    // Echo Raid: roll do portal (1–2★) + recompensa do warden.
+    // Echo Raid: roll do portal (1–4★) + recompensa do warden.
     echoOnKillAuth(auth,mob,stepTs);
     if(mob.boss){
       const isHuntMiniBoss=auth.kind==="hunt";

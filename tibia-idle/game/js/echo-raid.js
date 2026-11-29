@@ -1,7 +1,7 @@
 /* echo-raid.js — Echo Raid / Echo Warden (port do sistema do crystalserver).
  *
  * Mecânica (data-global/lib/core/echo_warden.lua):
- *  - Ao matar um monstro comum/incomum (bestiário 1–2 estrelas, sem boss,
+ *  - Ao matar um monstro com bestiário 1–4 estrelas (sem boss,
  *    sem summon, sem stack da forge), rola 100/200000 (0.05%) de chance de
  *    nascer um PORTAL no SQM do cadáver, 30s depois do kill.
  *  - O portal fica 2 min no chão. Qualquer jogador que PISAR nele arma a
@@ -55,7 +55,8 @@ function echoBestiaryStars(m) {
 }
 
 /* Guardas do crystalserver: sem summon/master, sem reward boss/bosstiary
- * boss, sem forge stack (fiendish/influenced), só 1–2 estrelas. Mobs da
+ * boss, sem forge stack (fiendish/influenced), 1–4 estrelas — estendido
+ * do 1–2★ oficial para cobrir as hunts 250+/400+ (4★). Mobs da
  * própria raid nunca re-disparam portal. */
 function echoRaidEligibleMob(m) {
   if (!m) return false;
@@ -63,7 +64,7 @@ function echoRaidEligibleMob(m) {
   if (m.echoSpawned || m.echoWarden || m.echoMinion) return false;
   if (m.fiendish || m.influenced || Number(m.sinisterStacks) > 0) return false;
   const s = echoBestiaryStars(m);
-  return s >= 1 && s <= 2;
+  return s >= 1 && s <= 4;
 }
 
 /* Chamado no loop de mortes do combate local. Faz o roll do portal e o
