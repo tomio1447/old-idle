@@ -4,6 +4,15 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-28 — Nova hunt 150+: Vampire Crypt Edron
+
+- Mapa `vampire_crypt_edron.otbm` (28×26 z=7, cripta completa; sourceBounds 1008,1015–1035,1040): playerspawn {1016,1028}, zona de respawn {1016,1022}–{1026,1034} (112 sqm caminháveis, todas conectadas).
+- **Vampire + Vampire Bride + Vampire Viscount** (Edron Undead Lairs), respawn fixo de **8** monstros por wave.
+- **6 itens de loot novos**: tooth-file (Yasir 60), vampire's-cape-chain (Yasir 150), blood-goblet (Chondur 10.000), velvet-tapestry (Irmana 800); flower-bouquet e leather-whip sem comprador NPC (sell 0). Ícones 32×32 renderizados do DAT convertido; `vampire-crypt-edron.js` no catálogo de itens da engine (Sell All).
+- 2 sprites de tile + 21 patterns importados.
+
+---
+
 ## 2026-11-28 — Fix: sprites e loot da Usurpers Bounac
 
 - **Outfits sem cor corrigidas**: os sheets dos usurpers e dos Ancient Lions estavam como silhueta preta — nunca passaram pelo `colorize_monsters_canary.py`. Regerados com as cores e addons oficiais do Canary (lookHead/Body/Legs/Feet + lookAddons dos .lua): usurper-knight/archer/warlock, hardened-usurper-\*, ancient-lion-knight/archer/warlock e usurper-commander.

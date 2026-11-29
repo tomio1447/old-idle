@@ -584,7 +584,7 @@ try{
     "azzilon-castle.js","lion-sanctum.js","elder-wyrm-darashia.js",
     "warzone9.js","nimmersatt.js","podzilla-bottom.js","rootkraken-boss.js",
     "umbral-creation.js","urmahlullu.js","bloodrotten.js",
-    "usurpers-bounac.js"]){
+    "usurpers-bounac.js","vampire-crypt-edron.js"]){
     try{vm.runInNewContext(fs.readFileSync(path.join(js,f),"utf8"),sandbox);}catch(_f){/* opcional */}
   }
   const gd=sandbox.GAMEDATA&&sandbox.GAMEDATA.items||{};
@@ -707,6 +707,7 @@ const HUNTS=Object.assign(read("hunts.json"),{
   "usurpers-bounac":{monsters:["usurper-warlock","usurper-knight","usurper-archer"],cat:"hard",pack:9,packMin:8,packMax:10,
     bossMobs:["ancient-lion-knight"],
     spawnWeights:{"usurper-warlock":3333,"usurper-knight":3333,"usurper-archer":3333,"ancient-lion-knight":1}},
+  "vampire-crypt-edron":{monsters:["vampire","vampire-bride","vampire-viscount"],cat:"mid",pack:8,packMin:8,packMax:8},
   "faceless-bane-room":{monsters:["faceless-bane"]},
   "doctor-marrow-room":{monsters:["doctor-marrow"]},
   "urmahlullu-the-weakened-room":{monsters:["urmahlullu-the-weakened"]},
