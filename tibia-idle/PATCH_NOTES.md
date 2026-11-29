@@ -4,6 +4,19 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Arquitetura nova: pump servidor + intents leves (combate em tempo real)
+
+- **Pump server-side** (`startInstancePump`, ~300ms): instâncias com viewer vivo (tick ou intent recente, TTL 4s) avançam o descritor quente em cadência própria — o combate não depende mais do RTT do cliente para andar. Mesmo mutex `pvpAuthSerialize(ownerId)`, mesmo `instanceAuthorityTick` e step budget do tick — pump e tick repartem o tempo simulado pelo `worker_cursor_at` compartilhado, sem duplicar.
+- **Stream `instance-live` por SSE**: cada avanço do pump publica um lote slim (players/mobs/eventos/identidade WB·hunt·boss·quest) para a audiência (dono + party + mega + WB joins + roster PvP — mesmo conjunto do `publishInstanceForRow`, cacheado 5s por instância). Silêncio quando não há eventos: movimento é predição local no cliente.
+- **`POST /api/instance/intent`**: canal leve de input — leva só `visual_state` (poses, alvos, QTEs, controles PvP) e responde `{ok}`. Enfileira por `instance_id` (fora do hot cache — funciona no JsonStore dev também), já filtrado por `pvpFilterVisualState`; o próximo avanço (pump ou tick, quem chegar antes) consome em ordem. Convidados Megalomania seguem pelo `__MEGA_LOBBY.queueIntent`.
+- **Cliente**: tick HTTP 200ms→**2s** (reconciliação pura) + intent a cada ~300ms + listener `tibia-idle-sync-instance-live` que reusa o merge da resposta de tick. Dedup por `eventSeq` (cada avanço estampa um seq monotônico no descritor) — SSE e resposta de tick podem entregar o mesmo lote sem duplicar eventos.
+- **Terminal pelo pump** dispara as mesmas notificações do worker (quest shared-ended, settle PvP, publish instance + "character").
+- **Correções colaterais**: `questMapBlockedCells`/`bossRoomMapBlockedCells` hoisted para escopo de módulo (o tick module-scope não enxergava a declaração em `main()` — refresh de blockedCells era código morto engolido pelo catch); JsonStore `instanceAuthorityTick` aceita `lease=null` para callers internos (mesmo molde do `lockValidLease` do MySQL).
+- **Compat**: cliente antigo (sem intent/SSE-live) degrada graciosamente — o pump avança e lotes entre ticks se perdem, mas entidades reconciliam no próximo tick.
+- `node tools/test_instance_live_pump.js`: integração ponta-a-ponta — pump avança e publica por SSE, intents entram na fila, seq dedup consistente entre canais, pump dorme sem viewer.
+
+---
+
 ## 2026-11-29 — Falcon Bastion: mini bosses 0,01% cada
 
 - A chance dos 4 mini bosses era peso 1/40004 ≈ **0,0025% cada** (0,01% combinados). Agora cada um tem **0,01% independente** por slot (pesos 4998/4998/1/1/1/1 = 1/10000 por boss, 4/10000 de nascer algum). Cliente e engine espelhados.

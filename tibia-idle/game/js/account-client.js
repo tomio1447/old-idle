@@ -775,6 +775,23 @@ function accountTickInstance(token){
     return {ok:false,error:r.data.error};
   });
 }
+/* Canal leve de intents do combate online (~300ms): leva só visual_state —
+ * poses, alvos, QTEs, controles PvP. O pump do servidor consome a fila no
+ * próximo avanço; o tick HTTP ficou só para reconciliação (~2s). Corrente
+ * própria de promises (fora de accountQueueInstance): preserva a ordem de
+ * chegada dos intents sem disputar fila com o tick pesado. */
+let ACCOUNT_INTENT_CHAIN=Promise.resolve();
+function accountInstanceIntent(token){
+  ACCOUNT_INTENT_CHAIN=ACCOUNT_INTENT_CHAIN.catch(()=>{}).then(async()=>{
+    if(!accountLeaseAllowsSimulation()||!ACCOUNT_INSTANCE.id||ACCOUNT_INSTANCE.status!=="active")return {ok:false};
+    const r=await _api("POST","/api/instance/intent",Object.assign({token,
+      char_id:typeof sessionCharId==="function"?sessionCharId():null,
+      visual_state:accountAuthorityVisualState()},accountLeaseFields()));
+    if(r.code===423)accountLeaseMarkLost(r.data.msg);
+    return {ok:!!r.data.ok};
+  });
+  return ACCOUNT_INTENT_CHAIN;
+}
 function accountClaimRewardChest(token,charId,opts){
   opts=opts||{};
   return accountQueueSave(async()=>{
@@ -2091,6 +2108,9 @@ async function accountStartSyncNow(token,generation){
       accountRefreshInstance(token).then((fresh)=>{if(fresh.ok)accountSyncDispatch("instance",Object.assign({},fresh,
         {event:Object.assign({},data,{matchesCurrent})}));});return;
     }
+    /* Lote vivo do pump: eventos/entidades da instância em ~300ms — chegam
+     * prontos no payload (sem GET extra como o tipo "instance"). */
+    if(type==="instance-live"){accountSyncDispatch("instance-live",data);return;}
     if(type==="character"){accountSyncRefreshCharacters(token);return;}
     if(type==="party"||type==="party-inbox"){accountSyncDispatch("party",data);return;}
     if(type==="mega-lobby"){accountSyncDispatch("mega-lobby",data);return;}
@@ -2116,7 +2136,7 @@ async function accountStartSyncNow(token,generation){
       return;
     }
   };
-  for(const type of ["lease","instance","character","party","party-inbox","mega-lobby","pale-lobby","snapshot-required","sync-expired","maintenance","world-boss","quest","announce","pvp","rmt"])
+  for(const type of ["lease","instance","instance-live","character","party","party-inbox","mega-lobby","pale-lobby","snapshot-required","sync-expired","maintenance","world-boss","quest","announce","pvp","rmt"])
     source.addEventListener(type,(event)=>receive(type,event));
   const connected=(event)=>{if(event&&event.lastEventId)accountSyncCursor(event.lastEventId);
     ACCOUNT_SYNC.errors=0;ACCOUNT_SYNC.totalFailures=0;accountSyncStopFallback();accountSyncDispatch("connected",{});};

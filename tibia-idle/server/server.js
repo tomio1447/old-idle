@@ -2140,6 +2140,287 @@ function instancePatchHotOpts(resolved){
   return resolved?{hotAuth:instanceHotAuthApi()}:null;
 }
 
+/* ---- Pump de instâncias vivas + stream de eventos ----
+ * O combate só avançava quando a resposta do /api/instance/tick chegava —
+ * RTT+resposta ~200ms fazia danos/casts aterrissarem no cliente em
+ * "explosões" curtas. Agora um pump server-side avança o descritor quente a
+ * cada ~300ms para instâncias com viewer vivo (tick ou intent recente) e os
+ * lotes de eventos saem por SSE ("instance-live") — o tick HTTP vira
+ * reconciliação lenta (~2s). Como o cursor (worker_cursor_at) é compartilhado
+ * e avanços são serializados por pvpAuthSerialize(ownerId), pump e tick se
+ * repartem o tempo simulado em vez de duplicá-lo. */
+const INSTANCE_PUMP_INTERVAL_MS=Math.max(100,parseInt(process.env.INSTANCE_PUMP_INTERVAL_MS||"300",10)||300);
+const INSTANCE_PUMP_VIEWER_TTL_MS=Math.max(500,parseInt(process.env.INSTANCE_PUMP_VIEWER_TTL_MS||"4000",10)||4000);
+const INSTANCE_PUMP_MAX_VIEWERS=Math.max(8,parseInt(process.env.INSTANCE_PUMP_MAX_VIEWERS||"128",10)||128);
+// ownerAccountId -> {instanceId, seenAt}
+const INSTANCE_PUMP_VIEWERS=new Map();
+function instancePumpMarkViewer(ownerId,instanceId){
+  if(!ownerId||!instanceId)return;
+  INSTANCE_PUMP_VIEWERS.set(Number(ownerId),{instanceId:String(instanceId),seenAt:Date.now()});
+  if(INSTANCE_PUMP_VIEWERS.size>INSTANCE_PUMP_MAX_VIEWERS){
+    const now=Date.now();
+    for(const [id,entry] of INSTANCE_PUMP_VIEWERS)
+      if(now-(Number(entry.seenAt)||0)>INSTANCE_PUMP_VIEWER_TTL_MS)INSTANCE_PUMP_VIEWERS.delete(id);
+    // Cap duro: despeja o mais antigo (iteração = ordem de inserção).
+    while(INSTANCE_PUMP_VIEWERS.size>INSTANCE_PUMP_MAX_VIEWERS)
+      INSTANCE_PUMP_VIEWERS.delete(INSTANCE_PUMP_VIEWERS.keys().next().value);
+  }
+}
+/* Merge de visual_state: cada intent é um estado completo — última escrita
+ * vence por entidade/campo, filas de intents (QTE/mega/malice) concatenam na
+ * ordem de chegada. `b` é o mais recente. */
+function mergeVisualEntities(a,b){
+  a=Array.isArray(a)?a:[];b=Array.isArray(b)?b:[];
+  if(!a.length)return b.slice();if(!b.length)return a.slice();
+  const map=new Map();for(const e of a)map.set(String(e&&e.id),e);
+  for(const e of b){const id=String(e&&e.id);map.set(id,Object.assign({},map.get(id)||{},e));}
+  return [...map.values()];
+}
+function mergeAuthorityVisuals(a,b){
+  if(!a||typeof a!=="object")return b||null;
+  if(!b||typeof b!=="object")return a;
+  const out=Object.assign({},a,b);
+  out.players=mergeVisualEntities(a.players,b.players);
+  out.mobs=mergeVisualEntities(a.mobs,b.mobs);
+  if(a.scarlettIntents||b.scarlettIntents)
+    out.scarlettIntents=(a.scarlettIntents||[]).concat(b.scarlettIntents||[]);
+  if(a.megaIntent||b.megaIntent||a.megaIntents||b.megaIntents){
+    out.megaIntents=[].concat(a.megaIntent?[a.megaIntent]:[],a.megaIntents||[],
+      b.megaIntent?[b.megaIntent]:[],b.megaIntents||[]);
+    delete out.megaIntent;
+  }
+  if(a.maliceIntent||b.maliceIntent){
+    const am=a.maliceIntent||{},bm=b.maliceIntent||{};
+    out.maliceIntent=Object.assign({},am,bm);
+    if(am.moves||bm.moves)out.maliceIntent.moves=(am.moves||[]).concat(bm.moves||[]);
+  }
+  return out;
+}
+/* Intents por instância (fora do hot cache — funciona também no JsonStore
+ * dev, que não tem entry quente): POST /api/instance/intent enfileira já
+ * filtrado por conta; o próximo avanço (pump ou tick) consome em ordem. */
+const INSTANCE_INTENT_QUEUES=new Map();
+function instanceIntentPush(instanceId,visual){
+  const key=String(instanceId);
+  let q=INSTANCE_INTENT_QUEUES.get(key);
+  if(!q){q=[];INSTANCE_INTENT_QUEUES.set(key,q);}
+  q.push({at:Date.now(),visual});
+  if(q.length>48)q.splice(0,q.length-48);
+}
+function instanceIntentDrain(instanceId){
+  const key=String(instanceId),q=INSTANCE_INTENT_QUEUES.get(key);
+  if(!q||!q.length)return null;
+  const now=Date.now(),items=q.splice(0,q.length)
+    .filter((item)=>now-(Number(item.at)||0)<30000);
+  if(!q.length)INSTANCE_INTENT_QUEUES.delete(key);
+  let visual=null;
+  for(const item of items)visual=mergeAuthorityVisuals(visual,item.visual);
+  return visual;
+}
+/* Prelúdio compartilhado tick/pump: intents Megalomania enfileirados no
+ * lobby + refresh de blockedCells (quest walkFloors / boss-room FOV). */
+function authorityVisualPrelude(state,visual,ownerId){
+  if(typeof global.__MEGA_LOBBY!=="undefined"&&global.__MEGA_LOBBY&&
+     typeof global.__MEGA_LOBBY.drainIntents==="function"){
+    const queued=global.__MEGA_LOBBY.drainIntents(ownerId);
+    if(queued&&queued.length){
+      visual=Object.assign({},visual||{});
+      const existing=Array.isArray(visual.megaIntents)?visual.megaIntents.slice():[];
+      if(visual.megaIntent)existing.push(visual.megaIntent);
+      visual.megaIntents=existing.concat(queued);
+      delete visual.megaIntent;
+    }
+  }
+  // Instâncias de quest salvas antes de `walkFloors` carregam blockedCells
+  // obsoletos (sala inteira bloqueada). Recalcula ao avançar a autoridade.
+  try{
+    const auth=state&&state.authority;
+    const quest=auth&&auth.questId&&QUEST_DEFS?QUEST_DEFS[auth.questId]:null;
+    if(auth&&quest&&Array.isArray(quest.walkFloors)){
+      const fresh=questMapBlockedCells(quest);
+      if(fresh){auth.blockedCells=fresh;if(state.state)state.state.blockedCells=fresh;}
+    }
+    /* Salas de boss salvas antes do fix da cerca de FOV carregam a janela
+     * de câmera como blockedCells — pathfinding/spawns ficam presos nela
+     * para sempre. Recalcula do OTBM (só paredes/footprint, sem FOV). */
+    const bossRoomHunt=state.state&&state.state.hunt;
+    if(auth&&auth.huntCat==="boss-room"&&bossRoomHunt&&bossRoomHunt.otbm){
+      const fresh=bossRoomMapBlockedCells(bossRoomHunt);
+      if(fresh){auth.blockedCells=Object.assign({},fresh);
+        if(state.state)state.state.blockedCells=auth.blockedCells;}
+    }
+  }catch(_e){}
+  return visual;
+}
+/* Sequência por descritor: cada avanço produz um lote DISJUNTO de eventos
+ * (auth.events drena uma única vez no materialize). O seq ordena/deduplica os
+ * lotes entre os dois canais (SSE do pump e resposta do tick). Vive em
+ * state.eventSeq do descritor — sobrevive entre avanços e funciona no
+ * caminho de estado serializado (JsonStore) também. */
+function stampInstanceEventSeq(advanced){
+  if(!advanced||advanced.state===undefined||advanced.state===null)return;
+  let st=advanced.state;
+  const asString=typeof st==="string";
+  if(asString){try{st=JSON.parse(st);}catch(_e){return;}}
+  if(st&&st.state){
+    st.state.eventSeq=(Number(st.state.eventSeq)||0)+1;
+    if(asString)advanced.state=JSON.stringify(st);
+  }
+}
+/* Lote slim para o SSE "instance-live": só o que o reconcile do cliente
+ * consome por tick — entidades (sem save `p` completo: só hp/mp), spawns,
+ * eventos e escalares de mecânica. Posições vão junto: entidades novas e
+ * chars remotos de PvP dependem delas. */
+function slimLiveInstanceState(st,descriptor){
+  if(!st||typeof st!=="object")return null;
+  descriptor=descriptor&&typeof descriptor==="object"?descriptor:{};
+  // Identidade da instância: WB/boss salvo carrega os campos dentro de
+  // state; hunt os mantém só no nível do descritor — merge precisa de ambos
+  // ou os guards do cliente rejeitam o lote.
+  const pick=(key)=>st[key]!==undefined?st[key]:descriptor[key];
+  const out={
+    worldBoss:pick("worldBoss"),huntId:pick("huntId"),bossId:pick("bossId"),questId:pick("questId"),
+    boss:st.boss?{id:st.boss.id,name:st.boss.name,worldBoss:st.boss.worldBoss}:null,
+    players:(st.players||[]).map((pl)=>({id:pl.id,hp:pl.hp,mp:pl.mp,
+      cx:pl.cx,cy:pl.cy,x:pl.x,y:pl.y,dir:pl.dir,pvpTeam:pl.pvpTeam,partyKey:pl.partyKey,
+      reviveAt:pl.reviveAt,permadead:pl.permadead,downedAt:pl.downedAt,deathPos:pl.deathPos,
+      p:pl.p?{hp:pl.p.hp,mp:pl.p.mp}:null})),
+    mobs:st.mobs,pendingSpawns:st.pendingSpawns,events:st.events,eventSeq:st.eventSeq,
+    authClock:st.authClock,wave:st.wave,dead:st.dead,arenaBossSpawn:st.arenaBossSpawn,
+    echo:st.echo,pvpBattle:st.pvpBattle,greed:st.greed,hatred:st.hatred,spite:st.spite,
+    malice:st.malice,scarlett:st.scarlett,mega:st.mega,questWaves:st.questWaves,
+    rootkraken:st.rootkraken,bakragoreBurden:st.bakragoreBurden,
+    gridW:st.gridW,gridH:st.gridH,instanceMode:st.instanceMode,huntMode:st.huntMode,
+    bossDefeated:st.bossDefeated,expMul:st.expMul,lootMul:st.lootMul,skillMul:st.skillMul,
+  };
+  return out;
+}
+/* Contas que veem a instância (dono + party + mega + WB joins + roster PvP)
+ * — mesmo conjunto do publishInstanceForRow, cacheado no entry quente por 5s
+ * porque o pump publica a cada ~300ms. */
+async function instanceAudienceAccounts(db,row){
+  const accounts=new Set([Number(row.account_id)]);
+  if(row.party_id){const members=await db.partyMembers(row.party_id),ids=[Number(row.active_character_id)].concat(members.map((m)=>Number(m.id)));
+    const party=await db.partyFindByCharacter(ids[0]);if(party)ids[0]=Number(party.leader_id);
+    for(const id of ids){const character=await db.findCharacter(id);if(character)accounts.add(Number(character.account_id));}}
+  // Convidados do lobby Megalomania (sem party). Dono da row pode ter
+  // morrido e saído do lobby — achar pelo instanceOwnerAccountId.
+  if(typeof global.__MEGA_LOBBY!=="undefined"&&global.__MEGA_LOBBY){
+    const lobby=global.__MEGA_LOBBY.getLobbyForAccount(row.account_id)||
+      (typeof global.__MEGA_LOBBY.getLobbyByInstanceOwner==="function"
+        ?global.__MEGA_LOBBY.getLobbyByInstanceOwner(row.account_id):null);
+    if(lobby)for(const s of lobby.slots||[])if(s)accounts.add(Number(s.accountId));
+  }
+  if(typeof global.__WORLD_BOSS!=="undefined"&&global.__WORLD_BOSS){
+    const wbEvent=typeof global.__WORLD_BOSS.getEventByOwner==="function"
+      ?global.__WORLD_BOSS.getEventByOwner(row.account_id):null;
+    if(wbEvent&&wbEvent.joins)for(const [accountId] of wbEvent.joins)accounts.add(Number(accountId));
+  }
+  // Roster de batalha PvP: todas as contas sorteadas recebem o estado.
+  if(typeof global.__PVP!=="undefined"&&global.__PVP){
+    const pvpBattle=typeof global.__PVP.battleForAccount==="function"
+      ?await global.__PVP.battleForAccount(db,row.account_id):null;
+    if(pvpBattle&&typeof db.pvpRosterGet==="function"){
+      const pvpRoster=await db.pvpRosterGet(pvpBattle.id);
+      for(const r of pvpRoster||[])accounts.add(Number(r.account_id));
+    }
+  }
+  return accounts;
+}
+/* Publica o lote do último avanço para a audiência — apenas quando há
+ * eventos novos ou término (quieto não gera tráfego; movimento é predição
+ * local no cliente). */
+async function instancePumpPublish(db,result,row){
+  let descriptor=result.instance&&result.instance.state;
+  // JsonStore (dev) devolve o descritor serializado — parse é barato e só
+  // acontece quando há o que publicar (não quando elapsed=0, que retorna antes).
+  if(typeof descriptor==="string"){try{descriptor=JSON.parse(descriptor);}catch(_e){descriptor=null;}}
+  const st=descriptor&&descriptor.state;
+  const hasEvents=st&&Array.isArray(st.events)&&st.events.length>0;
+  if(!result.terminalReason&&!hasEvents)return;
+  const now=Date.now();
+  const hot=pvpAuthCacheGet(result.instance.instance_id);
+  let accounts=hot&&hot.audience&&(now-hot.audience.at<5000)?hot.audience.accounts:null;
+  if(!accounts){
+    try{accounts=await instanceAudienceAccounts(db,row||result.instance);}
+    catch(e){accounts=null;console.error("[pump] audience",e&&e.message);}
+    if(accounts&&hot)hot.audience={at:now,accounts};
+  }
+  if(!accounts||!accounts.size)return;
+  const batch={id:String(result.instance.instance_id||""),version:Number(result.instance.version)||0,
+    seq:Number(st&&st.eventSeq)||0,terminalReason:result.terminalReason||null,
+    state:slimLiveInstanceState(st,descriptor)};
+  for(const accountId of accounts)publishSync(accountId,"instance-live",batch);
+}
+/* Avanço do pump: igual ao do tick, mas o visual vem da fila de intents (em
+ * vez do body). Mesmo stepBudget e mesmo tratamento de intents Megalomania /
+ * blockedCells — comportamento da autoridade idêntico. */
+function instancePumpAdvance(ownerId,instanceId){
+  return (state,elapsed,checkpointAt,hot)=>{
+    const visual=authorityVisualPrelude(state,instanceIntentDrain(instanceId),ownerId);
+    const advanced=advanceAuthorityState(state,elapsed,checkpointAt,visual,
+      Object.assign(hot?{inPlace:true,rawState:true}:{},{stepBudgetMs:AUTH_TICK_STEP_BUDGET_MS}));
+    stampInstanceEventSeq(advanced);
+    return advanced;
+  };
+}
+let _pumpRunning=false;
+async function instancePumpCycle(db){
+  if(_pumpRunning)return;_pumpRunning=true;
+  try{
+    const now=Date.now(),cycleStart=now;
+    for(const [ownerId,entry] of [...INSTANCE_PUMP_VIEWERS]){
+      if(now-(Number(entry.seenAt)||0)>INSTANCE_PUMP_VIEWER_TTL_MS){INSTANCE_PUMP_VIEWERS.delete(ownerId);continue;}
+      // Budget de ciclo como o do worker: serializado por mutex, N viewers
+      // não podem segurar o loop além da janela — o resto volta na próxima.
+      if(Date.now()-cycleStart>=INSTANCE_PUMP_INTERVAL_MS*4)break;
+      try{
+        const result=await pvpAuthSerialize(ownerId,()=>db.instanceAuthorityTick(ownerId,null,Date.now(),3600000,
+          instancePumpAdvance(ownerId,entry.instanceId),null,{hotAuth:instanceHotAuthApi()}));
+        if(!result||!result.ok){
+          if(result&&(result.error==="INSTANCE_NOT_ACTIVE"||result.error==="LEASE_REQUIRED"))
+            INSTANCE_PUMP_VIEWERS.delete(ownerId);
+          continue;
+        }
+        if(result.terminalReason)INSTANCE_PUMP_VIEWERS.delete(ownerId);
+        if(result.elapsed>0||result.terminalReason)await instancePumpPublish(db,result,null);
+        // Término pelo pump dispara as mesmas notificações do claim do
+        // worker (quest shared-ended / settle PvP) — sem isso, lobby e
+        // recompensas ficariam esperando o próximo tick do cliente.
+        if(result.terminalReason){
+          const claim={accountId:ownerId,version:Number(result.instance&&result.instance.version)||0,
+            terminalReason:result.terminalReason};
+          try{await instancePumpOnTerminal(db,claim,result);}catch(e){console.error("[pump] terminal:",e&&e.message);}
+        }
+      }catch(error){console.error("[pump] avanço",ownerId,error&&error.message);}
+    }
+  }finally{_pumpRunning=false;}
+}
+/* Espelho do onClaim do worker para términos descobertos pelo pump. */
+async function instancePumpOnTerminal(db,claim,result){
+  const current=result.instance&&result.instance.state!==undefined?result.instance:
+    (typeof db.instanceGet==="function"?await db.instanceGet(claim.accountId):null);
+  if(current)await publishInstanceForRow(db,current,{id:current.instance_id,version:claim.version,
+    status:current.status,terminalReason:claim.terminalReason||null,source:"pump"});
+  if(claim.terminalReason&&global.__QUEST_CTRL&&current){
+    const questCtrl=global.__QUEST_CTRL;
+    const lobby=typeof questCtrl.findLobbyByInstance==="function"?questCtrl.findLobbyByInstance(current.instance_id):null;
+    if(lobby)questCtrl.onSharedEnded(lobby.id,claim.terminalReason).catch((e)=>console.error("[quest] pump terminal notify",e&&e.message));
+  }
+  if(claim.terminalReason==="pvp-battle-end"&&global.__PVP)
+    global.__PVP.tick().catch((e)=>console.error("[pvp] settle",e&&e.message));
+  /* Terminal de boss: "character" faz todas as abas re-buscarem /api/me —
+   * o shared (rewardChest do boss) aplica e o badge "!" aparece para todos
+   * (espelho do tick terminal). */
+  try{publishSync(claim.accountId,"character",{id:null,saveVersion:0,source:"instance-terminal"});}catch(e){}
+}
+function startInstancePump(db){
+  const timer=setInterval(()=>{instancePumpCycle(db).catch((e)=>console.error("[pump]",e&&e.message));},INSTANCE_PUMP_INTERVAL_MS);
+  if(timer&&typeof timer.unref==="function")timer.unref();
+  return {runOnce:()=>instancePumpCycle(db),stop(){clearInterval(timer);},
+    stats:()=>({viewers:INSTANCE_PUMP_VIEWERS.size})};
+}
+
 const TRAINING_STORE={exercise:{charges:14470,gold:10000000,tc:0,bonus:1.25},lasting:{charges:20000,gold:0,tc:150,bonus:1.5}};
 async function buyTrainingPlan(db,body){
   let acc=await db.findAccountByToken(body.token);if(!acc)return {code:401,body:{ok:false,msg:"Sessão inválida"}};
@@ -3126,32 +3407,7 @@ async function instanceCharactersForAccount(db,row,accountId){
   return out;
 }
 async function publishInstanceForRow(db,row,data){
-  const accounts=new Set([Number(row.account_id)]);
-  if(row.party_id){const members=await db.partyMembers(row.party_id),ids=[Number(row.active_character_id)].concat(members.map((m)=>Number(m.id)));
-    const party=await db.partyFindByCharacter(ids[0]);if(party)ids[0]=Number(party.leader_id);
-    for(const id of ids){const character=await db.findCharacter(id);if(character)accounts.add(Number(character.account_id));}}
-  // Convidados do lobby Megalomania (sem party). Dono da row pode ter
-  // morrido e saído do lobby — achar pelo instanceOwnerAccountId.
-  if(typeof global.__MEGA_LOBBY!=="undefined"&&global.__MEGA_LOBBY){
-    const lobby=global.__MEGA_LOBBY.getLobbyForAccount(row.account_id)||
-      (typeof global.__MEGA_LOBBY.getLobbyByInstanceOwner==="function"
-        ?global.__MEGA_LOBBY.getLobbyByInstanceOwner(row.account_id):null);
-    if(lobby)for(const s of lobby.slots||[])if(s)accounts.add(Number(s.accountId));
-  }
-  if(typeof global.__WORLD_BOSS!=="undefined"&&global.__WORLD_BOSS){
-    const wbEvent=typeof global.__WORLD_BOSS.getEventByOwner==="function"
-      ?global.__WORLD_BOSS.getEventByOwner(row.account_id):null;
-    if(wbEvent&&wbEvent.joins)for(const [accountId] of wbEvent.joins)accounts.add(Number(accountId));
-  }
-  // Roster de batalha PvP: todas as contas sorteadas recebem o estado.
-  if(typeof global.__PVP!=="undefined"&&global.__PVP){
-    const pvpBattle=typeof global.__PVP.battleForAccount==="function"
-      ?await global.__PVP.battleForAccount(db,row.account_id):null;
-    if(pvpBattle&&typeof db.pvpRosterGet==="function"){
-      const pvpRoster=await db.pvpRosterGet(pvpBattle.id);
-      for(const r of pvpRoster||[])accounts.add(Number(r.account_id));
-    }
-  }
+  const accounts=await instanceAudienceAccounts(db,row);
   for(const accountId of accounts)publishSync(accountId,"instance",data);
 }
 async function loadInstance(db,token,charId){
@@ -3573,6 +3829,45 @@ function worldBossMapBlockedCells(wz){
     }
     return blocked;
   }catch(error){console.error("[world-boss] map collision",error&&error.message);return null;}
+}
+/* Colisão OTBM de quests (walkFloors): precisa viver no escopo do módulo —
+ * tickInstance a chamava com a declaração interna de main() fora de vista e o
+ * ReferenceError morria engolido no catch (o refresh de blockedCells de
+ * quest nunca rodava). */
+let _questTileFlags=null;
+function questMapBlockedCells(quest){
+  try{
+    if(!_questTileFlags){
+      const sandbox={window:{}};sandbox.window=sandbox;vm.createContext(sandbox);
+      vm.runInContext(fs.readFileSync(path.join(STATIC_DIR,"js","tileflags.js"),"utf8"),sandbox);
+      _questTileFlags=sandbox.TILEFLAGS||{};
+    }
+    const OTBM=require(path.join(STATIC_DIR,"js","otbm.js"));
+    const bytes=fs.readFileSync(path.join(STATIC_DIR,"maps",quest.otbm+".otbm"));
+    let parsed=OTBM.read(bytes,{z:quest.otbmFloor});
+    if(quest.flow==="annihilator")require("../game/js/annihilator-data").prepareMap(parsed);
+    if(quest.otbmFovBounds)parsed=OTBM.crop(parsed,quest.otbmFovBounds);
+    const map=OTBM.huntMapFromOtbm(parsed,_questTileFlags),blocked={};
+    for(let y=0;y<map.rows.length;y++)for(let x=0;x<map.rows[y].length;x++){
+      const legend=map.leg[map.rows[y][x]];
+      if(!legend||legend.bloc||map.footprintBlocked&&map.footprintBlocked[x+":"+y])blocked[x+":"+y]=true;
+    }
+    // Pisos funcionais por quest: certos .otbm usam ids de chão marcados como
+    // bloqueio no .dat (piso de pedra 101, lava 377/381 da Annihilator) —
+    // `quest.walkFloors` libera células cujo chão é um desses ids e cujos
+    // itens não bloqueiam por si só (paredes/deco continuam bloqueando).
+    if(Array.isArray(quest.walkFloors)){
+      const floors=new Set(quest.walkFloors.map(Number));
+      for(let y=0;y<map.rows.length;y++)for(let x=0;x<map.rows[y].length;x++){
+        const key=x+":"+y;if(!blocked[key])continue;
+        const legend=map.leg[map.rows[y][x]];
+        if(!legend||!(legend.v||[]).some((id)=>floors.has(id)))continue;
+        const hardItem=(legend.g||[]).some((id)=>_questTileFlags[id]&&_questTileFlags[id][1]);
+        if(!hardItem)delete blocked[key];
+      }
+    }
+    return blocked;
+  }catch(error){console.error("[quest] map collision",error&&error.message);return null;}
 }
 /* Boss rooms OTBM (cat "boss-room"): mesma colisão do worldBossMapBlockedCells,
  * cacheada por mapa — roda a cada tick de instância e o arquivo é estático. */
@@ -4045,6 +4340,9 @@ async function tickInstance(db,body){
         for(const intent of body.visual_state.megaIntents)pushOne(intent);
       }
     }
+    // Viewer de party/mega mantém o pump da instância compartilhada vivo —
+    // os lotes de eventos chegam por SSE mesmo sem o dono tickar.
+    instancePumpMarkViewer(resolved.row.account_id,resolved.row.instance_id);
     const summary=slimTickInstanceSummary(instanceSummary(resolved.row,true,acc.id));
     if(summary.state&&resolved.character)summary.state.activeCharacterId=String(resolved.character.id);
     return {code:200,body:{ok:true,shared:true,elapsed:0,terminalReason:null,instance:summary,
@@ -4052,6 +4350,8 @@ async function tickInstance(db,body){
   }
   const lease={holderId:String(body.holder_id),secretHash:leaseHash(body.lease_token),now:Date.now()};
   const ownerId=resolved.row?Number(resolved.row.account_id):Number(acc.id);
+  if(resolved.row&&resolved.row.status==="active")
+    instancePumpMarkViewer(ownerId,resolved.row.instance_id);
   if((resolved.worldBoss||resolved.pvp)&&resolved.shared){
     const own=await db.instanceGet(acc.id);
     if(own&&own.status==="active"&&String(own.instance_id)!==String(resolved.row.instance_id))
@@ -4060,48 +4360,24 @@ async function tickInstance(db,body){
   }
   // A posição visual prevista pelo grid não decide dano/alcance. Ela só é
   // sincronizada no snapshot/eventos para efeitos acompanharem as entidades.
-  // Intents de convidados Megalomania entram no tick do líder.
+  // Intents de convidados Megalomania entram no tick do líder; intents por
+  // POST /api/instance/intent chegam na fila por instance_id e são
+  // consumidos aqui (ou pelo pump — quem avançar primeiro).
   const advanceWithVisuals=(state,elapsed,checkpointAt,hot)=>{
-    let visual=body.visual_state;
-    if(visual&&Array.isArray(visual.players)&&visual.players.length){
+    let visual=instanceIntentDrain(resolved.row.instance_id);
+    let base=body.visual_state;
+    if(base&&Array.isArray(base.players)&&base.players.length){
       let pvpAuth=null;
       // Caminho quente: `state` já é o descritor vivo — sem parse de ~5MB.
       if(typeof state==="string"){if(state.indexOf('"pvpBattle"')>=0){try{pvpAuth=JSON.parse(state).authority;}catch(_e){}}}
       else pvpAuth=state&&state.authority;
-      visual=pvpFilterVisualState(pvpAuth,visual,acc.id);
+      base=pvpFilterVisualState(pvpAuth,base,acc.id);
     }
-    if(typeof global.__MEGA_LOBBY!=="undefined"&&global.__MEGA_LOBBY&&
-       typeof global.__MEGA_LOBBY.drainIntents==="function"){
-      const queued=global.__MEGA_LOBBY.drainIntents(ownerId);
-      if(queued&&queued.length){
-        visual=Object.assign({},visual||{});
-        const existing=Array.isArray(visual.megaIntents)?visual.megaIntents.slice():[];
-        if(visual.megaIntent)existing.push(visual.megaIntent);
-        visual.megaIntents=existing.concat(queued);
-        delete visual.megaIntent;
-      }
-    }
-    // Instâncias de quest salvas antes de `walkFloors` carregam blockedCells
-    // obsoletos (sala inteira bloqueada). Recalcula ao avançar a autoridade.
-    try{
-      const auth=state&&state.authority;
-      const quest=auth&&auth.questId&&QUEST_DEFS?QUEST_DEFS[auth.questId]:null;
-      if(auth&&quest&&Array.isArray(quest.walkFloors)){
-        const fresh=questMapBlockedCells(quest);
-        if(fresh){auth.blockedCells=fresh;if(state.state)state.state.blockedCells=fresh;}
-      }
-      /* Salas de boss salvas antes do fix da cerca de FOV carregam a janela
-       * de câmera como blockedCells — pathfinding/spawns ficam presos nela
-       * para sempre. Recalcula do OTBM (só paredes/footprint, sem FOV). */
-      const bossRoomHunt=state.state&&state.state.hunt;
-      if(auth&&auth.huntCat==="boss-room"&&bossRoomHunt&&bossRoomHunt.otbm){
-        const fresh=bossRoomMapBlockedCells(bossRoomHunt);
-        if(fresh){auth.blockedCells=Object.assign({},fresh);
-          if(state.state)state.state.blockedCells=auth.blockedCells;}
-      }
-    }catch(_e){}
-    return advanceAuthorityState(state,elapsed,checkpointAt,visual,
+    visual=authorityVisualPrelude(state,mergeAuthorityVisuals(visual,base),ownerId);
+    const advanced=advanceAuthorityState(state,elapsed,checkpointAt,visual,
       Object.assign(hot?{inPlace:true,rawState:true}:{},{stepBudgetMs:AUTH_TICK_STEP_BUDGET_MS}));
+    stampInstanceEventSeq(advanced);
+    return advanced;
   };
   const tickOpts={};
   if((resolved.worldBoss||resolved.pvp)&&Number(ownerId)!==Number(acc.id))tickOpts.leaseAccountId=acc.id;
@@ -4188,6 +4464,52 @@ async function tickInstance(db,body){
     return {code:200,body:{__raw:raw}};
   }
   return {code:200,body:responseBody};
+}
+
+/* Intenção leve do combate online: aceita só visual_state (poses/intents),
+ * enfileira no entry quente e responde {ok} — o próximo avanço do pump (ou
+ * do tick, quem chegar antes) consome. Na cadência rápida (~300ms) substitui
+ * o visual_state embutido no tick; o tick HTTP segue como reconciliação com
+ * expected_version/resync. */
+async function intentInstance(db,body){
+  const acc=await db.findAccountByToken(body.token);if(!acc)return {code:401,body:{ok:false,msg:"Sessão inválida"}};
+  const denied=await requireLease(db,acc,body);if(denied)return denied;
+  const resolved=await resolveInstanceRow(db,acc,body.char_id);if(resolved.error)return resolved.error;
+  const row=resolved.row;
+  if(!row||row.status!=="active")return {code:200,body:{ok:true,inactive:true}};
+  const ownerId=Number(row.account_id),
+    visual=body.visual_state&&typeof body.visual_state==="object"?body.visual_state:null;
+  instancePumpMarkViewer(ownerId,row.instance_id);
+  // Convidado Megalomania: enfileira a QTE pessoal no lobby — o pump/tick do
+  // líder drena via drainIntents (mesmo molde do tick do convidado).
+  if(resolved.mega&&resolved.shared&&resolved.character&&visual&&
+     typeof global.__MEGA_LOBBY!=="undefined"&&global.__MEGA_LOBBY&&
+     typeof global.__MEGA_LOBBY.queueIntent==="function"){
+    const pid=String(resolved.character.id);
+    const pushOne=(intent)=>{if(intent&&typeof intent==="object")
+      global.__MEGA_LOBBY.queueIntent(ownerId,Object.assign({},intent,{playerId:pid}));};
+    if(visual.megaIntent)pushOne(visual.megaIntent);
+    if(Array.isArray(visual.megaIntents))for(const intent of visual.megaIntents)pushOne(intent);
+    return {code:200,body:{ok:true}};
+  }
+  // Convidado de party: o tick dele já descarta o visual — mantém o no-op.
+  if(resolved.shared&&!resolved.worldBoss&&!resolved.pvp)return {code:200,body:{ok:true}};
+  if(visual){
+    // Mesma higiene do tick: cada conta só pilota/reconfigura os próprios
+    // chars (guest PvP/WB; o dono recebe o visual intacto quando não há
+    // pvpBattle — pvpFilterVisualState devolve o objeto sem mexer). Sem hot
+    // entry (instância ainda fria, ou JsonStore) o filtro precisa do
+    // authority do estado salvo — parse só neste caminho compartilhado.
+    const hot=pvpAuthCacheGet(row.instance_id);
+    let pvpAuth=hot&&hot.descriptor?hot.descriptor.authority:null;
+    if(!pvpAuth){
+      let st=row.state;
+      if(typeof st==="string"){try{st=JSON.parse(st);}catch(_e){st=null;}}
+      pvpAuth=st&&st.authority;
+    }
+    instanceIntentPush(row.instance_id,pvpFilterVisualState(pvpAuth,visual,acc.id));
+  }
+  return {code:200,body:{ok:true}};
 }
 
 async function selectInstanceAmmo(db,body){
@@ -6933,6 +7255,11 @@ async function main() {
       },
   });
 
+  /* Pump de instâncias com viewer vivo: avança o descritor quente a cada
+   * ~300ms e empurra os lotes de eventos por SSE — o combate deixa de
+   * depender da resposta do tick HTTP para andar. */
+  startInstancePump(db);
+
   const WORLD_BOSS=createWorldBossController({
     testServer:TEST_SERVER,
     getDb:()=>db,
@@ -6973,41 +7300,6 @@ async function main() {
   PVP.start();
 
   /* ---- Quest controller ---- */
-  let questTileFlags=null;
-  function questMapBlockedCells(quest){
-    try{
-      if(!questTileFlags){
-        const sandbox={window:{}};sandbox.window=sandbox;vm.createContext(sandbox);
-        vm.runInContext(fs.readFileSync(path.join(STATIC_DIR,"js","tileflags.js"),"utf8"),sandbox);
-        questTileFlags=sandbox.TILEFLAGS||{};
-      }
-      const OTBM=require(path.join(STATIC_DIR,"js","otbm.js"));
-      const bytes=fs.readFileSync(path.join(STATIC_DIR,"maps",quest.otbm+".otbm"));
-      let parsed=OTBM.read(bytes,{z:quest.otbmFloor});
-      if(quest.flow==="annihilator")require("../game/js/annihilator-data").prepareMap(parsed);
-      if(quest.otbmFovBounds)parsed=OTBM.crop(parsed,quest.otbmFovBounds);
-      const map=OTBM.huntMapFromOtbm(parsed,questTileFlags),blocked={};
-      for(let y=0;y<map.rows.length;y++)for(let x=0;x<map.rows[y].length;x++){
-        const legend=map.leg[map.rows[y][x]];
-        if(!legend||legend.bloc||map.footprintBlocked&&map.footprintBlocked[x+":"+y])blocked[x+":"+y]=true;
-      }
-      // Pisos funcionais por quest: certos .otbm usam ids de chão marcados como
-      // bloqueio no .dat (piso de pedra 101, lava 377/381 da Annihilator) —
-      // `quest.walkFloors` libera células cujo chão é um desses ids e cujos
-      // itens não bloqueiam por si só (paredes/deco continuam bloqueando).
-      if(Array.isArray(quest.walkFloors)){
-        const floors=new Set(quest.walkFloors.map(Number));
-        for(let y=0;y<map.rows.length;y++)for(let x=0;x<map.rows[y].length;x++){
-          const key=x+":"+y;if(!blocked[key])continue;
-          const legend=map.leg[map.rows[y][x]];
-          if(!legend||!(legend.v||[]).some((id)=>floors.has(id)))continue;
-          const hardItem=(legend.g||[]).some((id)=>questTileFlags[id]&&questTileFlags[id][1]);
-          if(!hardItem)delete blocked[key];
-        }
-      }
-      return blocked;
-    }catch(error){console.error("[quest] map collision",error&&error.message);return null;}
-  }
   async function createQuestSharedInstance(lobby,quest){
     if(!lobby||!lobby.joins||!lobby.joins.size)return {ok:false,error:"NO_JOINS"};
     const hostAccountId=Number(lobby.hostAccountId||[...lobby.joins.keys()][0]);
@@ -7465,6 +7757,9 @@ async function main() {
           tickPerfRecord(Number(process.hrtime.bigint()-_t0)/1e6,Number(r.body&&r.body.elapsed)||0,
             Number(st&&st.authority&&st.authority.carryMs)||0);}catch(_e){}
         return send(res,r.code,r.body);
+      }
+      if(req.method==="POST"&&url==="/api/instance/intent"){
+        const r=await intentInstance(db,await readBody(req));return send(res,r.code,r.body);
       }
       if(req.method==="POST"&&url==="/api/instance/ammo"){
         const r=await selectInstanceAmmo(db,await readBody(req));return send(res,r.code,r.body);

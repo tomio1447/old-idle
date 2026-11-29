@@ -69,6 +69,7 @@ function getCharacters() {
 
 function clearInstanceSession(reason,localOnly) {
   try { localStorage.removeItem(INSTANCE_SESSION_KEY); } catch (e) { /* sem storage */ }
+  ONLINE_AUTH_LIVE_INST="";ONLINE_AUTH_LIVE_SEEN=new Set();
   if(!localOnly&&typeof accountApiConfigured==="function"&&accountApiConfigured()&&
      typeof accountEndInstance==="function"&&typeof sessionToken==="function")
     accountEndInstance(sessionToken(),reason||"cleared").catch(()=>{});
@@ -4923,11 +4924,19 @@ document.addEventListener("visibilitychange", async () => {
  *     não morrer nem perder progresso.
  */
 let _bgTimer = null;
-// O núcleo autoritativo avança em passos de 200ms. Poll de 200ms entrega
-// spells/ataques no mesmo ritmo; o disco JSON é gravado com debounce.
-const ONLINE_AUTH_TICK_MS=200;
+// O pump do servidor avança a autoridade a cada ~300ms e empurra os lotes
+// de eventos por SSE ("instance-live"). O tick HTTP virou reconciliação
+// (~2s — estado/membros/stats) e um canal leve de intents leva o
+// visual_state (poses, alvos, QTEs) na cadência rápida.
+const ONLINE_AUTH_TICK_MS=2000;
+const ONLINE_INTENT_MS=300;
 let ONLINE_AUTH_TICKING=false,ONLINE_AUTH_ACC=0,ONLINE_SESSION_INVALID=false;
 let ONLINE_AUTH_APPLIED_VERSION=0,ONLINE_AUTH_APPLIED_INSTANCE="";
+let ONLINE_INTENT_ACC=0,ONLINE_INTENT_SENDING=false;
+// Dedup dos lotes vivos por instância: cada avanço da autoridade estampa
+// eventSeq no lote — SSE e resposta de tick podem entregar o mesmo lote, e
+// replay do SSE pode trazer lotes antigos fora de ordem.
+let ONLINE_AUTH_LIVE_INST="",ONLINE_AUTH_LIVE_SEEN=new Set();
 let SERVER_CONNECTION_ONLINE=true,SERVER_STATUS_BOUND=false;
 function onlineAuthorityCombat(){
   return !!(!ONLINE_SESSION_INVALID&&G&&G.combat&&typeof accountApiConfigured==="function"&&accountApiConfigured()&&
@@ -5963,8 +5972,22 @@ function applyOnlineAuthorityState(descriptor,terminalReason,version,instanceIdH
   // ainda pendentes. `events` é excluído do Object.assign de escalares acima:
   // se os dois arrays forem o mesmo, fazer push durante `for..of` cresce o
   // próprio iterador para sempre e congela completamente a aba no 1º hit.
+  /* Dedup por eventSeq: cada avanço da autoridade produz um lote DISJUNTO
+   * de eventos estampado — o pump publica o lote por SSE e a resposta do
+   * tick também o traz dentro de state. Sem isto, o mesmo lote entrava duas
+   * vezes (floaters/log duplicados) ou um resync 409 reentregava um lote
+   * já visto. Entidades continuam mesclando — só a fila de eventos deduplica. */
+  const liveEvSeq=Number(incoming.eventSeq)||0;
+  let liveEvSeen=false;
+  if(liveEvSeq>0){
+    const liveInst=String(instanceId||"");
+    if(liveInst!==ONLINE_AUTH_LIVE_INST){ONLINE_AUTH_LIVE_INST=liveInst;ONLINE_AUTH_LIVE_SEEN=new Set();}
+    if(ONLINE_AUTH_LIVE_SEEN.has(liveEvSeq))liveEvSeen=true;
+    else{ONLINE_AUTH_LIVE_SEEN.add(liveEvSeq);
+      if(ONLINE_AUTH_LIVE_SEEN.size>256)ONLINE_AUTH_LIVE_SEEN.delete(ONLINE_AUTH_LIVE_SEEN.values().next().value);}
+  }
   previous.events=Array.isArray(previous.events)?previous.events:[];
-  if(Array.isArray(incoming.events)&&incoming.events.length){
+  if(Array.isArray(incoming.events)&&incoming.events.length&&!liveEvSeen){
     const receivedAt=Date.now(),visualPlayersById=new Map(),visualMobsById=new Map(localMobsById);
     for(const ent of previous.players||[]){const id=entityId(ent);if(id)visualPlayersById.set(id,ent);}
     for(const ent of previous.mobs||[]){const id=entityId(ent);if(id)visualMobsById.set(id,ent);}
@@ -6121,6 +6144,33 @@ function requestOnlineAuthorityTick(){
     }else if(!result||!result.ok)requestOnlineRuntimeRecovery();
   }).catch(()=>{requestOnlineRuntimeRecovery();}).finally(()=>{ONLINE_AUTH_TICKING=false;});
 }
+/* Canal leve de intents (~300ms): leva visual_state (poses/alvos/QTE) para
+ * a fila que o pump do servidor consome no próximo avanço — o input do
+ * jogador não espera mais o tick de reconciliação de ~2s. */
+function requestOnlineAuthorityIntent(){
+  if(ONLINE_INTENT_SENDING||!onlineAuthorityCombat())return;
+  if(typeof accountLeaseAllowsSimulation==="function"&&!accountLeaseAllowsSimulation())return;
+  if(typeof accountInstanceActive==="function"&&!accountInstanceActive())return;
+  if(typeof accountInstanceIntent!=="function"||typeof sessionToken!=="function")return;
+  ONLINE_INTENT_SENDING=true;
+  accountInstanceIntent(sessionToken()).catch(()=>{}).finally(()=>{ONLINE_INTENT_SENDING=false;});
+}
+/* Lote vivo por SSE: entidades+eventos do último avanço do pump (~300ms).
+ * Vai pelo mesmo merge da resposta de tick — o dedup por eventSeq impede
+ * aplicar duas vezes o lote que o próximo tick também carrega. */
+function ingestOnlineAuthorityLive(detail){
+  if(!detail||!G||!G.combat||!onlineAuthorityCombat())return;
+  const instId=String(detail.id||""),
+    bound=typeof ACCOUNT_INSTANCE!=="undefined"&&ACCOUNT_INSTANCE?String(ACCOUNT_INSTANCE.id||""):"";
+  if(instId&&bound&&instId!==bound)return;
+  const seq=Number(detail.seq)||0;
+  if(seq>0){
+    if(instId!==ONLINE_AUTH_LIVE_INST){ONLINE_AUTH_LIVE_INST=instId;ONLINE_AUTH_LIVE_SEEN=new Set();}
+    if(ONLINE_AUTH_LIVE_SEEN.has(seq))return;
+  }
+  applyOnlineAuthorityState({id:instId||undefined,state:detail.state},detail.terminalReason||null,
+    null,instId||null);
+}
 if(typeof window!=="undefined"){
   window.addEventListener("tibia-idle-session-invalid",()=>{
     // O primeiro 401 autenticado é terminal para esta página. A conta-cliente
@@ -6156,6 +6206,9 @@ if(typeof window!=="undefined"){
       detail.meta&&detail.meta.version,detail.meta&&detail.meta.id||detail.event&&detail.event.id);
     else if(G.foreignInstance&&!belongs)G.foreignInstance.memberNames=(state.members||[]).map((m)=>m.p&&m.p.name||m.id);
   });
+  window.addEventListener("tibia-idle-sync-instance-live",(event)=>{
+    ingestOnlineAuthorityLive(event&&event.detail||{});
+  });
   window.addEventListener("tibia-idle-sync-party",()=>{
     if(typeof partySync==="function")partySync();
   });
@@ -6168,7 +6221,10 @@ function startBackgroundTick() {
       if(onlineAuthorityCombat())requestOnlineRuntimeRecovery();return;
     }
     if(onlineAuthorityCombat()){
-      requestOnlineAuthorityTick();G.bgLast=Date.now();G.bgAcc=0;return;
+      const _bgNow=Date.now();
+      if(_bgNow-(G._bgAuthAt||0)>=ONLINE_AUTH_TICK_MS){G._bgAuthAt=_bgNow;requestOnlineAuthorityTick();}
+      if(_bgNow-(G._bgIntentAt||0)>=ONLINE_INTENT_MS){G._bgIntentAt=_bgNow;requestOnlineAuthorityIntent();}
+      G.bgLast=_bgNow;G.bgAcc=0;return;
     }
     const agora=Date.now(),last=G.bgLast||agora,carry=G.bgAcc||0;
     const elapsed=Math.max(0,agora-last)+carry;
@@ -6263,6 +6319,12 @@ function loop(ts) {
       if(!ONLINE_AUTH_TICKING&&ONLINE_AUTH_ACC>=ONLINE_AUTH_TICK_MS){
         ONLINE_AUTH_ACC=Math.min(ONLINE_AUTH_ACC-ONLINE_AUTH_TICK_MS,ONLINE_AUTH_TICK_MS);
         requestOnlineAuthorityTick();
+      }
+      // Intents na cadência rápida: poses/alvos/QTE chegam ao pump sem
+      // esperar o tick de reconciliação.
+      ONLINE_INTENT_ACC+=dt;
+      if(ONLINE_INTENT_ACC>=ONLINE_INTENT_MS){
+        ONLINE_INTENT_ACC=0;requestOnlineAuthorityIntent();
       }
       // Countdown do boss zerado: dispara o tick na hora — o spawn sai no
       // próximo step do engine em vez de esperar o ciclo de 1s.

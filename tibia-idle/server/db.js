@@ -571,7 +571,9 @@ JsonStore.prototype.instanceWorkerClaim = function(accountId,now,maxStep,minStep
 };
 JsonStore.prototype.instanceAuthorityTick = function(accountId,expectedVersion,now,maxStep,advanceState,lease,opts){
   const leaseAcc=(opts&&opts.leaseAccountId!=null)?opts.leaseAccountId:accountId;
-  if(!this.leaseValidate(leaseAcc,lease.holderId,lease.secretHash,lease.now))return {ok:false,error:"LEASE_REQUIRED"};
+  // lease null = caller interno autorizado (pump/worker), mesmo molde do
+  // lockValidLease do MySQL.
+  if(lease&&!this.leaseValidate(leaseAcc,lease.holderId,lease.secretHash,lease.now))return {ok:false,error:"LEASE_REQUIRED"};
   const row=this.instanceGet(accountId);if(!row||row.status!=="active")return {ok:false,error:"INSTANCE_NOT_ACTIVE"};
   if(expectedVersion!==null&&expectedVersion!==undefined&&Number(row.version)!==Number(expectedVersion))
     return {ok:false,error:"INSTANCE_VERSION_CONFLICT",instance:row};
