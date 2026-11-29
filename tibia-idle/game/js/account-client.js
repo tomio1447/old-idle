@@ -2329,18 +2329,36 @@ function accountClearServerForcedOffline(){
   try{window.dispatchEvent(new CustomEvent("tibia-idle-server-online"));}catch(e){}
 }
 
+/* PING na topbar: RTT do fetch de /api/health (mesmo poll do monitor).
+ * Verde <120ms, amarelo <300ms, vermelho acima. */
+function applyServerPing(ms){
+  const el=document.getElementById("server-ping");
+  if(!el)return;
+  if(!Number.isFinite(ms)||ms<0){el.hidden=true;return;}
+  const v=Math.round(ms);
+  el.textContent=v+"ms";
+  el.classList.toggle("ping-good",v<120);
+  el.classList.toggle("ping-mid",v>=120&&v<300);
+  el.classList.toggle("ping-bad",v>=300);
+  el.hidden=false;
+}
+
 async function accountCheckServerHealth(){
   if(!accountApiConfigured())return {ok:false,skipped:true};
   if(ACCOUNT_SERVER_HEALTH_INFLIGHT)return ACCOUNT_SERVER_HEALTH_INFLIGHT;
   ACCOUNT_SERVER_HEALTH_INFLIGHT=(async()=>{
+    const _pingT0=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now();
     try{
       const response=await fetch(ACCOUNT_API_URL+"/api/health",{method:"GET",cache:"no-store"});
+      const _pingDt=((typeof performance!=="undefined"&&performance.now)?performance.now():Date.now())-_pingT0;
       let data={};
       try{data=await response.json();}catch(e){data={};}
       if(!response.ok||!data||!data.ok){
+        applyServerPing(NaN);
         accountNotifyServerReachable(false);
         return {ok:false};
       }
+      applyServerPing(_pingDt);
       accountApplyMaintenanceFromHealth(data);
       if(data.playersOnline)applyPlayersOnlineCount(data.playersOnline);
       else accountFetchOnlineCount();
@@ -2372,6 +2390,7 @@ async function accountCheckServerHealth(){
         forcedOffline:ACCOUNT_SERVER_FORCED_OFFLINE,maintenance:data.maintenance||null,
         serverPower:data.serverPower||"on"};
     }catch(error){
+      applyServerPing(NaN);
       accountNotifyServerReachable(false);
       return {ok:false,error:"NETWORK_ERROR"};
     }finally{ACCOUNT_SERVER_HEALTH_INFLIGHT=null;}

@@ -4,6 +4,12 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — PING na topbar
+
+- Indicador de latência ao lado do SERVER STATUS: mede o RTT do fetch de `/api/health` (o mesmo poll do monitor, sem request extra) a cada ~10s. Cores: verde <120ms, amarelo <300ms, vermelho acima; some quando o servidor cai.
+
+---
+
 ## 2026-11-29 — Vampire Crypt: mini boss Zorvorax
 
 - **Zorvorax** (10.000 hp / 9.000 exp) com **0,02%** de chance por slot de spawn (peso 2/10000 — mesma convenção do Ancient Lion Knight/Ugly Monster/Mawhawk); nasce flaggado como mini boss, loot vai pro Reward Chest.

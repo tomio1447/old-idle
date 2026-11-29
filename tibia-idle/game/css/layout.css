@@ -152,6 +152,11 @@ canvas { image-rendering: pixelated; }
 .server-status #btn-reconnect[hidden] { display: none !important; }
 .server-status.power-on #server-status-text { color: #9ce84a; }
 .server-status.power-off #server-status-text { color: #f0b4b4; }
+.server-ping { font-weight: 400; opacity: .85; }
+.server-ping[hidden] { display: none !important; }
+.server-ping.ping-good { color: #9ce84a; }
+.server-ping.ping-mid { color: #e8c84a; }
+.server-ping.ping-bad { color: #f0b4b4; }
 
 .players-online {
   display: flex; align-items: center; gap: 6px;

@@ -9,7 +9,7 @@
 <title>Global-Idle — caçada automática</title>
   <link rel="icon" type="image/png" href="assets/brand-logo.png?v=brand-v2">
   <link rel="apple-touch-icon" href="assets/brand-logo.png?v=brand-v2">
-  <link rel="stylesheet" href="css/layout.css?v=helper-icons-v1">
+  <link rel="stylesheet" href="css/layout.css?v=server-ping-v1">
   <link rel="stylesheet" href="css/otc-complete.css?v=mission-box-fit-v1">
   <link rel="stylesheet" href="css/otc-hud.css?v=cond-bar-viewport-off-v1">
   <link rel="stylesheet" href="css/wheel-otc.css?v=wod-cidade-v1">
@@ -262,6 +262,7 @@
       <span class="server-status-dot" aria-hidden="true"></span>
       <span data-i18n="server.status">SERVER STATUS:</span>
       <b id="server-status-text" data-i18n="server.on">SERVIDOR ON</b>
+      <span class="server-ping" id="server-ping" hidden title="Latência até o servidor (RTT do /api/health)"></span>
       <button class="sm" id="btn-reconnect" type="button" hidden data-i18n="server.reconnect">Reconnect</button>
     </div>
     <div class="players-online" id="players-online" hidden title="Personagens online ou em caçada offline" data-i18n-title="players.onTitle">
@@ -793,7 +794,7 @@
 <script src="js/active-boosts.js?v=train-fix-v1"></script>
 <script src="js/active-preys.js?v=active-preys-v1"></script>
 <script src="js/player-profile.js?v=guild-req-tab-v1"></script>
-<script src="js/account-client.js?v=restart-modal-v1"></script>
+<script src="js/account-client.js?v=server-ping-v1"></script>
 <script src="js/chat.js?v=chat-dock-v1"></script>
 <script src="js/marketdata.js?v=arcane-staff-v1"></script>
 <script src="js/market-ui.js?v=rmt-pix-ico-v1"></script>
