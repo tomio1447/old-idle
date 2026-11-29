@@ -4,6 +4,12 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Falcon Bastion: mini bosses 0,01% cada
+
+- A chance dos 4 mini bosses era peso 1/40004 ≈ **0,0025% cada** (0,01% combinados). Agora cada um tem **0,01% independente** por slot (pesos 4998/4998/1/1/1/1 = 1/10000 por boss, 4/10000 de nascer algum). Cliente e engine espelhados.
+
+---
+
 ## 2026-11-29 — Fix: dano/casts chegando em "explosões"
 
 - **Causa**: o combate só avança quando a resposta de `/api/instance/tick` chega (~5×/s ideal, ~1.5×/s na prática). Cada lote de eventos era esmagado em **140ms fixos** de tela, mesmo cobrindo ~500–700ms de combate — danos e casts na cadência certa, entregues em rajadas curtas.

@@ -76,6 +76,18 @@ ok(hunt.otbmMobBounds.x === 1025 && hunt.otbmMobBounds.y === 1032 &&
   hunt.otbmMobBounds.w === 7 && hunt.otbmMobBounds.h === 7, "otbmMobBounds novo");
 ok(hunt.monsters.join(",") === "falcon-knight,falcon-paladin", "monstros inalterados");
 ok((hunt.bossMobs || []).length === 4, "4 mini bosses inalterados");
+// Cada mini boss 0,01% independente (1/10000 por slot) — cliente e engine.
+const engHunts = (function () {
+  const src = fs.readFileSync(path.join(__dirname, "..", "server", "authoritative_engine.js"), "utf8");
+  const m = src.match(/"falcon-bastion":\{[\s\S]*?spawnWeights:\{([^}]+)\}/);
+  return m ? m[1] : "";
+})();
+for (const slug of hunt.bossMobs) {
+  ok(hunt.spawnWeights[slug] === 1, "cliente: " + slug + " peso 1/10000");
+  ok(new RegExp('"' + slug + '":1\\b').test(engHunts), "engine: " + slug + " peso 1/10000");
+}
+const clientTotal = Object.values(hunt.spawnWeights).reduce((a, b) => a + b, 0);
+ok(clientTotal === 10000, "cliente: pesos somam 10000 (obteve " + clientTotal + ")");
 
 // 4) Tiles: sprite coberto.
 const tilesDir = path.join(game, "assets", "tiles");
