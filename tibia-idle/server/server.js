@@ -6388,6 +6388,26 @@ async function onlineCountPayload(db) {
   }
   return { onlineChars: 0, offlineHunting: 0, total: 0, leases: 0, instances: 0 };
 }
+/* O onlineCount decodifica o estado de TODAS as instâncias e faz N+1
+ * findCharacter + scan JSON_EXTRACT — custo de centenas de ms. Todo cliente
+ * logado polla /api/health a cada ~10s, então o mesmo cálculo pesado rodava
+ * N vezes por segundo. Cache com TTL: uma computação serve todo mundo. */
+const ONLINE_COUNT_TTL_MS = 15000;
+let _onlineCountCache = { at: 0, payload: null, inflight: null };
+async function onlineCountCached(db) {
+  const now = Date.now();
+  if (_onlineCountCache.payload && now - _onlineCountCache.at < ONLINE_COUNT_TTL_MS)
+    return _onlineCountCache.payload;
+  if (_onlineCountCache.inflight) return _onlineCountCache.inflight;
+  _onlineCountCache.inflight = (async () => {
+    try {
+      const payload = await onlineCountPayload(db);
+      _onlineCountCache = { at: Date.now(), payload, inflight: null };
+      return payload;
+    } catch (e) { _onlineCountCache.inflight = null; throw e; }
+  })();
+  return _onlineCountCache.inflight;
+}
 /* ------------------------------------------------- painel admin (GM) ---
  * Ferramentas cross-account da conta @admin (role=admin). Tudo exige sessão
  * admin; edição de terceiros grava direto no char alvo e, se ele estiver em
@@ -7167,8 +7187,13 @@ async function main() {
         const token=(req.headers.authorization||"").replace("Bearer ","");
         const r=await syncState(db,token);return send(res,r.code,r.body);
       }
+      if (req.method === "GET" && url === "/api/ping") {
+        /* Latência pura: sem DB, sem payload — o cliente usa pro PING da
+         * topbar (RTT de /api/health incluía trabalho de contagem). */
+        return send(res, 200, { ok: true });
+      }
       if (req.method === "GET" && url === "/api/health") {
-        const playersOnline = await onlineCountPayload(db);
+        const playersOnline = await onlineCountCached(db);
         return send(res, 200, { ok:true, testServer:TEST_SERVER,
           bootId:SERVER_BOOT_ID,startedAt:SERVER_STARTED_AT,
           serverPower:"on",
@@ -7180,7 +7205,7 @@ async function main() {
           accounts:TEST_SERVER ? ["1/1","2/2"] : [] });
       }
       if (req.method === "GET" && url === "/api/online-count") {
-        const playersOnline = await onlineCountPayload(db);
+        const playersOnline = await onlineCountCached(db);
         return send(res, 200, { ok: true, ...playersOnline });
       }
       /* Daily Monster (+15–35% EXP) e Daily Boss (+15–35% loot) — escolha

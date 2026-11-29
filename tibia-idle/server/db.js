@@ -5137,7 +5137,7 @@ async function MysqlStore() {
         [new Date()]);
       const leasedAccounts = new Set(leases.map((l) => Number(l.account_id)));
       const activeInstances = await this.query(
-        "SELECT account_id, active_character_id, state FROM account_instances WHERE status='active'");
+        "SELECT account_id, active_character_id, state, state_z FROM account_instances WHERE status='active'");
       const charIds = new Set();
       /* Contas com char dentro de alguma instância ativa — VIVO ou morto. */
       const accountsInInstances = new Set();

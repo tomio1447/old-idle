@@ -4,6 +4,13 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Fix: "ping alto" era o servidor, não a rede
+
+- O `playersOnline` do `/api/health` decodificava o blob de TODAS as instâncias + fazia N+1 `findCharacter` + scan `JSON_EXTRACT` — ~300–400ms **para cada cliente a cada 10s**. Agora fica em cache com TTL de 15s (uma computação serve todo mundo) e o SELECT usa `state_z` (blob gzippeado 5–10× menor).
+- Novo endpoint `GET /api/ping` (sem DB, resposta instantânea): o PING da topbar mede o RTT dele — latência real de rede, sem o custo do health.
+
+---
+
 ## 2026-11-29 — PING na topbar
 
 - Indicador de latência ao lado do SERVER STATUS: mede o RTT do fetch de `/api/health` (o mesmo poll do monitor, sem request extra) a cada ~10s. Cores: verde <120ms, amarelo <300ms, vermelho acima; some quando o servidor cai.

@@ -2347,10 +2347,14 @@ async function accountCheckServerHealth(){
   if(!accountApiConfigured())return {ok:false,skipped:true};
   if(ACCOUNT_SERVER_HEALTH_INFLIGHT)return ACCOUNT_SERVER_HEALTH_INFLIGHT;
   ACCOUNT_SERVER_HEALTH_INFLIGHT=(async()=>{
+    /* Ping separado: /api/ping é leve (sem DB) — o RTT de /api/health
+     * incluía o trabalho de contagem e inflava o "ping" exibido. */
     const _pingT0=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now();
+    const _pingJob=fetch(ACCOUNT_API_URL+"/api/ping",{method:"GET",cache:"no-store"})
+      .then(()=>applyServerPing(((typeof performance!=="undefined"&&performance.now)?performance.now():Date.now())-_pingT0))
+      .catch(()=>{});
     try{
       const response=await fetch(ACCOUNT_API_URL+"/api/health",{method:"GET",cache:"no-store"});
-      const _pingDt=((typeof performance!=="undefined"&&performance.now)?performance.now():Date.now())-_pingT0;
       let data={};
       try{data=await response.json();}catch(e){data={};}
       if(!response.ok||!data||!data.ok){
@@ -2358,7 +2362,7 @@ async function accountCheckServerHealth(){
         accountNotifyServerReachable(false);
         return {ok:false};
       }
-      applyServerPing(_pingDt);
+      _pingJob.finally(()=>{});
       accountApplyMaintenanceFromHealth(data);
       if(data.playersOnline)applyPlayersOnlineCount(data.playersOnline);
       else accountFetchOnlineCount();
