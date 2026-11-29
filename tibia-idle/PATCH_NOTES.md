@@ -4,6 +4,16 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Fix: dano/casts chegando em "explosões"
+
+- **Causa**: o combate só avança quando a resposta de `/api/instance/tick` chega (~5×/s ideal, ~1.5×/s na prática). Cada lote de eventos era esmagado em **140ms fixos** de tela, mesmo cobrindo ~500–700ms de combate — danos e casts na cadência certa, entregues em rajadas curtas.
+- **Cliente**: `scheduleOnlineAuthorityEvents` agora espalha o lote pelo span real de combate (cap 600ms) — lotes consecutivos viram um fluxo contínuo.
+- **Tick 3× mais leve**: a resposta carregava o `authority` inteiro (~260KB, 66% do payload) que o cliente só usava como fallback de questId. O tick agora devolve só `{questId,ended,terminalReason}` — ~390KB → ~130KB por chamada. `GET /api/instance` segue completo (resume usa `session.authority`); PvP intocado.
+- **Persist quente sem stall**: o `gzipSync` do encode travava ~40–80ms o event loop a cada 4s — agora gzip roda no threadpool (`encodeInstanceStateAsync`).
+- **Diagnóstico**: `[perf]` no log por minuto (ticks avg/max/slow, elapsedMax, carryMax, loopP99/loopMax via `monitorEventLoopDelay`) — medido em prod: tick avg ~200ms, loopMax até 814ms.
+
+---
+
 ## 2026-11-29 — Fix: "ping alto" era o servidor, não a rede
 
 - O `playersOnline` do `/api/health` decodificava o blob de TODAS as instâncias + fazia N+1 `findCharacter` + scan `JSON_EXTRACT` — ~300–400ms **para cada cliente a cada 10s**. Agora fica em cache com TTL de 15s (uma computação serve todo mundo) e o SELECT usa `state_z` (blob gzippeado 5–10× menor).
