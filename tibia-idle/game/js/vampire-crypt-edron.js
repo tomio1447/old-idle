@@ -5,7 +5,9 @@
  *   respawn zone {1016,1022}–{1026,1034} (11×13, 112 sqm caminháveis,
  *   todas conectadas ao spawn — componente de 203 sqm)
  * Criaturas: vampire, vampire-bride, vampire-viscount — respawn fixo de
- * 8 monstros (pedido do usuário: "respawn de 8 em 8"). */
+ * 8 monstros (pedido do usuário: "respawn de 8 em 8").
+ * Mini boss: Zorvorax com peso 2/10000 ≈ 0,02% por slot (mesma
+ * convenção do ancient-lion-knight/ugly-monster/mawhawk). */
 "use strict";
 
 (function registerVampireCryptEdron() {
@@ -40,6 +42,8 @@
     "velvet-tapestry":      { n: "velvet tapestry", cid: 8923, w: 10, sell: 800 },
     "flower-bouquet":       { n: "flower bouquet", cid: 649, w: 0.8, sell: 0 },
     "leather-whip":         { n: "leather whip", cid: 12306, w: 2, sell: 0 },
+    /* Zorvorax (mini boss 0,02%): creature product do Yasir. */
+    "bones-of-zorvorax":    { n: "bones of zorvorax", cid: 24942, w: 10, sell: 10000 },
   };
   Object.keys(cryptLootItems).forEach(
     (slug) => registerLootItem(slug, cryptLootItems[slug]));
@@ -51,6 +55,13 @@
     cat: "mid",
     pack: 8, packMin: 8, packMax: 8,
     monsters: ["vampire", "vampire-bride", "vampire-viscount"],
+    bossMobs: ["zorvorax"],
+    spawnWeights: {
+      "vampire": 3332,
+      "vampire-bride": 3333,
+      "vampire-viscount": 3333,
+      "zorvorax": 2,
+    },
     color: "#4a2a3a",
     scene: "crypt",
     otbm: "vampire_crypt_edron",

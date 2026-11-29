@@ -4,6 +4,13 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Vampire Crypt: mini boss Zorvorax
+
+- **Zorvorax** (10.000 hp / 9.000 exp) com **0,02%** de chance por slot de spawn (peso 2/10000 — mesma convenção do Ancient Lion Knight/Ugly Monster/Mawhawk); nasce flaggado como mini boss, loot vai pro Reward Chest.
+- Item novo **Bones of Zorvorax** (cid 24942, Yasir 10.000) registrado + ícone 32×32 — drops completos do boss cobertos no catálogo e no Sell All do servidor.
+
+---
+
 ## 2026-11-29 — Falcon Bastion: mapa atualizado
 
 - Novo layout `falcons.otbm` (40×34 z=7; sourceBounds 1012,1016–1051,1049): playerspawn {1029,1034}, zona de respawn {1025,1032}–{1031,1038} (7×7, 49 sqm caminháveis todas conectadas à sala do spawn, 141 sqm).

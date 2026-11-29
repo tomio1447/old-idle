@@ -83,6 +83,10 @@ ok(hunt.monsters.join(",") === "vampire,vampire-bride,vampire-viscount",
   "3 monstros");
 ok(hunt.pack === 8 && hunt.packMin === 8 && hunt.packMax === 8,
   "respawn fixo de 8");
+ok(hunt.bossMobs && hunt.bossMobs[0] === "zorvorax", "mini boss zorvorax");
+const wsum = Object.values(hunt.spawnWeights).reduce((a, b) => a + b, 0);
+ok(wsum === 10000 && hunt.spawnWeights["zorvorax"] === 2,
+  "chance do mini boss = 2/10000 = 0,02%");
 ok(hunt.otbmSpawn.x === 1016 && hunt.otbmSpawn.y === 1028 && hunt.otbmSpawn.z === 7,
   "otbmSpawn");
 ok(hunt.otbmMobBounds.x === 1016 && hunt.otbmMobBounds.y === 1022 &&
@@ -94,9 +98,13 @@ ok(eng.includes('"vampire-crypt-edron":{monsters:["vampire","vampire-bride","vam
   "HUNTS da engine tem vampire-crypt-edron");
 ok(eng.includes('"vampire-crypt-edron.js"'),
   "engine carrega vampire-crypt-edron.js no catálogo de itens");
+ok(eng.includes('"zorvorax":2'), "peso 2 na engine");
+ok(eng.includes('bossMobs:["zorvorax"]'), "bossMobs na engine");
 const I = engine.ITEMS || {};
 ok(I["blood-goblet"] && I["blood-goblet"].sell === 10000,
   "engine conhece blood-goblet (sell 10000)");
+ok(I["bones-of-zorvorax"] && I["bones-of-zorvorax"].sell === 10000,
+  "engine conhece bones-of-zorvorax (sell 10000)");
 
 // 5) Seção do modal + script tag.
 const sec = SECTIONS.find((s2) => s2.title === "HUNTS 100–250");
@@ -108,7 +116,7 @@ ok(html.includes("js/vampire-crypt-edron.js"), "index.html carrega o arquivo");
 
 // 6) Slugs existem + sprites de mob.
 const sprites = JSON.parse(fs.readFileSync(path.join(game, "data", "monstersprites.json"), "utf8"));
-for (const s of ["vampire", "vampire-bride", "vampire-viscount"]) {
+for (const s of ["vampire", "vampire-bride", "vampire-viscount", "zorvorax"]) {
   ok(MONSTERS[s] && MONSTERS[s].hp > 0, "MONSTERS[" + s + "]");
   ok(sprites.includes(s), "sprite de mob " + s);
 }
@@ -128,6 +136,7 @@ const lootExpect = {
   "velvet-tapestry":      { cid: 8923,  sell: 800 },
   "flower-bouquet":       { cid: 649,   sell: 0 },
   "leather-whip":         { cid: 12306, sell: 0 },
+  "bones-of-zorvorax":    { cid: 24942, sell: 10000 },
 };
 const G = ctx.GAMEDATA;
 for (const [slug, exp] of Object.entries(lootExpect)) {
@@ -140,7 +149,8 @@ for (const [slug, exp] of Object.entries(lootExpect)) {
 // todo o loot das 3 criaturas tem item registrado + ícone
 const mdata = require("../game/data/canarymonsters.json");
 const allLoot = new Set();
-for (const s of hunt.monsters) (mdata[s].loot || []).forEach((l) => allLoot.add(l.item));
+for (const s of hunt.monsters.concat(hunt.bossMobs || []))
+  (mdata[s].loot || []).forEach((l) => allLoot.add(l.item));
 const missingIt = [...allLoot].filter((s) => !G.items[s]);
 ok(missingIt.length === 0, "todo loot registrado (faltam: " + missingIt.join(",") + ")");
 const missingPng = [...allLoot].filter(
