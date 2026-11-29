@@ -4,6 +4,14 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Falcon Bastion: mapa atualizado
+
+- Novo layout `falcons.otbm` (40×34 z=7; sourceBounds 1012,1016–1051,1049): playerspawn {1029,1034}, zona de respawn {1025,1032}–{1031,1038} (7×7, 49 sqm caminháveis todas conectadas à sala do spawn, 141 sqm).
+- Monstros, mini bosses (0,01%), loot e mecânicas inalterados — só o mapa e as coordenadas mudaram.
+- Import: 33 sprites de tile + 32 patterns.
+
+---
+
 ## 2026-11-28 — Nova hunt 150+: Vampire Crypt Edron
 
 - Mapa `vampire_crypt_edron.otbm` (28×26 z=7, cripta completa; sourceBounds 1008,1015–1035,1040): playerspawn {1016,1028}, zona de respawn {1016,1022}–{1026,1034} (112 sqm caminháveis, todas conectadas).

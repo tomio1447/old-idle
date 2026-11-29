@@ -9,19 +9,20 @@
  * Loot dos mini bosses NÃO vai para a Loot Pouch: eles são marcados como
  * boss (hunt.bossMobs) e o jogo encaminha o drop para o Reward Chest.
  *
- * Coordenadas absolutas do RME:
- *   centeroom  {1057,998,7}
- *   playerspawn {1055,1000,7}
- *   monsterradius {1053,993,7}..{1061,1000,7}
+ * Coordenadas absolutas do RME (mapa atualizado — 40×34 z=7,
+ * sourceBounds 1012,1016–1051,1049):
+ *   centerroom {1028,1035,7}
+ *   playerspawn {1029,1034,7}
+ *   monsterradius {1025,1032,7}..{1031,1038,7}
  */
 "use strict";
 
 const FALCON_BASTION = {
   otbm: "falconbastion",
   name: "Falcon Bastion",
-  center: { x: 1057, y: 998, z: 7 },
-  spawn: { x: 1055, y: 1000, z: 7 },
-  mob: { x: 1053, y: 993, w: 9, h: 8, z: 7 },
+  center: { x: 1028, y: 1035, z: 7 },
+  spawn: { x: 1029, y: 1034, z: 7 },
+  mob: { x: 1025, y: 1032, w: 7, h: 7, z: 7 },
 };
 
 /* Itens de loot do Canary que faltavam no catálogo. Equipamentos Falcon usam
@@ -105,9 +106,9 @@ const FALCON_BASTION_AVG = { hp: 8750, exp: 6600, damage: 325, armor: 57, gold: 
     scene: "cave",
     otbm: FALCON_BASTION.otbm,
     otbmFloor: 7,
-    otbmFovBounds: { x: 1051, y: 991, w: 14, h: 12, z: 7 },
-    otbmRuntimeWidth: 30,
-    otbmRuntimeHeight: 30,
+    otbmFovBounds: { x: 1023, y: 1030, w: 11, h: 11, z: 7 },
+    otbmRuntimeWidth: 40,
+    otbmRuntimeHeight: 34,
     otbmSpawn: FALCON_BASTION.spawn,
     otbmMobBounds: FALCON_BASTION.mob,
     avgHp: FALCON_BASTION_AVG.hp,
