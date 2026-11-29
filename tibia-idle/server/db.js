@@ -4737,7 +4737,10 @@ async function MysqlStore() {
              * são regenerados por materializeAuthority — vão null no encode.
              * O descritor vivo NÃO é mutado (copy-on-write no codec). */
             const _encT0=Date.now();
-            const encHot=StateCodec.encodeInstanceState(next.state);
+            /* gzip no threadpool (encodeInstanceStateAsync): o gzipSync
+             * travava ~40ms o event loop a cada persist — tick seguinte
+             * atrasava e o combate aterrissava em bloco no cliente. */
+            const encHot=await StateCodec.encodeInstanceStateAsync(next.state);
             const _encMs=Date.now()-_encT0;
             if(_encMs>50)console.log("[perf] encodeInstanceState "+_encMs+"ms bytes="+encHot.json.length);
             /* CAS por version: sem FOR UPDATE, uma escrita externa (checkpoint,

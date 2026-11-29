@@ -4000,6 +4000,21 @@ async function saveInstance(db,body){
     status:result.instance.status,source:expected===0?"created":"checkpoint",holderId:String(body.holder_id||"")});
   return {code:200,body:{ok:true,instance:instanceSummary(result.instance,false)}};
 }
+/* Resposta do tick: o campo `authority` do descritor (~260KB — ~2/3 do
+ * payload) só é lido no cliente como fallback de questId/ended — o combate
+ * renderiza via state.{players,mobs,events}. Serializar/transferir/parsear
+ * ~390KB a cada tick (~5x/s) tornava o ciclo tick→apply lento e o combate
+ * aterrissava em "explosões". O GET /api/instance segue completo (o resume
+ * usa session.authority). NÃO muta o objeto — no caminho quente `state` é
+ * o descritor vivo do cache. PvP fica de fora (protocolo próprio já slim). */
+function slimTickInstanceSummary(summary){
+  const st=summary&&summary.state;
+  if(!st||!st.authority||summary.kind==="pvp")return summary;
+  const auth=st.authority;
+  return Object.assign({},summary,{state:Object.assign({},st,{authority:{
+    questId:auth.questId||null,ended:!!auth.ended,terminalReason:auth.terminalReason||null}})});
+}
+
 async function tickInstance(db,body){
   const acc=await db.findAccountByToken(body.token);
   if(!acc)return {code:401,body:{ok:false,msg:"Sessão inválida"}};
@@ -4030,7 +4045,7 @@ async function tickInstance(db,body){
         for(const intent of body.visual_state.megaIntents)pushOne(intent);
       }
     }
-    const summary=instanceSummary(resolved.row,true,acc.id);
+    const summary=slimTickInstanceSummary(instanceSummary(resolved.row,true,acc.id));
     if(summary.state&&resolved.character)summary.state.activeCharacterId=String(resolved.character.id);
     return {code:200,body:{ok:true,shared:true,elapsed:0,terminalReason:null,instance:summary,
       characters:await instanceCharactersForAccount(db,resolved.row,acc.id)}};
@@ -4113,7 +4128,7 @@ async function tickInstance(db,body){
     // Assim o cliente aplica a versão atual imediatamente e o DevTools não
     // fica emitindo 409 enquanto o jogo aparenta estar congelado.
     if(result.error==="INSTANCE_VERSION_CONFLICT"&&result.instance){
-      const current=instanceSummary(result.instance,true,acc.id);
+      const current=slimTickInstanceSummary(instanceSummary(result.instance,true,acc.id));
       if(resolved.party&&resolved.character&&current.state&&current.state.members&&
          current.state.members.some((member)=>String(member.id)===String(resolved.character.id)))
         current.state.activeCharacterId=String(resolved.character.id);
@@ -4121,7 +4136,7 @@ async function tickInstance(db,body){
         instance:current,characters:[]}};
     }
     return {code:result.error==="LEASE_REQUIRED"?423:409,
-      body:{ok:false,error:result.error,msg:"Tick autoritativo recusado",instance:instanceSummary(result.instance,true,acc.id)}};
+      body:{ok:false,error:result.error,msg:"Tick autoritativo recusado",instance:slimTickInstanceSummary(instanceSummary(result.instance,true,acc.id))}};
   }
   if(typeof db.snapshotAdd==="function"&&(result.terminalReason||Number(result.instance.version)%120===0))
     await db.snapshotAdd(acc.id,"instance",result.instance.instance_id,result.instance.version,
@@ -4157,7 +4172,8 @@ async function tickInstance(db,body){
       hotShared=hot.slimShared||(hot.slimShared={});
     }
   }
-  const responseInstance=instanceSummary(result.instance,true,acc.id,hotShared);
+  const responseInstance=resolved.pvp?instanceSummary(result.instance,true,acc.id,hotShared):
+    slimTickInstanceSummary(instanceSummary(result.instance,true,acc.id,hotShared));
   if((resolved.party||resolved.worldBoss||resolved.pvp)&&resolved.character&&responseInstance.state&&responseInstance.state.members&&
     responseInstance.state.members.some((member)=>String(member.id)===String(resolved.character.id)))
     responseInstance.state.activeCharacterId=String(resolved.character.id);

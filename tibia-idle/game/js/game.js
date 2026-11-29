@@ -5467,7 +5467,11 @@ function scheduleOnlineAuthorityEvents(events,receivedAt){
   if(!input.length)return [];
   const valid=input.map((event)=>Number(event&&event.ts)).filter(Number.isFinite),
     first=valid.length?Math.min(...valid):0,last=valid.length?Math.max(...valid):first,
-    span=Math.max(0,last-first),spread=140,
+    /* O span real de combate coberto pelo batch era esmagado em 140ms —
+     * com o tick efetivo a ~300-600ms (RTT+processamento), cada resposta
+     * aterrissava como uma "explosão" de danos/casts. Espalha pelo span
+     * real (cap 600ms) — batches consecutivos viram um fluxo contínuo. */
+    span=Math.max(0,last-first),spread=Math.min(600,Math.max(140,span)),
     scale=span>spread?spread/span:1,ties=new Map();
   return input.map((remote,index)=>{
     const event=Object.assign({},remote),raw=Number(event.ts),base=Number.isFinite(raw)?Math.max(0,raw-first):0,

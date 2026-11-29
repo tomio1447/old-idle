@@ -61,6 +61,23 @@ function encodeInstanceState(descOrJson) {
   return { json, z: Buffer.concat([STATE_Z_MAGIC, zlib.gzipSync(json, { level: GZIP_LEVEL })]) };
 }
 
+/* Versão async: o gzip sai do event loop (threadpool do libuv) — o encode
+ * síncrono do persist quente travava ~40-80ms o loop a cada persistência
+ * (dano/ações chegavam em "explosões" para quem estava caçando). */
+async function encodeInstanceStateAsync(descOrJson) {
+  let desc = descOrJson;
+  if (typeof desc === "string") { try { desc = JSON.parse(desc); } catch (e) { desc = null; } }
+  if (!desc || typeof desc !== "object") {
+    const fallback = typeof descOrJson === "string" ? descOrJson : "";
+    return { json: fallback, z: null };
+  }
+  const json = JSON.stringify(thinDescriptorForBlob(desc));
+  const z = await new Promise((resolve, reject) =>
+    zlib.gzip(json, { level: GZIP_LEVEL }, (err, buf) => err ? reject(err) :
+      resolve(Buffer.concat([STATE_Z_MAGIC, buf]))));
+  return { json, z };
+}
+
 /* Decode: state_z (Buffer gzip "GIS1") > state (JSON string/Buffer) >
  * objeto vivo (JsonStore/cache). Devolve o descritor (thin — quem precisa
  * dos derivados chama materializeIfThin). */
@@ -95,4 +112,4 @@ function materializeIfThin(desc, materializeFn) {
 }
 
 module.exports = { STATE_Z_MAGIC, descriptorIsThin, thinDescriptorForBlob,
-  encodeInstanceState, decodeInstanceState, decodeInstanceRow, materializeIfThin };
+  encodeInstanceState, encodeInstanceStateAsync, decodeInstanceState, decodeInstanceRow, materializeIfThin };
