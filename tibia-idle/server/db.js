@@ -4736,7 +4736,10 @@ async function MysqlStore() {
             /* O blob thin é o mesmo do pvp: members[].p e state.players[].p
              * são regenerados por materializeAuthority — vão null no encode.
              * O descritor vivo NÃO é mutado (copy-on-write no codec). */
+            const _encT0=Date.now();
             const encHot=StateCodec.encodeInstanceState(next.state);
+            const _encMs=Date.now()-_encT0;
+            if(_encMs>50)console.log("[perf] encodeInstanceState "+_encMs+"ms bytes="+encHot.json.length);
             /* CAS por version: sem FOR UPDATE, uma escrita externa (checkpoint,
              * patch) podia commitar entre a leitura da head e este UPDATE.
              * Se alguém bumpou a versão, devolvemos conflito — o tick seguinte

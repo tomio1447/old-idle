@@ -116,6 +116,25 @@ const INSTANCE_WORKER_STARTUP_GRACE_MS=Math.max(0,parseInt(process.env.INSTANCE_
 const AUTH_TICK_STEP_BUDGET_MS=Math.max(50,parseInt(process.env.AUTH_TICK_STEP_BUDGET_MS||"150",10)||150);
 const AUTH_WORKER_STEP_BUDGET_MS=Math.max(50,parseInt(process.env.AUTH_WORKER_STEP_BUDGET_MS||"400",10)||400);
 const AUTH_END_STEP_BUDGET_MS=Math.max(100,parseInt(process.env.AUTH_END_STEP_BUDGET_MS||"2000",10)||2000);
+/* Diagnóstico de latência: lag do event loop + custo do endpoint de tick.
+ * O combate só avança quando a resposta do tick chega — stalls do loop ou
+ * ticks lentos aterrissam no cliente como "explosões" de dano/ações. */
+const {monitorEventLoopDelay}=require("perf_hooks");
+const _loopLag=monitorEventLoopDelay({resolution:20});_loopLag.enable();
+const TICK_PERF={n:0,ms:0,max:0,slow:0,elapsedMax:0,carryMax:0};
+function tickPerfRecord(ms,elapsed,carry){
+  TICK_PERF.n++;TICK_PERF.ms+=ms;
+  if(ms>TICK_PERF.max)TICK_PERF.max=ms;
+  if(ms>300)TICK_PERF.slow++;
+  if(elapsed>TICK_PERF.elapsedMax)TICK_PERF.elapsedMax=Math.round(elapsed);
+  if(carry>TICK_PERF.carryMax)TICK_PERF.carryMax=Math.round(carry);
+}
+function tickPerfFlush(){
+  if(TICK_PERF.n||_loopLag.max>50e6)
+    console.log(`[perf] ticks=${TICK_PERF.n} avg=${(TICK_PERF.ms/Math.max(1,TICK_PERF.n)).toFixed(0)}ms max=${TICK_PERF.max.toFixed(0)}ms slow>300=${TICK_PERF.slow} elapsedMax=${TICK_PERF.elapsedMax}ms carryMax=${TICK_PERF.carryMax}ms loopP99=${(_loopLag.percentile(99)/1e6).toFixed(0)}ms loopMax=${(_loopLag.max/1e6).toFixed(0)}ms`);
+  TICK_PERF.n=0;TICK_PERF.ms=0;TICK_PERF.max=0;TICK_PERF.slow=0;TICK_PERF.elapsedMax=0;TICK_PERF.carryMax=0;
+  _loopLag.reset();
+}
 // Identidade deste processo — o cliente usa bootId em /api/health para
 // detectar restart mesmo quando a porta volta rápido com a mesma URL.
 const SERVER_BOOT_ID=crypto.randomBytes(16).toString("hex");
@@ -7135,6 +7154,7 @@ async function main() {
   });
   global.__PALE_LOBBY=PALE_LOBBY;
 
+  const perfTimer=setInterval(tickPerfFlush,60000);if(perfTimer.unref)perfTimer.unref();
   const maintenance=setInterval(()=>{Promise.resolve(db.pruneExpiredSessions&&db.pruneExpiredSessions(Date.now())).catch(()=>{});
     if(SYNC_BUS)SYNC_BUS.cleanup(Date.now());
     if(CHAT_BUS)CHAT_BUS.cleanup(Date.now());},3600000);if(maintenance.unref)maintenance.unref();
@@ -7423,7 +7443,12 @@ async function main() {
         const r=await saveInstance(db,await readBody(req));return send(res,r.code,r.body);
       }
       if(req.method==="POST"&&url==="/api/instance/tick"){
-        const r=await tickInstance(db,await readBody(req));return send(res,r.code,r.body);
+        const _t0=process.hrtime.bigint();
+        const r=await tickInstance(db,await readBody(req));
+        try{const st=r.body&&r.body.instance&&r.body.instance.state;
+          tickPerfRecord(Number(process.hrtime.bigint()-_t0)/1e6,Number(r.body&&r.body.elapsed)||0,
+            Number(st&&st.authority&&st.authority.carryMs)||0);}catch(_e){}
+        return send(res,r.code,r.body);
       }
       if(req.method==="POST"&&url==="/api/instance/ammo"){
         const r=await selectInstanceAmmo(db,await readBody(req));return send(res,r.code,r.body);
