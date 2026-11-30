@@ -2824,6 +2824,25 @@ Renderer.prototype.draw = function (combat, player, dt) {
       ctx.restore();
     }
     else ctx.drawImage(img, origin.x, origin.y, w, h);
+    // TARGET CALL global: quadrado vermelho no SQM do monstro designado
+    // (hunts/bosses/quests). `_mobTarget` = eco local do clique (mais
+    // fresco); `mobTarget` = o que a autoridade materializou (call de
+    // outro participante de party/quest compartilhada).
+    const gTid = e.kind === "monster" ?
+      (combat._mobTarget !== undefined ? combat._mobTarget : combat.mobTarget) : null;
+    if (gTid && String(ent.id) === String(gTid)) {
+      const mcx = Number.isFinite(ent.cx) ? (ent.cx | 0)
+        : Math.floor((ent.x || 0) * gridW);
+      const mcy = Number.isFinite(ent.cy) ? (ent.cy | 0)
+        : Math.floor((ent.y || 0) * gridH);
+      const mx = mcx * tile, my = mcy * tile;
+      ctx.strokeStyle = "rgba(0,0,0,.85)";
+      ctx.lineWidth = Math.max(2, tile * 0.09);
+      ctx.strokeRect(mx + 1, my + 1, tile - 2, tile - 2);
+      ctx.strokeStyle = "#ff4a3d";
+      ctx.lineWidth = Math.max(1.5, tile * 0.06);
+      ctx.strokeRect(mx + 2.5, my + 2.5, tile - 5, tile - 5);
+    }
     // PvP: quadrado no SQM do alvo chamado — vermelho inimigo / amarelo aliado.
     const tMark = targetMarks && e.kind !== "monster" ?
       targetMarks[String(ent.id)] : null;

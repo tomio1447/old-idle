@@ -1012,11 +1012,40 @@ function densestPackTargetClient(c, caster, vivos) {
   if (from) from._packTargetId = String(best.id);
   return best;
 }
+/* TARGET CALL global: clique num monstro designa o alvo da instância
+ * inteira (hunts, bosses e quests) — a party foca e a box vermelha marca
+ * o SQM. Reclique limpa. Retorna true quando o clique caiu num monstro
+ * vivo (o SQM ou um vizinho) — o caller não anda. Fora de batalha PvP
+ * (lá o papel é do pvpHandleCombatClick). */
+function huntTargetClick(c, cell) {
+  if (!c || !cell || c.pvpBattle) return false;
+  const vivos = (c.mobs || []).filter((m) => m && m.hp > 0);
+  const dist = (m) => Math.max(
+    Math.abs(Math.round(Number(m.cx)) - cell.cx),
+    Math.abs(Math.round(Number(m.cy)) - cell.cy));
+  const hit = vivos.filter((m) => dist(m) <= 1)
+    .sort((a, b) => dist(a) - dist(b))[0];
+  if (!hit) return false;
+  const id = String(hit.id);
+  c._mobTarget = c._mobTarget === id ? "" : id;
+  const name = (hit.def && hit.def.name) || hit.slug || "monstro";
+  if (typeof toast === "function")
+    toast(c._mobTarget ? `Alvo: <b>${name}</b>` : "Alvo liberado (IA escolhe).");
+  return true;
+}
+
 function helperPriorityTarget(c, caster) {
   if (!c || !c.mobs || !c.mobs.length) return null;
   const from = caster || c.player;
   const vivos = c.mobs.filter((m) => m && m.hp > 0);
   if (!vivos.length) return null;
+  // Target call: o monstro clicado tem prioridade absoluta até morrer.
+  const manual = c._mobTarget !== undefined ? c._mobTarget : c.mobTarget;
+  if (manual) {
+    const t = vivos.find((m) => String(m.id) === String(manual));
+    if (t) return t;
+    c._mobTarget = "";
+  }
   const bossFight = !!(c.boss || c.worldBoss || vivos.some((m) => m.boss));
   if (c.brainHead && c.brainHead.immune) {
     const cerebellaAlive = typeof brainheadCerebellumAlive === "function"

@@ -1098,6 +1098,13 @@ function authorityPlayerTarget(auth,item,living){
   if(!list.length)return null;
   // Batalha PvP: alvo manual do time primeiro, senão menor HP máximo.
   if(auth&&auth.pvpBattle){const t=pvpBattleTarget(auth,item,list);if(t)return t;}
+  // TARGET CALL global: o monstro clicado tem prioridade absoluta para
+  // todos os atacantes da instância até morrer (auto-limpa).
+  if(auth&&auth.manualTarget){
+    const t=list.find((mob)=>String(mob.id)===String(auth.manualTarget));
+    if(t)return t;
+    auth.manualTarget=null;
+  }
   if(auth.hatred&&auth.hatred.active){
     const hateful=list.find((mob)=>mob.slug==="hateful-soul");
     const summon=hateful||list.find((mob)=>mob.hatredSummon);
@@ -1197,6 +1204,8 @@ function normalizeVisualState(raw,auth){
       }
       if(input.teamTarget!==undefined)
         item.teamTarget=input.teamTarget===null||input.teamTarget===""?null:String(input.teamTarget).slice(0,64);
+      if(input.mobTarget!==undefined)
+        item.mobTarget=input.mobTarget===null||input.mobTarget===""?null:String(input.mobTarget).slice(0,64);
       if(input.pvpAtk!==undefined)item.pvpAtk=input.pvpAtk?1:0;
       if(input.pvpRegroup)item.pvpRegroup=1;
       if(input.wallTarget&&typeof input.wallTarget==="object"){
@@ -1434,6 +1443,18 @@ function syncAuthorityVisualState(auth,raw){const visual=normalizeVisualState(ra
           if(ent&&chebyshevCells(entityGridCell(item,auth),entityGridCell(ent,auth))<=PVP_BATTLE_TARGET_RANGE)
             auth.pvpBattle.teams[team].targetId=tgt;
         }
+      }
+    }
+    /* TARGET CALL global (hunts/bosses/quests): clique num monstro designa
+     * o alvo de TODA a instância — party, world boss e quests
+     * compartilhadas veem a box vermelha e focam o mesmo mob. Fora de
+     * batalha PvP (lá o papel é do teamTarget de guild). "" limpa. */
+    if(pos.mobTarget!==undefined&&!auth.pvpBattle){
+      const tgt=pos.mobTarget?String(pos.mobTarget):null;
+      if(!tgt)auth.manualTarget=null;
+      else{
+        const mob=(auth.mobs||[]).find((m)=>m&&String(m.id)===tgt&&m.hp>0);
+        if(mob)auth.manualTarget=tgt;
       }
     }
     /* Drag-to-push (Canary playerMoveThing): arrastar um char pra um SQM
@@ -11290,6 +11311,8 @@ function materializeAuthority(descriptor){const auth=descriptor.authority;if(!au
       def:{name:m.def?m.def.name:m.slug,race:m.def&&m.def.race||"blood",
            element:m.def&&m.def.element||"physical",looktype:m.def&&m.def.looktype||null}}));
   });
+  // TARGET CALL global: id do monstro designado por clique (box vermelha).
+  descriptor.state.mobTarget=auth.manualTarget?String(auth.manualTarget):null;
   if(auth.greed)descriptor.state.greed={immune:auth.greed.immune,greedbeastKills:auth.greed.greedbeastKills,
     vulnerableUntil:auth.greed.vulnerableUntil,nextSpawnAt:auth.clock+1500,lastBlockFx:0};
   else descriptor.state.greed=null;

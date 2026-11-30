@@ -647,6 +647,12 @@ function accountAuthorityVisualState(){
     const selfV=out.players.find((v)=>v.self)||out.players[0];
     selfV.teamTarget=combat._pvpTeamTarget?String(combat._pvpTeamTarget):"";
   }
+  // TARGET CALL global (hunts/bosses/quests): monstro clicado vai no self
+  // — a autoridade marca auth.manualTarget para a instância inteira.
+  if(!pvpAccId&&out.players.length&&combat._mobTarget!==undefined){
+    const selfV=out.players.find((v)=>v.self)||out.players[0];
+    selfV.mobTarget=combat._mobTarget?String(combat._mobTarget):"";
+  }
   if(pvpAccId){
     // TARGET OFF: desliga magias/runes de ataque de TODOS os chars da
     // conta — a sequência de cooldowns fica livre pra Magic Wall.

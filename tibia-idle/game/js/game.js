@@ -6896,6 +6896,9 @@ function bindControls() {
       const cell = typeof canvasToCombatCell === "function" ? canvasToCombatCell(mx, my, cv.width, cv.height, G.combat) : null;
       // Batalha PvP: clique num inimigo define o alvo do time inteiro.
       if (G.combat.pvpBattle && cell && typeof pvpHandleCombatClick === "function" && pvpHandleCombatClick(cell)) return;
+      // TARGET CALL global: clique num monstro (hunt/boss/quest) designa
+      // o alvo da instância — box vermelha + foco de toda a party.
+      if (cell && !G.combat.pvpBattle && typeof huntTargetClick === "function" && huntTargetClick(G.combat, cell)) return;
       if (typeof playerAutoWalkOn === "function" && playerAutoWalkOn(G.p) && G.combat.questId !== "annihilator") return;
       if (cell && G.combat.player) {
         // Clique-walk manual cancela um push pendente (novo destino escolhido).

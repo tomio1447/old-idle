@@ -2286,6 +2286,7 @@ function slimLiveInstanceState(st,descriptor){
       reviveAt:pl.reviveAt,permadead:pl.permadead,downedAt:pl.downedAt,deathPos:pl.deathPos,
       p:pl.p?{hp:pl.p.hp,mp:pl.p.mp}:null})),
     mobs:st.mobs,pendingSpawns:st.pendingSpawns,events:st.events,eventSeq:st.eventSeq,
+    mobTarget:st.mobTarget,
     authClock:st.authClock,wave:st.wave,dead:st.dead,arenaBossSpawn:st.arenaBossSpawn,
     echo:st.echo,pvpBattle:st.pvpBattle,greed:st.greed,hatred:st.hatred,spite:st.spite,
     malice:st.malice,scarlett:st.scarlett,mega:st.mega,questWaves:st.questWaves,

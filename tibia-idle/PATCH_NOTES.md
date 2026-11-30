@@ -4,6 +4,14 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Target call global: clique num monstro designa o alvo
+
+- **Novo**: clicar num monstro (SQM dele ou vizinho) em hunts, bosses e quests designa o **alvo da instância inteira** — todos os atacantes focam o mesmo mob e a **box vermelha** marca o SQM (mesmo desenho do target call de PvP). Clicar de novo limpa.
+- O designado viaja no `visual_state` (`mobTarget` → `auth.manualTarget`), materializa em `state.mobTarget` e chega por SSE/tick — convidados de party, world boss e quests compartilhadas veem e focam o mesmo alvo. Auto-limpa quando o mob morre.
+- Modo offline/local sim também honra o alvo clicado (`helperPriorityTarget`).
+
+---
+
 ## 2026-11-29 — Mecânica da Scarlett Etzel desligada (temporário)
 
 - A dança direcional (QTE de 5 direções com gates 75/50/25% e morte permanente da sequência) está **desligada** — a luta roda como boss comum: sem imunidade, sem sequência, sem kill por erro.
