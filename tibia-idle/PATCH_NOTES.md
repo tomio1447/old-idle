@@ -4,6 +4,14 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Fix: scrollbar do modal de personalização voltava ao topo
+
+- O live tick do modal (350ms) reconstruía a aba inteira sempre que hp/mana/xp/gold mudavam — em caça isso é constante, e o `innerHTML` zerava o scroll do catálogo de outfits/montarias.
+- `chardRender` agora **preserva a posição** de todos os scrolláveis (por id/classe) e devolve após reconstruir — vale para todas as abas.
+- Nas abas Outfit/Montarias o sig do live tick **ignora stats voláteis** (a aba não os exibe) — rebuild só quando algo relevante muda.
+
+---
+
 ## 2026-11-29 — Target call global: clique num monstro designa o alvo
 
 - **Novo**: clicar num monstro (SQM dele ou vizinho) em hunts, bosses e quests designa o **alvo da instância inteira** — todos os atacantes focam o mesmo mob e a **box vermelha** marca o SQM (mesmo desenho do target call de PvP). Clicar de novo limpa.

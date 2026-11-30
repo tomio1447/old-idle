@@ -225,9 +225,13 @@ function chardLiveTick() {
    * a cada kill e reconstruía a aba toda hora (fecha select aberto). */
   const xpPct = typeof expProgress === "function" ? Math.floor(expProgress(p))
     : Math.floor((p.xp || 0) / 1000);
-  const sig = [p.level, xpPct, Math.floor(p.hp || 0),
-    Math.floor(p.mana || 0), Math.floor(p.stamina || 0),
-    Math.floor((typeof p.gold === "number" ? p.gold : 0)),
+  /* Abas sem stats vivos (Outfit/Montarias): hp/mana/xp mudam a cada tick
+   * em caça e forçavam rebuild do catálogo inteiro 3×/s — o scroll
+   * preservado cobre, mas o rebuild em si é desperdício. */
+  const calmTab = CHARD.tab === "outfit" || CHARD.tab === "montarias";
+  const sig = [p.level, xpPct, calmTab ? 0 : Math.floor(p.hp || 0),
+    calmTab ? 0 : Math.floor(p.mana || 0), calmTab ? 0 : Math.floor(p.stamina || 0),
+    calmTab ? 0 : Math.floor((typeof p.gold === "number" ? p.gold : 0)),
     pend.wheel, pend.prof, CHARD.tab,
     p.skills ? Object.keys(p.skills).map((k) =>
       (p.skills[k] && (p.skills[k].level || p.skills[k])) || 0).join(",") : "",
@@ -307,6 +311,20 @@ function chardRender() {
   const el = $("#chard-body");
   const p = (typeof G !== "undefined" && G) ? G.p : null;
   if (!el || !p) return;
+  /* O live tick (350ms) re-renderiza a aba quando hp/mana/xp/gold mudam —
+   * el.innerHTML recria os nós e a scrollbar voltava ao topo em caça.
+   * Captura a posição dos scrolláveis por chave (id ou classe) e devolve
+   * depois de reconstruir. */
+  const scrolls = [];
+  if (el.scrollTop > 0 || el.scrollLeft > 0)
+    scrolls.push(["#chard-body", el.scrollTop, el.scrollLeft]);
+  for (const n of el.querySelectorAll("*")) {
+    if (n.scrollTop <= 0 && n.scrollLeft <= 0) continue;
+    const key = n.id ? "#" + n.id
+      : (typeof n.className === "string" && n.className.trim()
+        ? "." + n.className.trim().split(/\s+/).slice(0, 2).join(".") : null);
+    if (key) scrolls.push([key, n.scrollTop, n.scrollLeft]);
+  }
   chardPaintTabBadges(p);
   const shell = el.closest(".modal") || $("#modal-body");
   if (shell) {
@@ -323,6 +341,10 @@ function chardRender() {
     loyalty: chardTabLoyalty,
     deaths: chardTabDeaths,
   }[CHARD.tab] || chardTabPersonagem)(p, el);
+  for (const [key, top, left] of scrolls) {
+    const n = el.querySelector(key);
+    if (n) { n.scrollTop = top; n.scrollLeft = left; }
+  }
 }
 
 /* ------------------------------------------------------------ personagens */
