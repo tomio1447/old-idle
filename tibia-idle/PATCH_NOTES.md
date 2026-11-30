@@ -4,6 +4,13 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Mecânica da Scarlett Etzel desligada (temporário)
+
+- A dança direcional (QTE de 5 direções com gates 75/50/25% e morte permanente da sequência) está **desligada** — a luta roda como boss comum: sem imunidade, sem sequência, sem kill por erro.
+- Kill-switch `SCARLETT_MECHANIC_ENABLED=false` nos dois lados (`authoritative_engine.js` + `scarlett-boss.js`) — religar = voltar a flag para `true`. Todo o código da mecânica permanece intacto e testado (`test_scarlett_qte` injeta o estado e cobre a lógica).
+
+---
+
 ## 2026-11-29 — Echo Raid estendida para monstros 1–4★ + aba Curar aliado restaurada
 
 - **Echo Raid**: o portal agora rola em monstros de bestiário **1–4 estrelas** (antes só 1–2★ oficial). Cobre as hunts 250+/400+ — Usurpers Bounac (4★), por exemplo, passa a dropar portais. Chance por kill inalterada: 100/200000 (0,05%).

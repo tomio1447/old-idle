@@ -7792,6 +7792,11 @@ function brainheadTick(auth,now){
       ts:now||auth.clock||Date.now()});
   }
 }
+/* TEMP: mecânica da dança da Scarlett Etzel DESLIGADA — a luta roda como
+ * boss comum (sem imunidade/QTE/morte permanente da sequência). Para
+ * religar basta voltar a flag para true; todo o código da dança
+ * (scarlettStartQte/tickScarlett/scarlettQteFail) permanece intacto. */
+const SCARLETT_MECHANIC_ENABLED=false;
 /* Liga mecânicas só com boss vivo em auth.mobs (pós delay). Mega usa caminho próprio. */
 function arenaBossBindMechanics(auth,now){
   if(!auth||!auth.bossId)return false;
@@ -7837,7 +7842,7 @@ function arenaBossBindMechanics(auth,now){
     boss.allowBlockedSpawn=true;boss.fixedSpawnCx=boss.cx;boss.fixedSpawnCy=boss.cy;
     fillMaliceTrash(auth);
   }
-  if(auth.bossId==="scarlett-etzel"&&!auth.scarlett){
+  if(SCARLETT_MECHANIC_ENABLED&&auth.bossId==="scarlett-etzel"&&!auth.scarlett){
     auth.scarlett={immune:true,phase:"waiting",nextAt:now+5000+Math.floor(random(auth)*5001),
       thresholdIndex:0,thresholds:[0.75,0.50,0.25]};
     boss.qteImmune=true;

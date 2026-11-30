@@ -51,8 +51,14 @@ function silence(auth) {
   }
 }
 // QTE ativa no estado autoritativo (mesma forma que scarlettStartQte gera).
+// Com SCARLETT_MECHANIC_ENABLED=false na engine o init não cria o estado —
+// injetamos o shape padrão: a lógica da dança (tickScarlett/acceptIntent/
+// fail) permanece ativa e é o que este teste cobre.
 function armQte(auth, dues) {
-  const st = auth.authority.scarlett;
+  const a = auth.authority;
+  if (!a.scarlett) a.scarlett = { immune: true, phase: "waiting", nextAt: 0,
+    thresholdIndex: 0, thresholds: [0.75, 0.50, 0.25] };
+  const st = a.scarlett;
   st.phase = "qte"; st.immune = true; st.index = 0;
   st.sequence = dues.map((d) => d.dir);
   st.notes = dues.map((d) => ({ dir: d.dir, due: d.due, hit: false }));
@@ -93,6 +99,8 @@ must(/key==="_scarlettPendingDirs"\|\|key==="_scarlettPendingDir"/.test(gameSrc)
     bossDesc(player(), "scarlett-etzel"), "a".repeat(64), 1000));
   silence(auth);
   const a = auth.authority, t0 = Number(a.clock);
+  if (!a.scarlett) a.scarlett = { immune: true, phase: "waiting", nextAt: 0,
+    thresholdIndex: 0, thresholds: [0.75, 0.50, 0.25] }; // mecânica off: estado injetado
   must(a.scarlett, "auth.scarlett ausente na luta scarlett-etzel");
   // 5 notas todas dentro da janela no instante do tick (due = t0-200).
   armQte(auth, ["up", "down", "left", "right", "up"].map((dir) => ({ dir, due: t0 - 200 })));

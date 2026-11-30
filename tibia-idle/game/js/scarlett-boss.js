@@ -19,6 +19,10 @@ const SCARLETT_NOTE_GAP = 800;
 const SCARLETT_LEAD_MS = 1400;
 const SCARLETT_TRAVEL_MS = 2000;
 const SCARLETT_HIT_PCT = 20;
+/* TEMP: mecânica da dança DESLIGADA — a luta roda como boss comum (sem
+ * imunidade/QTE/morte permanente). Espelha SCARLETT_MECHANIC_ENABLED no
+ * servidor (authoritative_engine.js). Para religar: voltar para true. */
+const SCARLETT_MECHANIC_ENABLED = false;
 
 (function registerScarlett() {
   if (typeof GAMEDATA === "undefined" || typeof BOSS_DEFS === "undefined") return;
@@ -107,7 +111,7 @@ function scarlettStopRaf(st) {
 }
 
 function scarlettBossInit(c, player, randomFn) {
-  if (!scarlettFight(c)) return c;
+  if (!SCARLETT_MECHANIC_ENABLED || !scarlettFight(c)) return c;
   const rnd = randomFn || Math.random;
   // Single player também vira uma lista de participantes para compartilhar
   // exatamente a mesma regra de corpse/permadeath usada pela party.
