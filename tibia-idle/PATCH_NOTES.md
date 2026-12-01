@@ -4,6 +4,15 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## Echo Raids — 50% de chance a cada 1.000 kills
+
+- Cada instância de hunt acumula mortes elegíveis e faz uma única rolagem de 50% a cada 1.000 kills, em vez de rolar por monstro morto.
+- O contador zera após cada tentativa, com ou sem portal, e acompanha o estado da instância nos checkpoints.
+- Mantidas as restrições de elegibilidade (1–4 estrelas, sem bosses, summons, forge ou criaturas da própria raid), recompensas e tempos do portal.
+- Teste: `node tools/test_echo_kill_threshold.js` (cliente e servidor).
+
+---
+
 ## 2026-12-02 — Tempo da prey só decai caçando
 
 - O `until` da prey era wall-clock puro: as 2h expiravam em cidade, treino, char trocado e **offline** — o cliente já pausava o tick visual no templo, mas o servidor seguia contando.

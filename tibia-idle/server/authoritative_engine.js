@@ -8945,7 +8945,8 @@ function oberonSpawnHelpersAuth(auth,now){
  * 2min no chão. Jogador pisando arma a raid: portal some, aguarda 60s e
  * nascem 1 Echo Warden (4x HP) + 7–12 minions (1.5x HP) no tile.
  * Warden morto → charm points 1ª vez por espécie/personagem. */
-const ECHO_PORTAL_CHANCE_NUM=100,ECHO_PORTAL_CHANCE_DEN=200000;
+const ECHO_KILLS_PER_ROLL=1000;
+const ECHO_PORTAL_CHANCE_NUM=1,ECHO_PORTAL_CHANCE_DEN=2;
 const ECHO_PORTAL_DELAY_MS=30000,ECHO_PORTAL_TTL_MS=120000,ECHO_ARM_DELAY_MS=60000;
 const ECHO_WARDEN_HP_MULT=4,ECHO_MINION_HP_MULT=1.5,ECHO_ADDS_MIN=7,ECHO_ADDS_MAX=12;
 const ECHO_CHARM_BY_STARS={0:1,1:10,2:15,3:20,4:25,5:30};
@@ -8984,7 +8985,10 @@ function echoOnKillAuth(auth,mob,now){
       x:Number(mob.x)||.5,y:Number(mob.y)||.5,screen:true,ts:now});
     return;
   }
-  if(!echoEligibleAuth(mob))return;
+  if(auth.kind!=="hunt"||!echoEligibleAuth(mob))return;
+  st.kills=(Math.max(0,Math.floor(Number(st.kills)||0))%ECHO_KILLS_PER_ROLL)+1;
+  if(st.kills<ECHO_KILLS_PER_ROLL)return;
+  st.kills=0;
   if(random(auth)*ECHO_PORTAL_CHANCE_DEN>=ECHO_PORTAL_CHANCE_NUM)return;
   const cell=entityGridCell(mob,auth);
   st.pending.push({slug:String(mob.slug),cx:cell.cx,cy:cell.cy,at:now+ECHO_PORTAL_DELAY_MS});

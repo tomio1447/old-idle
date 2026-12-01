@@ -19,8 +19,9 @@
  */
 "use strict";
 
-const ECHO_PORTAL_CHANCE_NUM = 100;      // 100/200000 = 0.05%
-const ECHO_PORTAL_CHANCE_DEN = 200000;
+const ECHO_KILLS_PER_ROLL = 1000;
+const ECHO_PORTAL_CHANCE_NUM = 1;      // 100/200000 = 0.05%
+const ECHO_PORTAL_CHANCE_DEN = 2;
 const ECHO_PORTAL_DELAY_MS = 30000;      // portal aparece 30s APÓS o kill
 const ECHO_PORTAL_TTL_MS = 120000;       // portal some sozinho após 2 min
 const ECHO_ARM_DELAY_MS = 60000;         // pisou → raid aguarda 60s
@@ -92,7 +93,10 @@ function echoRaidOnKill(c, m, now) {
     return;
   }
 
-  if (!echoRaidEligibleMob(m)) return;
+  if (!c.hunt || c.boss || c.quest || !echoRaidEligibleMob(m)) return;
+  st.kills = (Math.max(0, Math.floor(Number(st.kills) || 0)) % ECHO_KILLS_PER_ROLL) + 1;
+  if (st.kills < ECHO_KILLS_PER_ROLL) return;
+  st.kills = 0;
   if (Math.random() * ECHO_PORTAL_CHANCE_DEN >= ECHO_PORTAL_CHANCE_NUM) return;
   const gw = Number(c.gridW) || (typeof GRID_W !== "undefined" ? GRID_W : 30);
   const gh = Number(c.gridH) || (typeof GRID_H !== "undefined" ? GRID_H : 30);
