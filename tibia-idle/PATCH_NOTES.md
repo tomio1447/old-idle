@@ -4,6 +4,15 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-12-02 — Tempo da prey só decai caçando
+
+- O `until` da prey era wall-clock puro: as 2h expiravam em cidade, treino, char trocado e **offline** — o cliente já pausava o tick visual no templo, mas o servidor seguia contando.
+- Nova regra (a mesma do bônus de EXP — só vale dentro de hunt): `extractSharedFromPlayer`/`mergeSharedFromPlayer` carimbam `shared.prey.at` em cada escrita; no `applySharedToPlayer`, cada `slot.selected.until` é recalculado como `now + (until − at)` — o relógio **desliza** pelo tempo fora de hunt e vira "tempo de caça restante", sem mudar o formato.
+- Slot já vencido na última escrita **não ressuscita** pelo slide (`until = now` → a engine limpa no próximo kill). Prey legado sem `at` só ganha o carimbo, sem slide.
+- `tools/test_prey_pause.js` — 10 asserções: carimbo no extract/merge, slide do gap, sem double-slide, sem ressurreição, legado.
+
+---
+
 ## 2026-12-01 — Daily Boost fixo: +100% EXP no monstro, +50% loot no boss
 
 - Os bônus diários eram sorteados 15%–35% por dia. Agora são fixos: **Daily Monster +100% EXP** (`dailyMonsterExpMul` = 2×) e **Daily Boss +50% loot** (`dailyBossLootMul` = 1.5×).

@@ -354,7 +354,26 @@ function applySharedToPlayer(p, shared) {
    * tick) num personagem valem para todos. Se a conta ainda não tem prey
    * compartilhada, o prey do próprio personagem vira a semente (migração
    * lazy — o primeiro char hidratado leva o estado para a conta). */
-  if (shared.prey) p.prey = shared.prey;
+  if (shared.prey) {
+    /* O tempo da prey SÓ decai caçando (mesma regra do bônus de EXP): o
+     * `until` é wall-clock, então na hidratação empurramos o vencimento
+     * pelo intervalo desde a ÚLTIMA escrita no shared (extract carimba
+     * `prey.at`). Cidade/treino/offline não consomem prey; durante a hunt
+     * a engine expira pelo relógio real. */
+    const last = Number(shared.prey.at) || 0;
+    const nowMs = Date.now();
+    if (last > 0 && nowMs > last) {
+      for (const slot of shared.prey.slots || []) {
+        const s = slot && slot.selected;
+        if (!s || !Number.isFinite(Number(s.until))) continue;
+        /* restante = until − última escrita; slot já vencido no extract
+         * anterior NÃO ressuscita — `until=now` e a engine limpa no kill. */
+        s.until = nowMs + Math.max(0, Number(s.until) - last);
+      }
+    }
+    shared.prey.at = nowMs;
+    p.prey = shared.prey;
+  }
   else if (p.prey && (Array.isArray(p.prey.slots) || Number(p.prey.wildcards) > 0)) shared.prey = p.prey;
   applySharedCharms(p, shared);
   applySharedStamina(p, shared);
@@ -584,7 +603,12 @@ function extractSharedFromPlayer(p, shared) {
     .map((i) => Object.assign({}, i));
   reconcileInstancedBagCounts(shared.bag, shared.itemInstances, eq.slugs);
   shared.seq = Math.max(shared.seq, Math.floor(Number(p._itemInstSeq) || 0));
-  if (p.prey && (Array.isArray(p.prey.slots) || Number(p.prey.wildcards) > 0)) shared.prey = p.prey;
+  if (p.prey && (Array.isArray(p.prey.slots) || Number(p.prey.wildcards) > 0)) {
+    shared.prey = p.prey;
+    /* Carimbo do relógio-pausa da prey: o apply desliza `until` pelo
+     * intervalo desde a ÚLTIMA escrita — assim o tempo só decai caçando. */
+    shared.prey.at = Date.now();
+  }
   mergeSharedCharms(p, shared);
   extractSharedStamina(p, shared);
   p.bag = {};
@@ -666,7 +690,10 @@ function mergeSharedFromPlayer(p, shared, opts) {
    * atrasada morre aqui em vez de virar item na hidratação. */
   reconcileInstancedBagCounts(shared.bag, shared.itemInstances, equippedSlugs);
   forgeResourcesDelta(shared, p, true);
-  if (p.prey && (Array.isArray(p.prey.slots) || Number(p.prey.wildcards) > 0)) shared.prey = p.prey;
+  if (p.prey && (Array.isArray(p.prey.slots) || Number(p.prey.wildcards) > 0)) {
+    shared.prey = p.prey;
+    shared.prey.at = Date.now();
+  }
   mergeSharedCharms(p, shared);
   extractSharedStamina(p, shared);
   return normalizeSharedInventory(shared);
