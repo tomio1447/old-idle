@@ -1591,14 +1591,14 @@ function syncAuthorityVisualState(auth,raw){const visual=normalizeVisualState(ra
 function expForLevel(level){return Math.floor((50/3)*(level**3-6*level**2+17*level-12));}
 function maxStats(p){ensurePlayerCapacity(p);const level=Math.max(1,Number(p.level)||1),v=VOC[p.voc]||VOC.none;
   const rook=Math.min(level-1,7),voc=Math.max(0,level-1-rook);let hp=START_HP+rook*5+voc*v.hp,mp=START_MP+rook*5+voc*v.mp;
-  let cap=400+rook*10+voc*(Number(v.cap)||10);
+  let cap=1000+level*25;
   for(const slot of Object.keys(p.equip||{})){const e=p.equip[slot],it=e&&ITEMS[e.item];if(it){hp+=Number(it.hp)||0;mp+=Number(it.mp)||0;}}
   if(WHEEL_FN&&typeof WHEEL_FN.wheelTotals==="function"){
     const w=WHEEL_FN.wheelTotals(p);hp+=Number(w&&w.hp)||0;mp+=Number(w&&w.mp)||0;cap+=Number(w&&w.cap)||0;
   }
   cap=Math.max(cap,ensurePlayerCapacity(p));
   return {hp:Math.max(1,Math.floor(hp)),mp:Math.max(0,Math.floor(mp)),cap:Math.max(0,Math.floor(cap))};}
-const DEFAULT_PLAYER_CAP=5000;
+const DEFAULT_PLAYER_CAP=1000;
 function ensurePlayerCapacity(p){
   if(!p)return DEFAULT_PLAYER_CAP;
   const n=Math.floor(Number(p.cap));

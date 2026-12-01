@@ -157,7 +157,7 @@ function newPlayer(name, voc, sex) {
     lootPouch: {},          // loot de hunt para auto-seller
     supplyStash: {},        // rings/amulets com cargas (Auto Supply Stash)
     lootConfig: { noCollect: [], noSell: [] },
-    cap: 5000,              // capacidade base (oz); piso se a fórmula por nível for menor
+    cap: 1000,              // capacidade base (oz); piso se a fórmula por nível for menor
     hunt: null,             // id da hunt ativa
     stamina: 15 * 3600,     // segundos (15h cheio)
     deaths: 0,
@@ -215,7 +215,7 @@ function newPlayer(name, voc, sex) {
   return p;
 }
 
-const DEFAULT_PLAYER_CAP = 5000;
+const DEFAULT_PLAYER_CAP = 1000;
 
 /* Garante CAP base nos saves antigos (faltava o campo → loot bloqueado). */
 function ensurePlayerCapacity(p) {

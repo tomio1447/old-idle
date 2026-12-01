@@ -258,7 +258,8 @@ function baseStats(voc, level) {
   return {
     hp: START_HP + rookLvls * 5 + vocLvls * v.hpGain,
     mp: START_MP + rookLvls * 5 + vocLvls * v.mpGain,
-    cap: 400 + rookLvls * 10 + vocLvls * v.capGain,
+    // Cap DA CONTA: 1000oz + 25/nivel (level e compartilhado entre chars).
+    cap: 1000 + level * 25,
   };
 }
 

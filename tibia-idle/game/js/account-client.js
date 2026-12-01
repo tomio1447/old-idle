@@ -2620,6 +2620,10 @@ function accountApplySharedInventory(shared) {
   if (shared.exaltedCores !== undefined) p.exaltedCores = Math.max(0, Math.floor(Number(shared.exaltedCores) || 0));
   if (shared.skillBoostUntil !== undefined)
     p.skillBoostUntil = Math.max(0, Math.floor(Number(shared.skillBoostUntil) || 0));
+  /* Cap DA CONTA (1000 + 25*level da conta): p.cap é o piso de maxStats —
+   * o mesmo valor em todos os chars unifica a capacidade. */
+  if (Number.isFinite(Number(shared.cap)) && Number(shared.cap) > 0)
+    p.cap = Math.floor(Number(shared.cap));
   /* Baseline dos recursos da forja: o servidor faz merge por DELTA
    * (espelho − _forgeBase). Sem rebasar aqui, um shared que mudou por
    * outro caminho faria o próximo save reenviar o delta antigo (duplicar

@@ -60,6 +60,20 @@ function seedSharedStamina(shared, characters) {
   return shared.stamina;
 }
 
+/* CAP DA CONTA: 1000oz base + 25 por nível. O level já é compartilhado
+ * (accounts.level injetado em todos os chars por _applyAccountLevel), então
+ * todos os personagens da conta veem a MESMA capacidade máxima — acaba a
+ * divergência por vocação/p.cap que bloqueava o inventário compartilhado
+ * num char e não no outro. O valor é carimbado em shared.cap a cada leitura
+ * do shared_inventory (db.accountSharedInventory) — sempre fresco, sem
+ * migração de blob. */
+const ACCOUNT_CAP_BASE = 1000;
+const ACCOUNT_CAP_PER_LEVEL = 25;
+function accountCapForLevel(level) {
+  const lv = Math.max(1, Math.floor(Number(level) || 1));
+  return ACCOUNT_CAP_BASE + ACCOUNT_CAP_PER_LEVEL * lv;
+}
+
 /* Espelha o pool da conta no player (só quando o pool existe — personagem
  * legado sem shared fica com o próprio espelho até a primeira extração). */
 function applySharedStamina(p, shared) {
@@ -285,6 +299,10 @@ function applySharedToPlayer(p, shared) {
   p.slivers = shared.slivers;
   p.exaltedCores = shared.exaltedCores;
   p.skillBoostUntil = Number(shared.skillBoostUntil) || 0;
+  /* Cap DA CONTA (carimbada pelo db.accountSharedInventory): p.cap é o PISO
+   * de maxStats — o mesmo valor em todos os chars unifica a capacidade. */
+  if (Number.isFinite(Number(shared.cap)) && Number(shared.cap) > 0)
+    p.cap = Math.floor(Number(shared.cap));
   // Baseline dos recursos da forja (mesma ideia do _pouchBase): o delta
   // (espelho − base) é o que ESTE player mudou — a extração soma o delta ao
   // shared atual em vez de sobrescrever, então um espelho atrasado não
@@ -661,6 +679,9 @@ module.exports = {
   seedSharedStamina,
   applySharedStamina,
   extractSharedStamina,
+  accountCapForLevel,
+  ACCOUNT_CAP_BASE,
+  ACCOUNT_CAP_PER_LEVEL,
   emptySharedInventory,
   isSharedInventory,
   normalizeSharedInventory,

@@ -1453,6 +1453,9 @@ JsonStore.prototype.accountSharedInventory = function (accountId) {
     a.shared_inventory = s;
     this._save();
   }
+  /* Cap DA CONTA (1000 + 25*level): recalculada a cada leitura — level-up
+   * reflete no próximo hydrate sem migração de blob. */
+  if (SharedInv && SharedInv.accountCapForLevel) s.cap = SharedInv.accountCapForLevel(a.level);
   return SharedInv.normalizeSharedInventory(s);
 };
 JsonStore.prototype.setAccountSharedInventory = function (accountId, s) {
@@ -3375,7 +3378,7 @@ async function MysqlStore() {
     },
     /* ---- inventário compartilhado da conta (bag/pouch/depot/reward) ---- */
     async accountSharedInventory(accountId) {
-      const rows = await this.query("SELECT shared_inventory FROM accounts WHERE id = ?", [Number(accountId)]);
+      const rows = await this.query("SELECT shared_inventory, level FROM accounts WHERE id = ?", [Number(accountId)]);
       let s = rows[0] ? rows[0].shared_inventory : null;
       if (typeof s === "string") { try { s = JSON.parse(s); } catch (e) { s = null; } }
       if (!s || s.v !== 1) {
@@ -3426,6 +3429,9 @@ async function MysqlStore() {
         s.charmsSharedDone = 1;
         await this.setAccountSharedInventory(Number(accountId), s);
       }
+      /* Cap DA CONTA (1000 + 25*level): recalculada a cada leitura. */
+      if (SharedInv && SharedInv.accountCapForLevel)
+        s.cap = SharedInv.accountCapForLevel(rows[0] ? rows[0].level : 1);
       return SharedInv ? SharedInv.normalizeSharedInventory(s) : s;
     },
     async setAccountSharedInventory(accountId, s) {
@@ -3447,7 +3453,7 @@ async function MysqlStore() {
         try {
           await conn.beginTransaction();
           const [rows] = await conn.query(
-            "SELECT shared_inventory FROM accounts WHERE id = ? FOR UPDATE", [Number(accountId)]);
+            "SELECT shared_inventory, level FROM accounts WHERE id = ? FOR UPDATE", [Number(accountId)]);
           let s = rows[0] ? rows[0].shared_inventory : null;
           if (typeof s === "string") { try { s = JSON.parse(s); } catch (e) { s = null; } }
           const needsBootstrap = !s || s.v !== 1 || !s.legacyPouchDone || !s.forgeResourcesDone ||
@@ -3458,6 +3464,10 @@ async function MysqlStore() {
             await conn.rollback(); retry = true;
           } else {
             s = SharedInv ? SharedInv.normalizeSharedInventory(s) : s;
+            /* Cap DA CONTA: mesmo carimbo do accountSharedInventory — o
+             * mutator/apply enxerga shared.cap fresco dentro da tx. */
+            if (s && SharedInv && SharedInv.accountCapForLevel)
+              s.cap = SharedInv.accountCapForLevel(rows[0] ? rows[0].level : 1);
             const out = await mutator(s);
             if (out === false) { await conn.rollback(); return null; }
             await conn.query("UPDATE accounts SET shared_inventory = ? WHERE id = ?",
@@ -7188,4 +7198,4 @@ async function getDb() {
   return _db;
 }
 
-module.exports = { getDb, MYSQL_HOST };
+module.exports = { getDb, MYSQL_HOST, JsonStore };

@@ -588,7 +588,7 @@ function renderEquip(p) {
   for (const slot of SLOT_ORDER) {
     if (!slot) { h += `<div></div>`; continue; }
     if (slot === "cap") {
-      const ownCap = typeof maxStats === "function" ? maxStats(p).cap : (p.cap || 5000);
+      const ownCap = typeof maxStats === "function" ? maxStats(p).cap : (p.cap || 1000);
       const max = (p._sharedCap) ? Math.max(ownCap, p._sharedCap.value) : ownCap;
       const free = typeof freeCapacity === "function" ? freeCapacity(p) : max;
       const label = (typeof t === "function" && t("equip.cap")) || "CAP";

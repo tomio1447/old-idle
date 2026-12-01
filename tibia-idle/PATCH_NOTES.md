@@ -4,6 +4,18 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Cap DA CONTA: 1000oz + 25 por level, compartilhada entre personagens
+
+- **Bug raiz**: bag/lootPouch/supplyStash/depot já são do `shared_inventory` da conta, mas cada personagem calculava a própria cap (fórmula por vocação + `p.cap` individual) — o mesmo inventário compartilhado bloqueava um char e não o outro.
+- **Regra nova**: cap única da conta = **1000oz + 25 × level da conta** (o level já é compartilhado via `accounts.level` → mesmo valor para todos os chars).
+- `db.accountSharedInventory` (JsonStore + MySQL, leitura e mutate tx) carimba `shared.cap` a cada leitura — level-up reflete no próximo hydrate, sem migração de blob.
+- `applySharedToPlayer` (server) e `accountApplySharedInventory` (cliente) espelham `shared.cap` em `p.cap` — o piso de `maxStats` fica idêntico em todos os chars.
+- Fórmula `baseStats`/`maxStats` trocada de `400 + rook×10 + vocLvls×capGain` para `1000 + 25×level` (cliente e engine); `DEFAULT_PLAYER_CAP` e cap inicial de char novo 5000 → 1000. Wheel of Destiny continua somando bônus individual por cima.
+- Migração: `tools/migrate_account_cap.js` reescreve `data.cap` dos personagens no JsonStore; contas MySQL ajustadas por SQL (`JSON_SET` com `accounts.level`).
+- Teste: `tools/test_account_cap.js` (13 asserções — fórmula, carimbo, espelho, `freeCapacity` igual entre vocações).
+
+---
+
 ## 2026-11-29 — Fix: scrollbar do modal de personalização voltava ao topo
 
 - O live tick do modal (350ms) reconstruía a aba inteira sempre que hp/mana/xp/gold mudavam — em caça isso é constante, e o `innerHTML` zerava o scroll do catálogo de outfits/montarias.
