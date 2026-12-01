@@ -5,10 +5,10 @@
  * qualquer boot, então não precisa persistir nem sincronizar. O dia é
  * calculado em America/Sao_Paulo — alinhado com o SERVER SAVE IN da topbar.
  *
- * - Daily Monster: +15%–35% EXP (finalExp no engine), sorteado por dia.
+ * - Daily Monster: +100% EXP (finalExp no engine), fixo.
  *   Pool = monstros que realmente spawnam nas hunts (hunts.json).
- * - Daily Boss: +15%–35% chance de loot (reward no engine), sorteado por
- *   dia e independente do % de EXP. Pool = bosses das arenas.
+ * - Daily Boss: +50% chance de loot (reward no engine), fixo.
+ *   Pool = bosses das arenas.
  */
 const fs = require("fs");
 const path = require("path");
@@ -65,15 +65,12 @@ function dailyBoost() {
     const slug = pool[hashSeed(`${date}|${tag}`) % pool.length];
     return { slug, name: (MONSTERS[slug] && MONSTERS[slug].name) || slug };
   };
-  /* Bônus aleatório do dia: 15%–35% cada, independentes (seeds distintas).
-   * Determinístico — mesmo valor para todo mundo no mesmo dia. */
-  const roll = (tag) => 15 + (hashSeed(`${date}|bonus|${tag}`) % 21);
   _cache = {
     date,
     monster: pick(DAILY_MONSTER_POOL, "monster"),
     boss: pick(DAILY_BOSS_POOL, "boss"),
-    expBonus: roll("exp"),     // % de EXP no monstro do dia
-    lootBonus: roll("loot"),   // % de chance de loot no boss do dia
+    expBonus: 100,   // +100% EXP no monstro do dia (fixo, pedido do dono)
+    lootBonus: 50,   // +50% chance de loot no boss do dia (fixo)
   };
   return _cache;
 }

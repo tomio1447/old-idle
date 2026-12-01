@@ -1,8 +1,8 @@
 /* daily-boost.js — painel DAILY BOOST acima do menu de caçadas.
  *
  * Mostra o Daily Monster e o Daily Boss do dia, com a sprite animada
- * (idle real ou ciclo de caminhada via mobImg) e o bônus sorteado do dia
- * (15%–35% cada, independente — vem do servidor em /api/daily-boost).
+ * (idle real ou ciclo de caminhada via mobImg) e o bônus do dia
+ * (+100% EXP no monstro / +50% loot no boss — vem do servidor em /api/daily-boost).
  * A escolha vira no server save das 00h (Brasília); o painel refaz o
  * fetch quando a data muda. Minimizar fica salvo no localStorage.
  */

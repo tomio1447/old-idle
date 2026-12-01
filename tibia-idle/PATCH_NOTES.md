@@ -4,6 +4,14 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-12-01 — Daily Boost fixo: +100% EXP no monstro, +50% loot no boss
+
+- Os bônus diários eram sorteados 15%–35% por dia. Agora são fixos: **Daily Monster +100% EXP** (`dailyMonsterExpMul` = 2×) e **Daily Boss +50% loot** (`dailyBossLootMul` = 1.5×).
+- A escolha do monstro/boss continua determinística por dia (mesmo seed, mesmo par) — só o % mudou.
+- O painel Daily Boost exibe os valores vindos do `/api/daily-boost` — mostra +100% EXP / +50% LOOT automaticamente.
+
+---
+
 ## 2026-11-29 — Troca de personagem sem loadscreen/reload em templo e treino
 
 - Trocar de personagem no templo/treino fazia `save()` + `location.reload()` com boot loading. Agora a troca é **quente**: salva o char atual, desmonta o contexto local e reidrata o destino — mesma sessão, sem reload.

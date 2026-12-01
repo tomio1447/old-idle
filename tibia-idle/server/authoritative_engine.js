@@ -6293,7 +6293,7 @@ function finalExp(p,mobExp,mobSlug,expMul){
   const gExp=guildBonusLevel(p,"exp");
   if(gExp>0)exp=Math.floor(exp*(1+gExp*0.01));
   if(guildTempBonusOn(p,"exp"))exp=Math.floor(exp*1.25);
-  // DAILY MONSTER: +15%–35% EXP no monstro do dia (sorteado por dia).
+  // DAILY MONSTER: +100% EXP no monstro do dia (fixo).
   if(isDailyMonster(mobSlug))exp=Math.floor(exp*dailyMonsterExpMul());
   return exp;
 }
@@ -7100,7 +7100,7 @@ function reward(auth,mob,players,stepTs){const alive=players.filter((x)=>x&&x.p&
   const staminaLoot=Math.max(0,Number(leader.stamina)||0)<3*3600?.5:1;
   // GUILD TEMP: +25% loot de monstros / +25% loot de boss (24h cada)
   const gTempLoot=guildTempBonusOn(leader,mob&&mob.boss?"bossLoot":"loot")?1.25:1;
-  // DAILY BOSS: +15%–35% chance de loot no boss do dia (sorteado por dia).
+  // DAILY BOSS: +50% chance de loot no boss do dia (fixo).
   const dailyLoot=(mob&&mob.boss&&isDailyBoss(mob.slug))?dailyBossLootMul():1;
   // BOSS SLOT: boss slotted do líder dá chance extra de loot — bônus dos
   // boss points (curva oficial) + 25% se o boss está no nível 3.
