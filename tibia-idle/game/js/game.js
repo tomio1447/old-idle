@@ -7326,6 +7326,115 @@ function initAccountLogin() {
       }finally{button.disabled=false;}
     };
   }
+  /* Troca de personagem SEM reload — usada quando o picker é aberto com o
+   * jogo rodando (templo, academia, área de treino ou instância que o alvo
+   * não integra). Faz o que o boot faria, mantendo a sessão viva:
+   *   1. salva o char atual (save() já sobe pro servidor online);
+   *   2. desmonta combate/treino locais SEM encerrar a instância no
+   *      servidor — a autoridade segue simulando (igual ao reload);
+   *   3. carrega o destino e resolve a instância remota como o boot;
+   *   4. retoma instância/treino ou fica no templo; refresca a UI. */
+  async function switchCharacterInPlace(token, summary) {
+    const tok = sessionToken() || token;
+    if (typeof save === "function") save();
+    const loaded = typeof accountLoadCharacter === "function"
+      ? await accountLoadCharacter(tok, summary.id) : { ok: false };
+    if (!loaded.ok || !loaded.character) {
+      if (typeof toast === "function")
+        toast(loaded.msg || "Não foi possível carregar o personagem.", "bad");
+      return false;
+    }
+    const character = loaded.character;
+    let raw = character.data || {};
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch (e) { raw = {}; } }
+    const p = normalizePlayer(Object.assign({}, raw, {
+      id: String(character.id), name: character.name || summary.name,
+      voc: character.voc || raw.voc || "knight",
+      level: Number(character.level) || raw.level || 1,
+    }));
+    // Desmonta o contexto do char anterior — LOCAL apenas: a instância
+    // dele continua simulando no servidor (mesmo efeito do reload antigo).
+    // O trainingActive do save do char anterior NÃO é zerado — ele retoma
+    // o treino ao ser assumido de novo (igual ao que o reload preservava).
+    if (G.training) {
+      try {
+        if (G.training.checkpointSession && typeof accountTrainingCheckpoint === "function")
+          accountTrainingCheckpoint(G.training, true).catch(() => {});
+      } catch (e) {}
+      G.training = null;
+      resetTemplePlayerPosition();
+    }
+    if (G.combat) {
+      if (typeof clearCombatVisualOverlays === "function") clearCombatVisualOverlays(G.combat);
+      for (const fn of ["scarlettBossCleanup", "greedBossCleanup", "hatredBossCleanup",
+        "spiteBossCleanup", "maliceBossCleanup", "crueltyBossCleanup",
+        "megaBossCleanup", "rootkrakenBossCleanup"]) {
+        try { const f = window[fn]; if (typeof f === "function") f(G.combat); } catch (e) {}
+      }
+      G.combat = null;
+      resetTemplePlayerPosition();
+    }
+    ONLINE_AUTH_APPLIED_VERSION = 0; ONLINE_AUTH_APPLIED_INSTANCE = "";
+    clearInstanceSession("character-switch", true);
+    G.instanceReconnectPending = false;
+    G.walkKeys = {};
+    G.hoverNpc = null; G.activeNpc = null;
+    G.p = p;
+    if (loaded.sharedInventory && typeof accountApplySharedInventory === "function")
+      accountApplySharedInventory(loaded.sharedInventory);
+    if (typeof accountStaminaSync === "function") accountStaminaSync(p, 0);
+    try {
+      localStorage.setItem(ACTIVE_CHARACTER_KEY, String(p.id));
+      sessionStorage.setItem(AUTOLOGIN_KEY, String(p.id));
+      sessionStorage.setItem("tibia-idle-char", String(p.id));
+      sessionStorage.removeItem("tibia-idle-online-autoload");
+    } catch (e) {}
+    if (typeof saveCharacterToRoster === "function") saveCharacterToRoster(p);
+    // Resolve a instância remota do destino como o boot faz.
+    let instanceSession = null;
+    const remote = typeof loadOnlineInstanceAtBoot === "function"
+      ? await loadOnlineInstanceAtBoot(tok) : { ok: false };
+    G.foreignInstance = null;
+    if (remote.ok && remote.instance) {
+      if (instanceIncludesCharacter(remote.instance, p.id)) {
+        instanceSession = remote.instance;
+        try { localStorage.setItem(INSTANCE_SESSION_KEY, JSON.stringify(instanceSession)); } catch (e) {}
+      } else {
+        G.foreignInstance = { id: remote.meta && remote.meta.id, kind: remote.instance.kind,
+          activeCharacterId: remote.instance.activeCharacterId,
+          memberNames: (remote.instance.members || []).map((m) => m.p && m.p.name || m.id) };
+      }
+    }
+    if (instanceSession)
+      instanceSession = Object.assign(instanceSession, { activeCharacterId: String(p.id) });
+    if (!instanceSession) { p.hunt = null; p.instanceMode = null; }
+    p.lastSeen = Date.now();
+    if (instanceSession) {
+      const resumeResult = await resumeIdleInstance(instanceSession);
+      if (resumeResult && resumeResult.resumed && resumeResult.away &&
+          typeof showAwayModal === "function")
+        showAwayModal(resumeResult.away, resumeResult.elapsed);
+    } else if (p.trainingActive && typeof startTrainingArea === "function") {
+      startTrainingArea();
+    } else {
+      G.inCity = true;
+      const mx = typeof maxStats === "function" ? maxStats(p) : null;
+      if (mx) { p.hp = mx.hp; p.mp = mx.mp; }
+    }
+    closeAccountModal();
+    if (typeof renderAll === "function") renderAll();
+    addLog("info", `Controlando <b>${p.name}</b>.`);
+    if (G.foreignInstance) {
+      const names = (G.foreignInstance.memberNames || []).join(", ") || "outro personagem";
+      addLog("info", `A instância ativa pertence a <b>${names}</b>; ${p.name} permaneceu no templo.`);
+    }
+    if (typeof toast === "function") toast("Controlando: " + (p.name || ""));
+    if (typeof dailyRewardCheck === "function") dailyRewardCheck(G.p);
+    if (typeof dailyRewardEnsureTimer === "function") dailyRewardEnsureTimer(G.p);
+    if (typeof partyReportZone === "function" && typeof partyCurrentZone === "function")
+      setTimeout(() => partyReportZone(partyCurrentZone()), 1500);
+    return true;
+  }
   async function enterCharacter(token, summary, leaseReady) {
     const alreadyPlaying = typeof G !== "undefined" && G && G.p;
     if (alreadyPlaying) {
@@ -7344,6 +7453,15 @@ function initAccountLogin() {
           : typeof partyCombatSwitchTo==="function"&&partyCombatSwitchTo(summary.id);
         if(switched)closeAccountModal();
         return !!switched;
+      }
+      // Área de treino: troca quente entre membros (mesmo padrão do combate).
+      if(G.training&&typeof trainingSwitchTo==="function"&&trainingSwitchTo(summary.id)){
+        closeAccountModal();return true;
+      }
+      // Troca simples sem reload/loadscreen — salva o char atual, desmonta
+      // o contexto local e reidrata o destino (instância, treino ou templo).
+      if(await switchCharacterInPlace(token,summary)){
+        closeAccountModal();return true;
       }
       if (typeof save === "function") save();
       try { sessionStorage.setItem("tibia-idle-online-autoload", String(summary.id)); } catch (e) {}

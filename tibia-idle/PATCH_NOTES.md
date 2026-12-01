@@ -4,6 +4,17 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## 2026-11-29 — Troca de personagem sem loadscreen/reload em templo e treino
+
+- Trocar de personagem no templo/treino fazia `save()` + `location.reload()` com boot loading. Agora a troca é **quente**: salva o char atual, desmonta o contexto local e reidrata o destino — mesma sessão, sem reload.
+- `switchCharacterInPlace` replica o pipeline do boot: `accountLoadCharacter` → `normalizePlayer` → resolve instância remota (retoma combate se o destino está numa instância, marca `foreignInstance` se a instância é de outro char, treino retomado via `trainingActive`, senão templo).
+- **A instância do char anterior continua simulando no servidor** — o teardown é só local (combat overlays, boss cleanups, `G.combat`/`G.training`), igual ao efeito do reload; `clearInstanceSession` roda em modo local-only para não encerrar a hunt dele.
+- Área de treino: troca entre membros usa `trainingSwitchTo` (já existia, nunca era chamada do picker).
+- Combate com alvo já membro segue pelo `partyCombatSwitchOnlineTo`; falha na troca quente cai no reload como fallback.
+- Chaves `ACTIVE_CHARACTER_KEY`/`tibia-idle-char`/autologin apontam pro novo char — o tick autoritativo e os saves passam a usar o id certo imediatamente.
+
+---
+
 ## 2026-11-29 — Cap DA CONTA: 1000oz + 25 por level, compartilhada entre personagens
 
 - **Bug raiz**: bag/lootPouch/supplyStash/depot já são do `shared_inventory` da conta, mas cada personagem calculava a própria cap (fórmula por vocação + `p.cap` individual) — o mesmo inventário compartilhado bloqueava um char e não o outro.
