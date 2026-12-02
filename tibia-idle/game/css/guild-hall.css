@@ -29,6 +29,11 @@
 #btn-guild-hall[hidden] { display: none !important; }
 #btn-guild-hall .gh-btn-icon { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; vertical-align: middle; margin-right: 4px; flex: none; }
 .gh-world { position: fixed; inset: 4vh 4vw; z-index: 10001; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #100f0d; border: 1px solid #8d7141; border-radius: 6px; box-shadow: 0 0 0 100vmax #000d, 0 16px 70px #000; color: #ded6c6; }
+.gh-world.gh-embedded { position: absolute; inset: 0; z-index: 5; border: 0; border-radius: 0; box-shadow: none; }
+.gh-world.gh-embedded header { padding: 6px 12px; gap: 10px; }
+.gh-world.gh-embedded header h2 { font-size: 14px; }
+.gh-world.gh-embedded footer { padding: 5px 12px; font-size: 10px; }
+.gh-world.gh-embedded .gh-drawer { top: 46px; bottom: 26px; width: min(320px, 96%); }
 .gh-world header { display: flex; align-items: center; gap: 18px; padding: 14px 20px; background: linear-gradient(90deg, #292115, #15120e); border-bottom: 1px solid #665333; }
 .gh-world h2 { font-size: 18px; color: #e5c879; margin: 4px 0 0; }
 .gh-world header small { font-size: 9px; letter-spacing: 2px; color: #b69d6b; }

@@ -58,6 +58,7 @@ function closeGuildHallEditor(w) {
   if (w.drawer) w.drawer.remove();
   w.drawer = null; w.selectedFurniture = null;
   if (w.canvas) w.canvas.style.cursor = "";
+  if (!w.preview && typeof guildHallWorldSetDeco === "function") guildHallWorldSetDeco(w, false);
 }
 function openGuildHallEditor(w) {
   if (!guildHallWorldCurrent(w)) return;

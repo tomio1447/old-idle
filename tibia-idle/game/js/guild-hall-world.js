@@ -34,6 +34,22 @@ function guildHallWorldCurrent(w) {
 function guildHallWorldStatus(w, text) {
   if (guildHallWorldCurrent(w)) w.root.querySelector("[data-gh-status]").textContent = text;
 }
+function guildHallWorldVisibleCount(w) {
+  let n = 0;
+  for (const a of w.actors.values()) if (a.isPilot !== false) n++;
+  return n;
+}
+/* Alterna entre o modo normal embutido na cena do jogo (todos os menus
+ * livres) e o modo decoração em overlay de tela cheia com a gaveta da
+ * Store. */
+function guildHallWorldSetDeco(w, on) {
+  if (!guildHallWorldCurrent(w) || w.preview) return;
+  const wrap = document.getElementById("scene-wrap");
+  w.deco = !!on && !!wrap;
+  w.root.classList.toggle("gh-embedded", !w.deco);
+  (w.deco || !wrap ? document.body : wrap).appendChild(w.root);
+  w.canvas.focus();
+}
 function guildHallWorldApply(w, data) {
   if (!guildHallWorldCurrent(w) || !data || !data.ok) return;
   if (data.streamId && data.streamId === w.data.streamId && data.sequence < w.data.sequence) {
@@ -53,7 +69,7 @@ function guildHallWorldApply(w, data) {
   w.data = data;
   if (typeof data.canManage === "boolean") w.canManage = data.canManage;
   guildHallDummySnapshot(w, data);
-  w.root.querySelector("[data-gh-visitors]").textContent = `${w.actors.size} personagem(ns)`;
+  w.root.querySelector("[data-gh-visitors]").textContent = `${guildHallWorldVisibleCount(w)} personagem(ns)`;
   if (w.drawer && (previousRevision !== data.hall.revision || previousRole !== w.canManage)) renderGuildHallEditor(w);
 }
 function guildHallWorldPosition(actor, now) {
@@ -140,6 +156,7 @@ function guildHallWorldDraw(w, now) {
     else drawables.push({ tx: item.x, ty: item.y, draw: paint });
   }
   for (const a of w.actors.values()) {
+    if (a.isPilot === false) continue;
     const p = guildHallWorldPosition(a, now);
     drawables.push({ tx: a.x, ty: a.y, order: a.isPilot === false ? 1 : 2, draw: () => {
       const player = a.characterId === w.characterId ? G.p : (w.ownedPlayers && w.ownedPlayers.get(a.characterId)) || { name: a.name, voc: a.voc };
@@ -156,8 +173,7 @@ function guildHallWorldDraw(w, now) {
       ctx.font = "bold 11px Arial"; ctx.textAlign = "center"; ctx.lineWidth = 3;
       ctx.strokeStyle = "#101015"; ctx.fillStyle = a.characterId === w.characterId ? "#ffe6a0" : "#eee";
       if (a.isPilot !== false) {
-        const label = a.name + (a.partySize > 1 ? ` +${a.partySize - 1}` : "");
-        ctx.strokeText(label, px, py - tile); ctx.fillText(label, px, py - tile);
+        ctx.strokeText(a.name, px, py - tile); ctx.fillText(a.name, px, py - tile);
       }
     } });
   }
@@ -225,11 +241,16 @@ async function openGuildHallWorld(templateId) {
       templates: status.data.templates || [], preview: !!templateId, canManage: !!status.data.canManage, wasPaused: G.paused, actors: new Map(), path: [], listeners: [] };
     w.ownedPlayers = new Map((typeof trainingAccountCharacters === "function" ? trainingAccountCharacters() : [G.p]).map((p) => [Number(p.id), p]));
     GUILD_HALL_WORLD = w;
+    const sceneWrap = document.getElementById("scene-wrap");
+    if (!w.preview && sceneWrap) {
+      root.classList.add("gh-embedded"); sceneWrap.appendChild(root);
+      const modal = document.getElementById("modal"); if (modal) modal.classList.remove("show");
+    } else document.body.appendChild(root);
     if (!w.preview) { G.guildHall = w; G.paused = true; }
-    document.body.appendChild(root); guildHallWorldApply(w, data);
+    guildHallWorldApply(w, data);
     root.querySelector("[data-gh-exit]").onclick = closeGuildHallWorld;
     root.querySelector("[data-gh-vault]").onclick = () => openGuildHallVault(w);
-    root.querySelector("[data-gh-editor]").onclick = () => { closeGuildHallVault(w); openGuildHallEditor(w); };
+    root.querySelector("[data-gh-editor]").onclick = () => { closeGuildHallVault(w); guildHallWorldSetDeco(w, !w.drawer); openGuildHallEditor(w); };
     root.querySelector("[data-gh-stop-training]").onclick = () => stopGuildHallDummyTraining(w);
     const step = (x, y) => {
       w.path = guildHallPath(w.data.template, w.data.hall, w.definitions, w.data.self, { x, y });
@@ -252,6 +273,16 @@ async function openGuildHallWorld(templateId) {
     };
     w.key = (event) => {
       if (!guildHallWorldCurrent(w)) return;
+      const moves = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] };
+      /* Modo normal embutido: só intercepta teclas de movimento quando
+       * nenhum painel está aberto — demais teclas seguem para o jogo. */
+      if (w.root.classList.contains("gh-embedded")) {
+        if (w.vault || (w.trainingModalClose && $("#modal").classList.contains("show")) || !moves[event.key] ||
+          (event.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(event.target.tagName))) return;
+        event.stopImmediatePropagation(); event.preventDefault();
+        if (!event.repeat && !w.moving) { const d = moves[event.key]; step(w.data.self.x + d[0], w.data.self.y + d[1]); }
+        return;
+      }
       event.stopImmediatePropagation();
       if (w.vault) {
         if (event.key === "Escape") { event.preventDefault(); closeGuildHallVault(w); }
@@ -262,7 +293,6 @@ async function openGuildHallWorld(templateId) {
         return;
       }
       if (event.key !== "Escape" && event.target && /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(event.target.tagName)) return;
-      const moves = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] };
       if (event.key === "Escape") { event.preventDefault(); if (w.drawer) closeGuildHallEditor(w); else closeGuildHallWorld(); }
       else if (moves[event.key]) { event.preventDefault(); if (!event.repeat && !w.moving) { const d = moves[event.key]; step(w.data.self.x + d[0], w.data.self.y + d[1]); } }
     };
@@ -284,7 +314,7 @@ async function openGuildHallWorld(templateId) {
           w.actors.set(actor.characterId, Object.assign({}, actor, { fromX: p.x, fromY: p.y, at: performance.now() }));
           if (actor.characterId === w.characterId) Object.assign(w.data.self, actor);
         }
-        w.root.querySelector("[data-gh-visitors]").textContent = `${w.actors.size} personagem(ns)`;
+        w.root.querySelector("[data-gh-visitors]").textContent = `${guildHallWorldVisibleCount(w)} personagem(ns)`;
       };
       w.listeners.push(["tibia-idle-sync-guild-hall-live", live]); window.addEventListener("tibia-idle-sync-guild-hall-live", live);
       w.heartbeat = setTimeout(() => guildHallWorldHeartbeat(w), 5000);
