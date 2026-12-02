@@ -5,7 +5,17 @@ const Catalog = require("./property_catalog");
 const Properties = require("./properties");
 const PropertyTraining = require("./property_training");
 const pointKey = (p) => `${p.x},${p.y}`;
-const failure = (error, code = 409) => ({ code, body: { ok: false, error } });
+/* Erros de live chegam ao status/toast do cliente; sem msg o código cru
+ * aparecia (ex.: GUILD_HALL_MOVE_RATE ao clicar rápido demais). */
+const LIVE_MSG = {
+  GUILD_HALL_MOVE_RATE: "Passos rápidos demais. Aguarde um instante.",
+  GUILD_HALL_MOVE_CONFLICT: "Movimento fora de sincronia. Reposicionando.",
+  GUILD_HALL_MOVE_INVALID: "Não é possível caminhar para essa posição.",
+  GUILD_HALL_COMBAT_ACTIVE: "Termine o combate antes de entrar na Guild Hall.",
+  GUILD_HALL_DUMMY_UNAVAILABLE: "Este dummy não está disponível para treino.",
+  GUILD_HALL_TRAINING_CONTEXT_LOST: "O treino neste dummy foi reiniciado.",
+};
+const failure = (error, code = 409) => ({ code, body: { ok: false, error, ...(LIVE_MSG[error] ? { msg: LIVE_MSG[error] } : {}) } });
 
 function create(options = {}) {
   const catalog = options.catalog || Catalog, clock = options.clock || Date.now;
