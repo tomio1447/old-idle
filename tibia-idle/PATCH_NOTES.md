@@ -4,6 +4,23 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## Guild Halls — decoração viva, Store integrada e treino reformulado
+
+- **Fluxo Store → Depot → Hall completo**: nova aba Mobílias na Store (369 itens com busca, filtro por categoria, sprite e preço). A compra debita TC e cai em **Store Purchases** no depot da conta — nunca na mochila. De lá, "Depositar na guild" envia ao Guild Depot (agora exclusivo para mobílias) e o item vira móvel guardado na hall, persistido e publicado para os membros. Depósito funciona fora da sessão da hall.
+- **Stepper de quantidade** na Guild Store: −/+1 por item, até 100 por compra, com confirmação mostrando o total de TC e Guild Points.
+- **Carpets "Abrir aqui"**: 35 carpetes enrolados abrem no lugar pelo menu de contexto e viram cobertura de piso — outros móveis podem ser posicionados por cima. "Recolher" devolve ao estado enrolado e é bloqueado se houver móvel em cima. Carpet aberto não move nem gira, como no Tibia.
+- **Móveis animados**: 49 ofertas (lâmpadas, pets, fornos, fish tank, shrines...) ganharam playback com frames e durações reais do client — todas as instâncias do mesmo item animam juntas, sincronizadas.
+- **Armazém** marca itens "Já posicionado" e indica quando um carpet está aberto no mapa.
+- **Treino no dummy reformulado**: clique no dummy abre o menu com roster e "Iniciar Treino (N% eficácia)". Se o personagem estiver longe, ele caminha até uma célula vizinha livre antes de treinar. Sem modal intermediário — cada marcado usa sua skill, modalidade e cargas já configuradas na training room. Treino indisponível no modo decoração.
+- **Painel TREINO dentro da hall**: durante o treino no dummy, o painel de treino aparece sobre o mapa com nome, skill, plano, cargas e ETA de cada personagem — atualizado a cada confirmação do servidor.
+- **Animação de treino**: o dummy recebe efeito de impacto a cada golpe, sincronizado com o relógio de treino de cada personagem.
+- **Bônus do dummy**: +15% fixo por treinar num dummy da Store + 2pp por dummy adquirido (posicionado ou guardado). Um dummy = 117%/142%/167% de eficácia conforme a arma; dois = 119%/144%/169%. O botão e o status mostram a eficácia total.
+- Erros live da hall (limite de passos, ações inválidas) exibem mensagens amigáveis em vez de códigos.
+- Ícones de moeda reais (gold coin / Tibia Coin) no lugar de emojis no cabeçalho da guild, Market e painel Admin.
+- Testes: mesma suíte + cobertura de unfold/fold, eficácia total e fallback de depósito sem sessão.
+
+---
+
 ## Guild Halls — economia customizada dos móveis
 
 - Catálogo v2: todas as decorações publicadas custam 100 TC e Demon/Ferumbras/Monk Exercise Dummy custam 300 TC.
