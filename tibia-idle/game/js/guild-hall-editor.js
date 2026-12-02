@@ -68,9 +68,7 @@ function openGuildHallItemMenu(w, item, clientX, clientY) {
   const menu = document.createElement("div"); menu.className = "gh-item-menu";
   /* Carpet aberto é cobertura de piso (NotMoveable como no Tibia real):
    * só Recolher/Guardar. Fechado e abrável ganha "Abrir aqui". */
-  const trainBonus = def.kind === "dummy" && typeof guildHallOwnedDummyBonus === "function" ? Math.round(guildHallOwnedDummyBonus(w) * 100) : 0;
   menu.innerHTML = `<strong>${guildEsc(def.name)}</strong>
-    ${def.kind === "dummy" ? `<button type="button" data-act="train">Iniciar Treino (bônus +${trainBonus}%)</button>` : ""}
     ${item.unfolded ? '<button type="button" data-act="fold">Recolher</button>' : ""}
     ${!item.unfolded ? '<button type="button" data-act="move">Reposicionar</button>' : ""}
     ${!item.unfolded && def.rotations.length >= 2 ? '<button type="button" data-act="rotate">Rotacionar</button>' : ""}
@@ -80,11 +78,6 @@ function openGuildHallItemMenu(w, item, clientX, clientY) {
   menu.style.left = `${Math.max(4, Math.min(clientX - s.left, s.width - 190))}px`;
   menu.style.top = `${Math.max(4, Math.min(clientY - s.top, s.height - 150))}px`;
   stage.appendChild(menu); w.itemMenu = menu;
-  const train = menu.querySelector('[data-act="train"]');
-  if (train) train.onclick = () => {
-    closeGuildHallItemMenu(w);
-    if (typeof guildHallDummyInteract === "function") guildHallDummyInteract(w, item);
-  };
   const move = menu.querySelector('[data-act="move"]');
   if (move) move.onclick = () => {
     w.selectedFurniture = item.id; closeGuildHallItemMenu(w);

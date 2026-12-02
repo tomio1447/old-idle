@@ -95,7 +95,7 @@ function guildHallDummyInteract(w, item) {
     <label class="gh-search">Configurar personagem<select data-gh-train-config>${roster.map((p) => `<option value="${p.characterId}">${guildEsc(p.name)}</option>`).join("")}</select></label>
     <div class="gh-train-roster">${roster.map((p) => `<label><input type="checkbox" data-gh-train-id value="${p.characterId}" checked>${guildEsc(p.name)}</label>`).join("")}</div>
     <small>Os marcados treinam juntos, cada um com sua modalidade e suas cargas. O modal altera o personagem selecionado.</small>
-    <button type="button" data-gh-attack>Iniciar Treino</button><button type="button" data-gh-cancel-attack>Cancelar</button>`;
+    <button type="button" data-gh-attack>Iniciar Treino (bônus +${Math.round(guildHallOwnedDummyBonus(w) * 100)}%)</button><button type="button" data-gh-cancel-attack>Cancelar</button>`;
   w.root.appendChild(menu); w.dummyMenu = menu;
   menu.querySelector("[data-gh-cancel-attack]").onclick = () => { menu.remove(); if (w.dummyIntent === intent) w.dummyIntent = null; if (w.dummyMenu === menu) w.dummyMenu = null; };
   menu.querySelector("[data-gh-attack]").onclick = async () => {
