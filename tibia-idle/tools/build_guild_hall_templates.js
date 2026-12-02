@@ -8,9 +8,9 @@ const game = path.join(__dirname, "..", "game");
 const box = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(game, "js/tileflags.js"), "utf8"), box);
 const specs = [
-  { id: "guild-hall-small", name: "Carlin — Small", otbm: "gh_carlin_small", stage: 1, absoluteSpawn: { x: 1023, y: 1033, z: 7 } },
-  { id: "guild-hall-medium", name: "Darashia — Medium", otbm: "gh_darashia_medium", stage: 2, absoluteSpawn: { x: 1025, y: 1027, z: 7 } },
-  { id: "guild-hall-large", name: "Yalahar — Large", otbm: "dh_yalahar_big", stage: 3, absoluteSpawn: { x: 1028, y: 1033, z: 7 } },
+  { id: "guild-hall-small", name: "Carlin — Small", otbm: "gh_carlin_small", stage: 1, price: null, absoluteSpawn: { x: 1023, y: 1033, z: 7 } },
+  { id: "guild-hall-medium", name: "Darashia — Medium", otbm: "gh_darashia_medium", stage: 2, price: 1000, absoluteSpawn: { x: 1025, y: 1027, z: 7 } },
+  { id: "guild-hall-large", name: "Yalahar — Large", otbm: "dh_yalahar_big", stage: 3, price: 1500, absoluteSpawn: { x: 1028, y: 1033, z: 7 } },
 ];
 const templates = specs.map((spec) => {
   const bytes = fs.readFileSync(path.join(game, "maps", spec.otbm + ".otbm"));
@@ -40,7 +40,7 @@ const templates = specs.map((spec) => {
   const used = new Set();
   for (const cell of Object.values(m.cells)) { if (cell.g) used.add(cell.g); for (const id of cell.items || []) used.add(id); }
   for (const id of used) assert(fs.existsSync(path.join(game, "assets/tiles", `${id}.png`)), `missing tile ${id}`);
-  const template = Object.assign({}, spec, { version: 1, published: true, price: null,
+  const template = Object.assign({}, spec, { version: 1, published: true,
     sha256: crypto.createHash("sha256").update(bytes).digest("hex"), width: runtime.rows[0].length,
     height: runtime.rows.length, floor: 7, origin: { x: bounds.minX - padX, y: bounds.minY - padY },
     spawn, exit: spawn, services: [spawn], walkable: queue, decorable: queue, wallSlots });
@@ -48,4 +48,4 @@ const templates = specs.map((spec) => {
   console.log(`${spec.otbm}: ${template.width}x${template.height}, connected=${queue.length}, walls=${wallSlots.length}, spawn=${spawn.x},${spawn.y}`);
   return template;
 });
-fs.writeFileSync(path.join(game, "data/guild-halls.json"), JSON.stringify({ version: 1, templates }, null, 2) + "\n");
+fs.writeFileSync(path.join(game, "data/guild-halls.json"), JSON.stringify({ version: 2, templates }, null, 2) + "\n");

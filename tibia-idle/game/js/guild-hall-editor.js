@@ -38,8 +38,14 @@ async function guildHallEditorCommand(w, action, fields = {}) {
     guildHallPending(w, null);
     if (r.data.ok) {
       w.selectedFurniture = null;
-      guildHallWorldStatus(w, action === "buy" || command.action === "buy" ? "Compra confirmada. Os móveis estão no armazém da guild." : "Decoração atualizada.");
+      guildHallWorldStatus(w, action === "buy" || command.action === "buy" ? "Compra confirmada. Os móveis estão no armazém da guild." :
+        command.action === "upgrade" ? "Ampliação confirmada. Entrando no novo modelo." : "Decoração atualizada.");
     } else guildHallWorldStatus(w, r.data.msg || "Operação rejeitada. Atualizando o layout.");
+    if (command.action === "upgrade") {
+      await closeGuildHallWorld();
+      openGuildHallWorld();
+      return;
+    }
     await guildHallWorldCall(w, "heartbeat");
   } catch (error) {
     guildHallWorldStatus(w, "Operação sem confirmação. Use Reconsultar operação: a mesma chave impede nova cobrança.");
@@ -67,10 +73,13 @@ function renderGuildHallEditor(w) {
   const pending = guildHallPending(w), locked = w.preview || !w.canManage || w.editorBusy || !!pending;
   const selected = w.data.hall.furniture.find((f) => f.id === w.selectedFurniture);
   const selectedDef = selected && w.definitions.find((d) => d.id === selected.catalogId);
+  const nextTemplate = !w.preview && w.data.hall ? (w.templates || []).find((t) => t.stage === w.data.hall.stage + 1 && t.published && Number.isInteger(t.price)) : null;
   w.drawer.innerHTML = `<div class="gh-drawer-title"><strong>Guild Store & Decoração</strong><button type="button" data-gh-drawer-close aria-label="Fechar loja">Fechar</button></div>
     <div class="gh-drawer-tabs"><button type="button" data-gh-tab="store" aria-pressed="${w.editorTab === "store"}">Store</button><button type="button" data-gh-tab="storage" aria-pressed="${w.editorTab === "storage"}">Armazém (${w.data.hall.furniture.length})</button></div>
     ${w.preview ? '<p class="gh-notice">Somente prévia. Compras e edição persistente desativadas.</p>' : !w.canManage ? '<p class="gh-notice">Somente líderes e vices podem comprar e decorar.</p>' : ""}
     ${pending ? `<div class="gh-notice">Existe uma operação sem confirmação.<button type="button" data-gh-retry ${w.editorBusy ? "disabled" : ""}>Reconsultar operação</button></div>` : ""}
+    ${nextTemplate ? `<div class="gh-selected"><strong>${guildEsc(nextTemplate.name)}</strong><p>Ampliação disponível. Móveis incompatíveis serão guardados no armazém.</p>
+      <button type="button" data-gh-upgrade ${locked ? "disabled" : ""}>Ampliar por ${fmtFull(nextTemplate.price)} TC</button></div>` : ""}
     ${selectedDef ? `<div class="gh-selected"><strong>${guildEsc(selectedDef.name)}</strong><p>Clique no mapa para posicionar. O servidor valida ocupação e caminhos.</p>
       <button type="button" data-gh-rotate ${locked || selected.status !== "placed" || selectedDef.rotations.length < 2 ? "disabled" : ""}>Girar</button>
       <button type="button" data-gh-store ${locked || selected.status !== "placed" ? "disabled" : ""}>Guardar</button><button type="button" data-gh-cancel>Cancelar seleção</button></div>` : ""}
@@ -83,6 +92,11 @@ function renderGuildHallEditor(w) {
   w.drawer.querySelector("[data-gh-search]").onchange = (event) => { w.editorSearch = event.target.value; renderGuildHallEditor(w); };
   w.drawer.querySelector("[data-gh-category]").onchange = (event) => { w.editorCategory = event.target.value; renderGuildHallEditor(w); };
   const retry = w.drawer.querySelector("[data-gh-retry]"); if (retry) retry.onclick = () => guildHallEditorCommand(w, "retry");
+  const upgrade = w.drawer.querySelector("[data-gh-upgrade]");
+  if (upgrade && nextTemplate) upgrade.onclick = () => {
+    if (window.confirm(`Ampliar para ${nextTemplate.name} por ${fmtFull(nextTemplate.price)} TC do Guild Bank? Móveis incompatíveis serão guardados.`))
+      guildHallEditorCommand(w, "upgrade", { template_id: nextTemplate.id, expected_price: nextTemplate.price, catalog_version: w.catalogVersion });
+  };
   for (const button of w.drawer.querySelectorAll("[data-gh-buy]")) button.onclick = () => {
     const d = w.definitions.find((v) => v.id === button.dataset.ghBuy);
     if (d && window.confirm(`Comprar ${d.name} por ${d.price} TC do Guild Bank? A guild recebe 1 Guild Point.`))

@@ -1,11 +1,12 @@
 {
-  "version": 1,
+  "version": 2,
   "templates": [
     {
       "id": "guild-hall-small",
       "name": "Carlin — Small",
       "otbm": "gh_carlin_small",
       "stage": 1,
+      "price": null,
       "absoluteSpawn": {
         "x": 1023,
         "y": 1033,
@@ -13,7 +14,6 @@
       },
       "version": 1,
       "published": true,
-      "price": null,
       "sha256": "a409c8a30651f641f5cc71ab2428575f97356be0a645bebb31c43878a0c7a53b",
       "width": 33,
       "height": 28,
@@ -856,6 +856,7 @@
       "name": "Darashia — Medium",
       "otbm": "gh_darashia_medium",
       "stage": 2,
+      "price": 1000,
       "absoluteSpawn": {
         "x": 1025,
         "y": 1027,
@@ -863,7 +864,6 @@
       },
       "version": 1,
       "published": true,
-      "price": null,
       "sha256": "c8dcdd7b1d04434b9a297d641c8fc8088b601199c880e9c307c51f7125d00642",
       "width": 24,
       "height": 22,
@@ -2056,6 +2056,7 @@
       "name": "Yalahar — Large",
       "otbm": "dh_yalahar_big",
       "stage": 3,
+      "price": 1500,
       "absoluteSpawn": {
         "x": 1028,
         "y": 1033,
@@ -2063,7 +2064,6 @@
       },
       "version": 1,
       "published": true,
-      "price": null,
       "sha256": "d3a058b75cc1518c11e7b1add5c4d7bc494612e0219c8b58d61b0a8129a2f51c",
       "width": 32,
       "height": 31,

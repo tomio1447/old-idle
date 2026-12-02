@@ -7,10 +7,10 @@ const Properties = require("../server/properties");
 const { assetReady } = require("../server/guild_hall");
 const game = path.join(__dirname, "../game"), box = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(game, "js/tileflags.js"), "utf8"), box);
-const expected = [["gh_carlin_small", 33, 28, 14, 16, 71], ["gh_darashia_medium", 24, 22, 16, 11, 98], ["dh_yalahar_big", 32, 31, 15, 16, 215]];
+const expected = [["gh_carlin_small", 33, 28, 14, 16, 71, null], ["gh_darashia_medium", 24, 22, 16, 11, 98, 1000], ["dh_yalahar_big", 32, 31, 15, 16, 215, 1500]];
 assert.equal(Catalog.releaseReady, false);
 for (let i = 0; i < expected.length; i++) {
-  const [name, width, height, sx, sy, connected] = expected[i], template = Catalog.templates[i];
+  const [name, width, height, sx, sy, connected, expectedPrice] = expected[i], template = Catalog.templates[i];
   assert.equal(template.otbm, name); assert(Properties.templateReady(template)); assert(assetReady(template));
   const bytes = fs.readFileSync(path.join(game, "maps", name + ".otbm"));
   assert(bytes.equals(fs.readFileSync(path.join(game, "beta-maps/houses", name + ".otbm"))));
@@ -31,10 +31,10 @@ for (let i = 0; i < expected.length; i++) {
   assert(!Properties.validateLayout(template, [Object.assign({}, wall, template.spawn)], Catalog.furniture));
   const ids = new Set(); for (const c of Object.values(m.cells)) { if (c.g) ids.add(c.g); (c.items || []).forEach((id) => ids.add(id)); }
   for (const id of ids) assert(fs.existsSync(path.join(game, "assets/tiles", id + ".png")), `${name}: missing ${id}`);
-  assert.equal(template.price, null);
+  assert.equal(template.price, expectedPrice);
 }
 const source = require("../game/data/guild-furniture.json");
-assert.equal(source.version, 2); assert.equal(Catalog.version, 2); assert.equal(Catalog.dummyBonus, 0.02);
+assert.equal(source.version, 2); assert.equal(Catalog.version, 3); assert.equal(Catalog.dummyBonus, 0.02);
 assert.equal(source.items.length, 369); assert.equal(new Set(source.items.map((d) => d.id)).size, 369);
 for (const def of source.items) {
   assert.equal(def.price, def.kind === "dummy" ? 300 : 100); assert.equal(def.count, 1);

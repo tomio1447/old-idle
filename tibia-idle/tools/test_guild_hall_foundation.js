@@ -55,7 +55,8 @@ try {
   assert.equal(Properties.reduce(guild, leader, hall, place(7, 0), catalog).error, "GUILD_HALL_INVALID_LAYOUT");
   r = Properties.reduce(guild, leader, hall, place(5, 1), catalog);
   assert(r.ok); assert.equal(r.gained, 0); assert.equal(r.cost, 0); hall = r.hall;
-  r = Properties.reduce(guild, leader, hall, cmd("upgrade", { templateId: "medium", expectedRevision: hall.revision }), catalog);
+  assert.equal(Properties.reduce(guild, leader, hall, cmd("upgrade", { templateId: "medium", expectedPrice: 249, expectedRevision: hall.revision }), catalog).error, "GUILD_HALL_CATALOG_CONFLICT");
+  r = Properties.reduce(guild, leader, hall, cmd("upgrade", { templateId: "medium", expectedPrice: 250, expectedRevision: hall.revision }), catalog);
   assert(r.ok); assert.equal(r.hall.furniture[0].status, "stored"); assert.equal(r.hall.furniture.length, 2);
   assert.equal(r.hall.stage, 2); assert.equal(r.cost, 250); assert.equal(r.gained, 0);
   assert.equal(Properties.reduce(guild, leader, r.hall, cmd("upgrade", { templateId: "small", expectedRevision: r.hall.revision }), catalog).error, "GUILD_HALL_UPGRADE_UNAVAILABLE");

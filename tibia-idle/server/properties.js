@@ -138,6 +138,7 @@ function reduce(guild, member, hall, command, catalog = Catalog, now = Date.now(
     } else if (command.action === "upgrade") {
       const target = catalog.templates.find((t) => t.id === command.templateId);
       if (!templateReady(target) || target.stage !== next.stage + 1 || !integer(target.price, 1, 1000000)) return fail("GUILD_HALL_UPGRADE_UNAVAILABLE");
+      if (command.expectedPrice !== target.price || command.catalogVersion !== (catalog.version || 1)) return fail("GUILD_HALL_CATALOG_CONFLICT");
       cost = target.price;
       const retained = [];
       for (const item of next.furniture) {

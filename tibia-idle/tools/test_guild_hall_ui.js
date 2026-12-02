@@ -13,7 +13,8 @@ const data = { ok: true, guildId: 1, guildName: "<script>bad</script>", canManag
   acquisitionCoins: 500, coins: 1000, points: 7, available: false,
   unavailableReason: "Mapa indisponível", furniture: [], templates: [
     { id: "small", name: "Small", stage: 1, published: false, price: null },
-    { id: "medium", name: "Medium", stage: 2, published: false, price: null },
+    { id: "medium", name: "Medium", stage: 2, published: false, price: 1000 },
+    { id: "large", name: "Large", stage: 3, published: false, price: null },
   ] };
 const ctx = {
   document: { hidden: false, getElementById() { return button; } },
@@ -38,7 +39,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "../game/js/guild-hall-ui.j
   assert(!host.innerHTML.includes("<script>bad"));
   assert(host.innerHTML.includes('data-gh-acquire disabled'));
   assert(host.innerHTML.includes("Nenhum TC será debitado"));
-  assert(host.innerHTML.includes("Preço ainda não definido"));
+  assert(host.innerHTML.includes("1000 TC")); assert(host.innerHTML.includes("Preço ainda não definido"));
   assert(host.innerHTML.includes("Lasting 150%"));
   assert(host.innerHTML.includes("Transferências indisponíveis"));
   await ctx.renderGuildHallPanel(host, 99);

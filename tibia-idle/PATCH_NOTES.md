@@ -10,7 +10,8 @@ Histórico de alterações do jogo, mais recentes primeiro.
 - Cada dummy adquirido pela guild soma +2 pontos percentuais de eficácia no treino, incluindo dummies posicionados e guardados no armazém.
 - O bônus continua calculado e validado no servidor: um dummy dá 102%/127%/152%, dois dummies 104%/129%/154%, e assim por diante. O cliente nunca informa o multiplicador.
 - Frações de tries são preservadas durante treinos com dummy para que o bônus de 2% também produza progresso real em skills físicas e shielding.
-- Compras, transferências e preços das ampliações permanecem bloqueados até aprovação de lançamento.
+- Ampliações definidas: Carlin → Darashia por 1.000 TC e Darashia → Yalahar por 1.500 TC, com cotação de preço validada no servidor e journal idempotente no cliente.
+- Compras e transferências permanecem bloqueadas até aprovação de lançamento.
 
 ---
 
