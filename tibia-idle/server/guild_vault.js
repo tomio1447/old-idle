@@ -9,10 +9,10 @@ const hash = (v) => crypto.createHash("sha256").update(JSON.stringify(canonical(
 const empty = (guildId) => ({ v: 1, guildId: Number(guildId), revision: 0, entries: [] });
 const validCount = (n) => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
 function inventoryFingerprint(shared) {
-  return hash(Object.fromEntries(["bag", "itemInstances", "depot", "lootPouch", "supplyStash", "rewardChest", "rewardChestBundles"].map((k) => [k, shared[k]])));
+  return hash(Object.fromEntries(["bag", "itemInstances", "depot", "lootPouch", "supplyStash", "rewardChest", "rewardChestBundles", "storePurchases"].map((k) => [k, shared[k]])));
 }
 function fingerprint(command) {
-  return hash(Object.fromEntries(["action", "slug", "quantity", "instanceId", "entryId", "expectedRevision", "expectedInventory"].map((k) => [k, command[k] === undefined ? null : command[k]])));
+  return hash(Object.fromEntries(["action", "slug", "quantity", "instanceId", "entryId", "purchaseId", "expectedRevision", "expectedInventory"].map((k) => [k, command[k] === undefined ? null : command[k]])));
 }
 function reduce(current, inventory, characters, command, ctx) {
   if (!["deposit", "withdraw"].includes(command.action)) return fail("GUILD_VAULT_INVALID_REQUEST");
@@ -38,43 +38,36 @@ function reduce(current, inventory, characters, command, ctx) {
   } catch (error) { return fail("GUILD_VAULT_CORRUPT"); }
   if (!actor) return fail("GUILD_VAULT_FORBIDDEN");
   let entry, identity = null, sourceInstanceId = null;
-  if (command.action === "deposit") {
-    const slug = command.slug;
-    if (typeof slug !== "string" || !Object.prototype.hasOwnProperty.call(ctx.rules.items, slug)) return fail("GUILD_VAULT_ITEM_UNAVAILABLE");
-    const have = Number(shared.bag[slug]);
-    let counted = true;
-    if (command.instanceId !== undefined && command.instanceId !== null && command.instanceId !== "") {
-      const matches = shared.itemInstances.filter((i) => i && String(i.id) === String(command.instanceId));
-      const inst = matches[0];
-      if (quantity !== 1 || matches.length !== 1 || !inst || inst.loc !== "bag" || inst.slug !== slug || equipped.has(String(inst.id))) return fail("GUILD_VAULT_ITEM_UNAVAILABLE");
-      counted = ctx.rules.needsInstance(slug);
-      if (counted && (!validCount(have) || have < quantity)) return fail("GUILD_VAULT_ITEM_UNAVAILABLE");
-      const old = ctx.identity;
-      identity = old && old.accountId === ctx.accountId && old.instanceId === String(inst.id)
-        ? copy(old) : { uid: ctx.newIdentity, originAccountId: ctx.accountId, originInstanceId: String(inst.id) };
-      if (typeof identity.uid !== "string" || !/^[a-f0-9-]{36}$/.test(identity.uid) || vault.entries.some((e) => e.id === identity.uid)) return fail("GUILD_VAULT_CORRUPT");
-      sourceInstanceId = String(inst.id);
-      const saved = Object.assign(copy(inst), { guildVaultIdentity: identity.uid,
-        guildVaultOrigin: { accountId: identity.originAccountId, instanceId: identity.originInstanceId } });
-      entry = { id: identity.uid, slug, quantity: 1, instance: saved };
-      shared.itemInstances = shared.itemInstances.filter((i) => String(i.id) !== sourceInstanceId);
-      shared.guildVaultExports = (shared.guildVaultExports || []).filter((e) => e.id !== sourceInstanceId)
-        .concat({ id: sourceInstanceId, identity: identity.uid });
-      identity.accountId = null; identity.guildId = ctx.guildId; identity.instanceId = sourceInstanceId;
-      vault.entries.push(entry);
-    } else {
-      if (ctx.rules.needsInstance(slug)) return fail("GUILD_VAULT_INSTANCE_REQUIRED");
-      if (!validCount(have) || have < quantity) return fail("GUILD_VAULT_ITEM_UNAVAILABLE");
-      entry = vault.entries.find((e) => !e.instance && e.slug === slug);
-      if (entry) {
-        if (!Number.isSafeInteger(entry.quantity + quantity)) return fail("GUILD_VAULT_INVALID_QUANTITY");
-        entry.quantity += quantity;
-      } else { entry = { id: "stack:" + slug, slug, quantity, instance: null }; vault.entries.push(entry); }
-    }
-    if (counted) {
-      if (have === quantity) delete shared.bag[slug]; else shared.bag[slug] = have - quantity;
-    }
-  } else {
+  /* Depósito de mobília: consome uma compra de STORE do depot da conta
+   * (shared.storePurchases) e vira item guardado no armazém da Guild Hall.
+   * Itens comuns não entram mais no cofre — apenas mobília é depositável. */
+  if (command.action === "deposit" && command.purchaseId != null && command.purchaseId !== "") {
+    if (quantity !== 1) return fail("GUILD_VAULT_INVALID_QUANTITY");
+    const purchaseId = String(command.purchaseId);
+    const index = shared.storePurchases.findIndex((p) => p && String(p.id) === purchaseId);
+    const purchase = index >= 0 ? shared.storePurchases[index] : null;
+    if (!purchase) return fail("GUILD_VAULT_ITEM_UNAVAILABLE");
+    const hall = ctx.hall && copy(ctx.hall);
+    if (!hall || !Array.isArray(hall.furniture) || Number(hall.guildId) !== ctx.guildId) return fail("GUILD_HALL_NOT_OWNED");
+    const def = ((ctx.catalog && ctx.catalog.furniture) || []).find((d) => d.id === purchase.catalogId);
+    if (!def || hall.furniture.length >= 2000) return fail("GUILD_HALL_ITEM_UNAVAILABLE");
+    shared.storePurchases.splice(index, 1);
+    const furnitureId = ctx.newIdentity;
+    hall.furniture.push({ id: furnitureId, catalogId: def.id, status: "stored",
+      purchasedAt: purchase.acquiredAt || ctx.now, purchasedBy: ctx.accountId, source: "store" });
+    const epoch = Number(shared.guildVaultEpoch) || 0;
+    if (!Number.isSafeInteger(epoch) || !Number.isSafeInteger(vault.revision + 1) ||
+        !Number.isSafeInteger(epoch + 1) || !Number.isSafeInteger(Number(hall.revision) + 1)) return fail("GUILD_VAULT_CORRUPT");
+    vault.revision++; shared.guildVaultEpoch = epoch + 1; hall.revision = Number(hall.revision || 0) + 1;
+    const receipt = { revision: vault.revision, action: "deposit", slug: "furniture:" + def.id, quantity: 1,
+      entryId: furnitureId, catalogId: def.id, furnitureId };
+    const audit = Object.assign({}, receipt, { at: new Date(ctx.now).toISOString(), accountId: ctx.accountId,
+      characterId: ctx.charId, characterName: characters.find((c) => Number(c.id) === ctx.charId).name,
+      furnitureName: def.name, sourceInstanceId: null, instance: null });
+    return { ok: true, vault, shared, hall, receipt, audit };
+  }
+  if (command.action === "deposit") return fail("GUILD_VAULT_FURNITURE_ONLY");
+  {
     entry = vault.entries.find((e) => e.id === command.entryId);
     if (!entry || !validCount(entry.quantity) || quantity > entry.quantity || entry.instance && quantity !== 1) return fail("GUILD_VAULT_ITEM_UNAVAILABLE");
     if (!Object.prototype.hasOwnProperty.call(ctx.rules.items, entry.slug)) return fail("GUILD_VAULT_ITEM_UNAVAILABLE");

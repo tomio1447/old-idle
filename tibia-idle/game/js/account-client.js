@@ -2645,6 +2645,7 @@ function accountApplySharedInventory(shared) {
   if (Array.isArray(shared.depot)) p.depot = shared.depot.slice();
   if (shared.rewardChest && typeof shared.rewardChest === "object" && !Array.isArray(shared.rewardChest)) p.rewardChest = Object.assign({}, shared.rewardChest);
   if (Array.isArray(shared.rewardChestBundles)) p.rewardChestBundles = shared.rewardChestBundles.slice();
+  if (Array.isArray(shared.storePurchases)) p.storePurchases = shared.storePurchases.slice();
   if (shared.dust !== undefined) p.dust = Math.max(0, Math.floor(Number(shared.dust) || 0));
   if (shared.dustLimit !== undefined) p.dustLimit = Math.max(100, Math.min(325, Math.floor(Number(shared.dustLimit) || 100)));
   if (shared.slivers !== undefined) p.slivers = Math.max(0, Math.floor(Number(shared.slivers) || 0));
@@ -3325,6 +3326,15 @@ async function storeRedeemVoucher(token, code) {
     }
   }
   return r.data || { ok: false, msg: "Falha ao resgatar voucher" };
+}
+async function storeBuyFurniture(token, catalogId) {
+  const r = await _api("POST", "/api/store/furniture", { token, catalog_id: catalogId });
+  if (r.data && r.data.ok) {
+    if (r.data.coins != null) storeApplyCoins(r.data.coins, r.data.coinsNt);
+    if (r.data.purchase && typeof G !== "undefined" && G.p)
+      G.p.storePurchases = (G.p.storePurchases || []).concat(r.data.purchase);
+  }
+  return r.data || { ok: false, msg: "Falha na compra" };
 }
 async function storeBuyCosmetic(token, kind, id) {
   const r = await _api("POST", "/api/store/cosmetic", { token, kind, id });

@@ -9,6 +9,7 @@
 const crypto = require("crypto");
 const https = require("https");
 const twitch = require("./twitch");
+const PropertyCatalog = require("./property_catalog");
 
 const MP_ACCESS_TOKEN = String(process.env.MP_ACCESS_TOKEN || "").trim();
 const MP_PUBLIC_KEY = String(process.env.MP_PUBLIC_KEY || "").trim();
@@ -116,6 +117,13 @@ function catalog() {
     preys: PREY_PACKS.map((p) => Object.assign({}, p)),
     preySlotCoins: PREY_SLOT_COINS,
     charmExpansionCoins: CHARM_EXPANSION_COINS,
+    /* Mobílias da Guild Hall vendidas por TC pessoal — caem no depot da
+     * conta (aba Store Purchases) e só podem ser depositadas no cofre da
+     * guild, nunca retiradas para mochila/lootpouch. */
+    furniture: PropertyCatalog.furniture
+      .filter((d) => d && d.published !== false && Number.isInteger(d.price) && d.price > 0)
+      .map((d) => ({ id: d.id, name: d.name, price: d.price, sprite: d.sprite, category: d.category, kind: d.kind })),
+    furnitureCatalogVersion: PropertyCatalog.version,
   };
 }
 
@@ -867,6 +875,40 @@ async function buyImbuement(db, body) {
   } };
 }
 
+/* Mobília da Guild Hall comprada com TC pessoal: vai para
+ * shared.storePurchases (depot da conta, aba Store Purchases) e só pode
+ * sair de lá como depósito no cofre da guild — nunca mochila/lootpouch. */
+async function buyFurniture(db, body) {
+  const acc = await db.findAccountByToken(body && body.token);
+  if (!acc) return { code: 401, body: { ok: false, msg: "Sessão inválida" } };
+  const catalogId = String(body && body.catalog_id || "");
+  const def = PropertyCatalog.furniture.find((d) => d.id === catalogId && d.published !== false);
+  const price = def && Number.isInteger(def.price) && def.price > 0 ? def.price : 0;
+  if (!def || !price) return { code: 400, body: { ok: false, msg: "Mobília indisponível no catálogo." } };
+
+  const shared = await db.accountSharedInventory(acc.id);
+  if ((shared.storePurchases || []).length >= 500)
+    return { code: 400, body: { ok: false, msg: "A aba Store Purchases do depot está cheia. Deposite mobílias na guild antes de comprar." } };
+
+  /* Compra de STORE: NT-first, mesma regra dos cosméticos. */
+  const spend = await spendStoreCoins(db, acc, price);
+  if (!spend.ok)
+    return { code: 400, body: { ok: false, msg: "Tibia Coins insuficientes", coins: spend.coins, coinsNt: spend.coinsNt } };
+
+  const purchase = { id: "sp-" + crypto.randomUUID(), catalogId: def.id, acquiredAt: Date.now() };
+  await db.accountSharedInventoryMutate(acc.id, (work) => { work.storePurchases.push(purchase); });
+  await addLedger(db, {
+    accountId: acc.id, login: acc.login, kind: "furniture",
+    delta: -price, coinsAfter: spend.coins, brlCents: 0,
+    ref: "furniture:" + def.id,
+    note: "Store mobília: " + (def.name || def.id) + " → Store Purchases do depot" + ntNote(spend),
+  });
+  return { code: 200, body: {
+    ok: true, coins: spend.coins, coinsNt: spend.coinsNt, purchase,
+    msg: (def.name || def.id) + " foi para a aba Store Purchases do depot da conta. Deposite no Guild Depot para usar na Guild Hall.",
+  } };
+}
+
 async function recordGrant(db, acc, amount, after) {
   await addLedger(db, {
     accountId: acc.id, login: acc.login, kind: amount >= 0 ? "grant" : "grant",
@@ -877,7 +919,7 @@ async function recordGrant(db, acc, amount, after) {
 
 module.exports = {
   catalog, checkout, orderStatus, webhook, simulatePay, buyVip, myHistory, adminSummary,
-  recordGrant, redeemVoucher, buyCosmetic, cosmeticCatalog, mpConfigured, buyBless, changePreys, buyPreySlot, buyCharmExpansion, PREY_PACKS, PREY_SLOT_COINS, CHARM_EXPANSION_COINS,
+  recordGrant, redeemVoucher, buyCosmetic, cosmeticCatalog, mpConfigured, buyBless, changePreys, buyPreySlot, buyCharmExpansion, buyFurniture, PREY_PACKS, PREY_SLOT_COINS, CHARM_EXPANSION_COINS,
   COIN_PACKS, VIP_PACKS, VOUCHERS, COSMETIC_PRICE, BLESS_PRICE,
   buyImbuement, IMBUEMENT_TIER_COINS,
 };

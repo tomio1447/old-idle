@@ -98,6 +98,7 @@ function renderStoreNav() {
     { id: "bless", nome: "BLESS" },
     { id: "preys", nome: "Preys" },
     { id: "extras", nome: "Extras" },
+    { id: "furniture", nome: "Mobílias" },
     { id: "vouchers", nome: "Vouchers" },
     { id: "history", nome: "Histórico" },
   ];
@@ -135,6 +136,7 @@ async function renderStoreTab() {
   if (_storeTab === "bless") return renderStoreBless(main);
   if (_storeTab === "preys") return renderStorePreys(main);
   if (_storeTab === "extras") return renderStoreExtras(main);
+  if (_storeTab === "furniture") return renderStoreFurniture(main);
   if (_storeTab === "vouchers") return renderStoreVouchers(main);
   if (_storeTab === "history") return renderStoreHistory(main);
   if (_storeTab === "admin") return renderStoreAdmin(main);
@@ -174,6 +176,80 @@ async function ensureStoreCatalog() {
   if (typeof storeCatalog !== "function") return { ok: false, msg: "Cliente da loja ausente" };
   _storeCatalog = await storeCatalog();
   return _storeCatalog;
+}
+
+/* Mobílias da Guild Hall compradas com TC pessoal: caem na aba Store
+ * Purchases do depot da conta e só saem de lá como depósito no cofre da
+ * guild — nunca para a mochila. */
+let _storeFurnBusca = "", _storeFurnCat = "all";
+async function renderStoreFurniture(main) {
+  main.innerHTML = `<div class="tiny dim">Carregando mobílias...</div>`;
+  const cat = await ensureStoreCatalog();
+  if (!main.isConnected || _storeTab !== "furniture") return;
+  const list = (cat && cat.furniture) || [];
+  if (!list.length) { main.innerHTML = `<div class="tiny dim">Nenhuma mobília disponível no catálogo.</div>`; return; }
+  const cats = [...new Set(list.map((d) => d.category).filter(Boolean))];
+  main.innerHTML = `
+    <div class="store-hero">
+      <img src="assets/furniture/ferumbras-exercise-dummy-0.png" alt="" style="width:28px;height:28px;object-fit:contain">
+      <div>
+        <div class="small" style="color:#ffe680">Mobílias da Guild Hall</div>
+        <div class="tiny dim">Cada unidade vai para a aba <b>Store Purchases</b> do depot da sua conta. Deposite no <b>Guild Depot</b> para posicionar na Guild Hall — mobílias não podem ir para a mochila.</div>
+      </div>
+    </div>
+    <div class="store-voucher-row" style="max-width:340px;margin-bottom:8px">
+      <input type="text" id="store-furn-busca" maxlength="60" autocomplete="off" spellcheck="false"
+        placeholder="Buscar mobília..." value="${storeEsc(_storeFurnBusca)}" />
+      <select id="store-furn-cat" style="margin-left:6px"><option value="all">Todas</option>
+        ${cats.map((c) => `<option value="${storeEsc(c)}" ${c === _storeFurnCat ? "selected" : ""}>${storeEsc(c)}</option>`).join("")}</select>
+    </div>
+    <div class="tiny dim mb4" id="store-furn-count"></div>
+    <div class="app-grid store-cos-grid" id="store-furn-grid"></div>`;
+
+  const renderGrid = () => {
+    const grid = $("#store-furn-grid");
+    if (!grid) return;
+    const busca = (_storeFurnBusca || "").toLowerCase();
+    let lista = list;
+    if (_storeFurnCat !== "all") lista = lista.filter((d) => d.category === _storeFurnCat);
+    if (busca) lista = lista.filter((d) => (d.name || "").toLowerCase().indexOf(busca) !== -1);
+    const cnt = $("#store-furn-count");
+    if (cnt) cnt.textContent = lista.length + " mobílias";
+    grid.innerHTML = lista.map((d) => `<div class="app-card">
+      <div class="app-img" style="display:flex;align-items:center;justify-content:center"><img src="${storeEsc(d.sprite)}" alt="" style="max-width:56px;max-height:56px;object-fit:contain"></div>
+      <div class="tiny">${storeEsc(d.name)}</div>
+      <button class="sm furn-buy" data-furn-id="${storeEsc(d.id)}">${d.price} TC</button>
+    </div>`).join("");
+  };
+  renderGrid();
+
+  const inp = $("#store-furn-busca");
+  inp.addEventListener("input", () => { _storeFurnBusca = inp.value; renderGrid(); });
+  inp.addEventListener("keydown", (e) => e.stopPropagation());
+  const sel = $("#store-furn-cat");
+  sel.addEventListener("change", () => { _storeFurnCat = sel.value; renderGrid(); });
+
+  $("#store-furn-grid").addEventListener("click", async (e) => {
+    const b = e.target.closest(".furn-buy");
+    if (!b || b.disabled) return;
+    if (b.dataset.confirm !== "1") {
+      b.dataset.confirm = "1";
+      const old = b.textContent;
+      b.textContent = "Confirmar?";
+      setTimeout(() => { if (b.isConnected && b.dataset.confirm === "1") { b.dataset.confirm = ""; b.textContent = old; } }, 2500);
+      return;
+    }
+    b.disabled = true; b.textContent = "...";
+    const d = list.find((v) => v.id === b.dataset.furnId);
+    const r = await storeBuyFurniture(sessionToken(), d.id);
+    if (r && r.ok) {
+      b.textContent = "Comprado";
+      toast(r.msg || `${d.name} foi para a aba Store Purchases do depot.`, "ok");
+    } else {
+      b.disabled = false; b.dataset.confirm = ""; b.textContent = d.price + " TC";
+      toast((r && r.msg) || "Não foi possível comprar a mobília.", "bad");
+    }
+  });
 }
 
 /* Benefícios efetivos do VIP — cada item precisa estar implementado no

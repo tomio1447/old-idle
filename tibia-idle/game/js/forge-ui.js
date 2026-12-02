@@ -810,16 +810,71 @@ function renderLegacyExaGrid(p) {
   return html;
 }
 
+/* Mobílias compradas na STORE (shared.storePurchases): ficam na aba
+ * Store Purchases do depot da conta e só podem ser depositadas no cofre
+ * da guild — nunca vão para mochila ou lootpouch. */
+var _depotFurnDefs = null, _depotFurnLoading = false;
+function ensureDepotFurnitureDefs() {
+  if (_depotFurnDefs || _depotFurnLoading || typeof _api !== 'function') return;
+  _depotFurnLoading = true;
+  _api('GET', '/api/store/catalog').then(function(r) {
+    var list = r && r.data && r.data.furniture || [];
+    _depotFurnDefs = {};
+    for (var i = 0; i < list.length; i++) _depotFurnDefs[list[i].id] = list[i];
+  }).catch(function() {}).then(function() {
+    _depotFurnLoading = false;
+    if (DEPOT_UI.tab === 'purchases' && forgeModalBody() && forgeModalBody().classList.contains('depot-modal-shell')) openDepotModal();
+  });
+}
+function renderDepotPurchases(p) {
+  var list = (p && p.storePurchases) || [];
+  if (!_depotFurnDefs) ensureDepotFurnitureDefs();
+  var rows = '';
+  for (var i = 0; i < list.length; i++) {
+    var e = list[i], def = _depotFurnDefs && _depotFurnDefs[e.catalogId];
+    rows += '<div class="shop-row">'
+      + '<span class="depot-store-icon">' + (def && def.sprite ? '<img src="' + def.sprite + '" style="width:28px;height:28px;object-fit:contain" alt="">' : '') + '</span>'
+      + '<span class="small">' + (def ? def.name : e.catalogId) + '</span>'
+      + '<button class="sm" data-depot-guild="' + e.id + '"' + (DEPOT_UI.depositBusy ? ' disabled' : '') + '>Depositar na guild</button>'
+      + '</div>';
+  }
+  return '<div class="imb-cat">Store Purchases</div>'
+    + '<div class="tiny dim mb4">Mobílias compradas na STORE. Elas não podem ir para a mochila ou lootpouch — deposite no cofre da guild para posicionar na Guild Hall.</div>'
+    + (rows || '<div class="tiny dim mt8">Nenhuma mobília comprada. Veja a seção Mobílias na STORE.</div>');
+}
+async function depotPurchaseDeposit(purchaseId) {
+  if (DEPOT_UI.depositBusy) return;
+  DEPOT_UI.depositBusy = true;
+  try {
+    var charId = G.p && G.p.id;
+    var st = await accountGuildVault(sessionToken(), charId, null, { action: 'state' });
+    if (!st || !st.data || st.data.ok === false) {
+      toast((st && st.data && st.data.msg) || 'Entre na Guild Hall ou verifique sua guild antes de depositar.', 'err');
+      return;
+    }
+    var r = await accountGuildVault(sessionToken(), charId, null, {
+      action: 'deposit', purchase_id: purchaseId, quantity: 1,
+      request_id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : (typeof accountLeaseRandom === 'function' ? accountLeaseRandom() : String(Date.now())),
+      expected_revision: st.data.vault.revision, expected_inventory: st.data.inventorySignature });
+    if (r && r.data && r.data.ok) toast('Mobília depositada no cofre da guild.', 'ok');
+    else toast((r && r.data && (r.data.msg || r.data.error)) || 'Não foi possível depositar a mobília.', 'err');
+  } catch (e) { toast('Não foi possível depositar a mobília.', 'err'); }
+  finally { DEPOT_UI.depositBusy = false; }
+  if (DEPOT_UI.tab === 'purchases') openDepotModal();
+}
 function renderDepotModal() {
   var p = typeof equipmentPreviewPlayer === 'function' ? equipmentPreviewPlayer(G.p) : G.p;
   if (!p) return '';
   ensureForge(p);
   var hasLegacy = (p.exaltationBox || []).length > 0;
+  var purchases = (p.storePurchases || []).length;
   var tabs = '<div class="tabs">'
     + '<div class="tab' + (DEPOT_UI.tab === 'depot' ? ' active' : '') + '" id="depot-tab-depot">Depot (' + p.depot.length + '/30)</div>'
+    + '<div class="tab' + (DEPOT_UI.tab === 'purchases' ? ' active' : '') + '" id="depot-tab-purchases">Store Purchases (' + purchases + ')</div>'
     + (hasLegacy ? '<div class="tab' + (DEPOT_UI.tab === 'legacy' ? ' active' : '') + '" id="depot-tab-legacy">Exaltation Box Legada (' + p.exaltationBox.length + ')</div>' : '')
     + '</div>';
-  var body = DEPOT_UI.tab === 'legacy' ? renderLegacyExaGrid(p) : (renderDepotGrid(p) + renderDepotStoreList(p));
+  var body = DEPOT_UI.tab === 'purchases' ? renderDepotPurchases(p)
+    : DEPOT_UI.tab === 'legacy' ? renderLegacyExaGrid(p) : (renderDepotGrid(p) + renderDepotStoreList(p));
   return ''
     + '<div class="panel-title cidade-modal-title">Depot <span class="spacer"></span><button class="sm" id="depot-close">Fechar</button></div>'
     + '<div class="panel-body depot-modal-content">'
@@ -833,7 +888,7 @@ function openDepotModal() {
   var p = G.p;
   if (!p) return;
   ensureForge(p);
-  if (DEPOT_UI.tab !== 'legacy') DEPOT_UI.tab = 'depot';
+  if (DEPOT_UI.tab !== 'legacy' && DEPOT_UI.tab !== 'purchases') DEPOT_UI.tab = 'depot';
   var body = forgeModalBody();
   var scroll = body && body.querySelector('.depot-modal-content');
   var scrollTop = scroll ? scroll.scrollTop : 0;
@@ -854,6 +909,12 @@ function bindDepotModal() {
   if (dt) dt.addEventListener('click', function() { DEPOT_UI.tab = 'depot'; openDepotModal(); });
   var dl = body.querySelector('#depot-tab-legacy');
   if (dl) dl.addEventListener('click', function() { DEPOT_UI.tab = 'legacy'; openDepotModal(); });
+  var dp = body.querySelector('#depot-tab-purchases');
+  if (dp) dp.addEventListener('click', function() { DEPOT_UI.tab = 'purchases'; openDepotModal(); });
+
+  body.querySelectorAll('[data-depot-guild]').forEach(function(el) {
+    el.addEventListener('click', function() { depotPurchaseDeposit(el.dataset.depotGuild); });
+  });
 
   body.querySelectorAll('[data-depot-store]').forEach(function(el) {
     el.addEventListener('click', function() {

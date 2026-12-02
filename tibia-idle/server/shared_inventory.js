@@ -99,7 +99,7 @@ function extractSharedStamina(p, shared) {
 
 function emptySharedInventory() {
   return { v: 1, seq: 0, bag: {}, lootPouch: {}, supplyStash: {}, depot: [],
-    itemInstances: [], rewardChest: {}, rewardChestBundles: [],
+    itemInstances: [], rewardChest: {}, rewardChestBundles: [], storePurchases: [],
     dust: 0, dustLimit: 100, slivers: 0, exaltedCores: 0 };
 }
 
@@ -117,6 +117,14 @@ function normalizeSharedInventory(s) {
   s.itemInstances = Array.isArray(s.itemInstances) ? s.itemInstances : [];
   s.rewardChest = s.rewardChest && typeof s.rewardChest === "object" && !Array.isArray(s.rewardChest) ? s.rewardChest : {};
   s.rewardChestBundles = Array.isArray(s.rewardChestBundles) ? s.rewardChestBundles : [];
+  /* Mobílias compradas na STORE (depot da conta, aba Store Purchases):
+   * só saem depósito no cofre da guild — nunca para bag/lootpouch. */
+  s.storePurchases = (Array.isArray(s.storePurchases) ? s.storePurchases : [])
+    .filter((e) => e && typeof e === "object" && typeof e.id === "string" && e.id.length <= 80 &&
+      typeof e.catalogId === "string" && e.catalogId.length <= 80)
+    .map((e) => ({ id: e.id, catalogId: e.catalogId,
+      acquiredAt: Math.max(0, Math.floor(Number(e.acquiredAt) || 0)) }))
+    .slice(0, 500);
   s.dust = Math.max(0, Math.floor(Number(s.dust) || 0));
   s.dustLimit = Math.max(100, Math.min(325, Math.floor(Number(s.dustLimit) || 100)));
   s.dust = Math.min(s.dust, s.dustLimit);
@@ -308,6 +316,7 @@ function applySharedToPlayer(p, shared) {
   p.depot = shared.depot.slice();
   p.rewardChest = Object.assign({}, shared.rewardChest);
   p.rewardChestBundles = shared.rewardChestBundles.slice();
+  p.storePurchases = shared.storePurchases.slice();
   p.dust = shared.dust;
   p.dustLimit = shared.dustLimit;
   p.slivers = shared.slivers;

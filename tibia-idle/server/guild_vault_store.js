@@ -1,7 +1,7 @@
 "use strict";
 
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
-const Vault = require("./guild_vault"), Shared = require("./shared_inventory"), Properties = require("./properties");
+const Vault = require("./guild_vault"), Shared = require("./shared_inventory"), Properties = require("./properties"), Catalog = require("./property_catalog");
 const copy = (v) => JSON.parse(JSON.stringify(v));
 const fail = (error) => ({ ok: false, error });
 const emptyData = () => ({ v: 1, vaults: [], operations: [], history: [], identities: [] });
@@ -71,7 +71,8 @@ function installJson(proto, getDir) {
     if (!lease || !this.leaseValidate(accountId, lease.holderId, lease.secretHash, Date.now())) return fail("LEASE_REQUIRED");
     const member = this.guildMemberByAccount(accountId), guild = this.guildById(guildId);
     const rows = this.charactersOf(accountId), actor = rows.find((c) => Number(c.id) === charId);
-    if (!member || Number(member.guild_id) !== guildId || !guild || !actor || !this.guildHallGet(guildId) ||
+    const hall = this.guildHallGet(guildId);
+    if (!member || Number(member.guild_id) !== guildId || !guild || !actor || !hall ||
       command.action === "withdraw" && !Properties.manages(member.rank)) return fail("GUILD_VAULT_FORBIDDEN");
     if (rows.some((c) => ["hunt", "boss", "quest", "pvp"].includes(c.zone)) ||
       this.instances.some((i) => Number(i.account_id) === accountId && i.status === "active")) return fail("GUILD_VAULT_IN_COMBAT");
@@ -85,7 +86,7 @@ function installJson(proto, getDir) {
       Object.assign(snapshot(vault, shared, rows, history), { replayed: true, receipt: copy(previous.receipt) });
     const uid = identityId(vault, shared, command), identity = data.identities.find((i) => i.uid === uid);
     const result = Vault.reduce(vault, shared, rows, command, { guildId, accountId, charId, rank: member.rank,
-      now: Date.now(), newIdentity: crypto.randomUUID(), identity, rules });
+      now: Date.now(), newIdentity: crypto.randomUUID(), identity, rules, hall, catalog: Catalog });
     if (!result.ok) return result;
     const updated = projectCharacters(copy(rows), result.shared), replacements = new Map(updated.map((r) => [Number(r.id), r]));
     const next = copy(data);
@@ -97,8 +98,15 @@ function installJson(proto, getDir) {
     const characters = this.characters.map((c) => replacements.get(Number(c.id)) || c);
     commit(getDir(), { accounts, characters, vault: next }, () => {
       this.accounts = accounts; this.characters = characters; this._guildVaultData = next;
+      /* Depósito de mobília grava também guilds.json — o journal do cofre
+       * cobre accounts/characters/vault; o hall fica fora dele. */
+      if (result.hall) {
+        this.guildHalls = this.guildHalls.filter((h) => h.guildId !== guildId).concat(result.hall);
+        this._guildSave(true);
+      }
     });
-    return Object.assign(snapshot(result.vault, result.shared, updated, next.history.filter((h) => h.guildId === guildId)), { receipt: result.receipt });
+    return Object.assign(snapshot(result.vault, result.shared, updated, next.history.filter((h) => h.guildId === guildId)),
+      { receipt: result.receipt, hall: result.hall || null });
   };
 }
 
@@ -147,8 +155,9 @@ function installMysql(db, pool, lockValidLease) {
       const member = members.find((m) => Number(m.account_id) === accountId);
       if (!member || command.action === "withdraw" && !Properties.manages(member.rank)) return await reject("GUILD_VAULT_FORBIDDEN");
       const [guilds] = await conn.query("SELECT id FROM guilds WHERE id=? FOR UPDATE", [guildId]);
-      const [halls] = await conn.query("SELECT guild_id FROM guild_halls WHERE guild_id=? FOR UPDATE", [guildId]);
+      const [halls] = await conn.query("SELECT guild_id,state FROM guild_halls WHERE guild_id=? FOR UPDATE", [guildId]);
       if (!guilds.length || !halls.length) return await reject("GUILD_VAULT_FORBIDDEN");
+      const hall = decode(halls[0].state);
       const [instances] = await conn.query("SELECT status FROM account_instances WHERE account_id=? FOR UPDATE", [accountId]);
       const [rows] = await conn.query("SELECT * FROM characters WHERE account_id=? ORDER BY id FOR UPDATE", [accountId]);
       if (!rows.some((r) => Number(r.id) === charId)) return await reject("GUILD_VAULT_FORBIDDEN");
@@ -179,9 +188,11 @@ function installMysql(db, pool, lockValidLease) {
       const uid = identityId(vault, shared, command);
       const [identities] = uid ? await conn.query("SELECT * FROM guild_vault_identities WHERE uid=? FOR UPDATE", [uid]) : [[]];
       const result = Vault.reduce(vault, shared, rows, command, { guildId, accountId, charId, rank: member.rank,
-        now: Date.now(), newIdentity: crypto.randomUUID(), identity: sqlIdentity(identities[0]), rules });
+        now: Date.now(), newIdentity: crypto.randomUUID(), identity: sqlIdentity(identities[0]), rules, hall, catalog: Catalog });
       if (!result.ok) return await reject(result.error);
       const updated = projectCharacters(copy(rows), result.shared);
+      if (result.hall) await conn.query("UPDATE guild_halls SET state=?,revision=? WHERE guild_id=?",
+        [JSON.stringify(result.hall), result.hall.revision, guildId]);
       await conn.query("UPDATE accounts SET shared_inventory=? WHERE id=?", [JSON.stringify(result.shared), accountId]);
       for (const row of updated) await conn.query("UPDATE characters SET data=?,save_version=save_version+1 WHERE id=? AND account_id=?", [row.data, Number(row.id), accountId]);
       await conn.query("INSERT INTO guild_vaults(guild_id,state,revision) VALUES(?,?,?) ON DUPLICATE KEY UPDATE state=VALUES(state),revision=VALUES(revision)",
@@ -194,7 +205,7 @@ function installMysql(db, pool, lockValidLease) {
       const audit = Object.assign({}, result.audit, { guildId, requestId: command.requestId });
       await conn.query("INSERT INTO guild_vault_history(guild_id,revision,payload) VALUES(?,?,?)", [guildId, result.vault.revision, JSON.stringify(audit)]);
       await conn.query("INSERT INTO guild_vault_operations(guild_id,account_id,request_id,fingerprint,receipt) VALUES(?,?,?,?,?)", [guildId, accountId, command.requestId, fingerprint, JSON.stringify(result.receipt)]);
-      const response = Object.assign(snapshot(result.vault, result.shared, updated, await history()), { receipt: result.receipt });
+      const response = Object.assign(snapshot(result.vault, result.shared, updated, await history()), { receipt: result.receipt, hall: result.hall || null });
       await conn.commit(); return response;
     } catch (error) { try { await conn.rollback(); } catch (rollbackError) {} throw error; }
     finally { conn.release(); }

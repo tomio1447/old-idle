@@ -17,12 +17,22 @@ function guildVaultPendingRead(data) {
       typeof c.request_id !== "string" || !/^[a-zA-Z0-9_-]{16,80}$/.test(c.request_id) || !Number.isSafeInteger(c.quantity) || c.quantity <= 0) throw new Error("INVALID_VAULT_JOURNAL");
   return c;
 }
-function guildVaultRows(shared) {
-  const rows = (shared.itemInstances || []).filter((i) => i && i.loc === "bag").map((i) => ({
-    slug: i.slug, quantity: 1, instance: i, instanceId: String(i.id) }));
-  for (const [slug, quantity] of Object.entries(shared.bag || {})) if (Number(quantity) > 0 &&
-      !(typeof itemUsesInstances === "function" && itemUsesInstances(slug))) rows.push({ slug, quantity: Number(quantity), instance: null });
-  return rows;
+/* O cofre da guild só aceita mobília: a lista de depósito é a aba Store
+ * Purchases do depot da conta (shared.storePurchases). */
+function guildVaultRows(shared, w) {
+  const defs = (w && w.definitions) || [];
+  return ((shared && shared.storePurchases) || []).map((p) => {
+    const def = defs.find((d) => d.id === p.catalogId);
+    return { slug: "furniture:" + p.catalogId, furnitureName: def ? def.name : p.catalogId,
+      sprite: def && def.sprite, quantity: 1, instance: null, purchase: p };
+  });
+}
+function guildVaultRowName(row) {
+  return row.furnitureName || guildVaultItemName(row.slug);
+}
+function guildVaultRowImg(row) {
+  if (row.sprite) return `<img src="${guildEsc(row.sprite)}" alt="" style="width:32px;height:32px;object-fit:contain">`;
+  return typeof itemImg === "function" ? itemImg(row.slug, 32) : "";
 }
 function guildVaultItemName(slug) {
   const item = typeof GAMEDATA !== "undefined" && GAMEDATA.items[slug];
@@ -54,23 +64,34 @@ function guildVaultRender(view) {
   if (!data) return;
   const locked = view.busy || view.pending || view.storageError || !data.available;
   panel.querySelector("[data-gv-rule]").textContent = !data.available ? "Em preparação: transferências reais bloqueadas." :
-    data.canWithdraw ? "Todos podem depositar. Você pode sacar como líder/vice. Itens pertencem à guild." : "Você pode depositar. Somente líderes e vices podem sacar.";
+    data.canWithdraw ? "Somente mobílias da aba Store Purchases podem ser depositadas. Você pode sacar itens como líder/vice." : "Somente mobílias da aba Store Purchases podem ser depositadas. Somente líderes e vices podem sacar.";
   panel.querySelector("[data-gv-revision]").textContent = "Revisão " + data.vault.revision;
   const query = view.query.toLocaleLowerCase("pt-BR"), matches = (row) =>
-    (guildVaultItemName(row.slug) + " " + row.slug + " " + JSON.stringify(row.instance || {})).toLocaleLowerCase("pt-BR").includes(query);
+    (guildVaultRowName(row) + " " + row.slug + " " + JSON.stringify(row.instance || {})).toLocaleLowerCase("pt-BR").includes(query);
   const list = (rows, action) => {
-    const filtered = rows.filter(matches).sort((a, b) => guildVaultItemName(a.slug).localeCompare(guildVaultItemName(b.slug)));
+    const filtered = rows.filter(matches).sort((a, b) => guildVaultRowName(a).localeCompare(guildVaultRowName(b)));
     return filtered.map((row, index) => `<article class="gv-item" data-gv-row="${action}-${index}">
-      <div class="gv-item-art">${typeof itemImg === "function" ? itemImg(row.slug, 32) : ""}</div><div class="gv-item-info"><strong>${guildEsc(guildVaultItemName(row.slug))}</strong>
+      <div class="gv-item-art">${guildVaultRowImg(row)}</div><div class="gv-item-info"><strong>${guildEsc(guildVaultRowName(row))}</strong>
       <span class="gv-quantity">×${row.quantity.toLocaleString("pt-BR")}</span>${guildVaultAttributes(row.instance)}</div>
-      <div class="gv-item-action"><input type="number" aria-label="Quantidade de ${guildEsc(guildVaultItemName(row.slug))}" min="1" max="${row.quantity}" step="1" value="1" ${row.quantity === 1 ? "readonly" : ""}>
-      ${row.quantity > 1 ? '<button type="button" data-gv-all>Tudo</button>' : ""}<button type="button" data-gv-transfer ${locked || action === "withdraw" && !data.canWithdraw ? "disabled" : ""}>${action === "deposit" ? "Depositar" : "Sacar"}</button></div></article>`).join("") || '<p class="gv-empty">Nenhum item encontrado.</p>';
+      <div class="gv-item-action"><input type="number" aria-label="Quantidade de ${guildEsc(guildVaultRowName(row))}" min="1" max="${row.quantity}" step="1" value="1" ${row.quantity === 1 ? "readonly" : ""}>
+      ${row.quantity > 1 ? '<button type="button" data-gv-all>Tudo</button>' : ""}<button type="button" data-gv-transfer ${locked || action === "withdraw" && !data.canWithdraw ? "disabled" : ""}>${action === "deposit" ? "Depositar" : "Sacar"}</button></div></article>`).join("") ||
+      (action === "deposit" ? '<p class="gv-empty">Nenhuma mobília na aba Store Purchases do seu depot — compre na STORE.</p>' : '<p class="gv-empty">Nenhum item encontrado.</p>');
   };
-  const own = guildVaultRows(data.sharedInventory), vault = data.vault.entries;
+  const own = guildVaultRows(data.sharedInventory, view.world), vault = data.vault.entries;
   panel.querySelector("[data-gv-bag]").innerHTML = list(own, "deposit");
-  panel.querySelector("[data-gv-vault]").innerHTML = list(vault, "withdraw");
+  /* Mobílias já depositadas ficam no armazém da hall (visível também pela
+   * aba Armazém do modo decoração) — listadas aqui sem ação de saque. */
+  const stored = ((view.world.data && view.world.data.hall && view.world.data.hall.furniture) || [])
+    .filter((f) => f.status === "stored").map((f) => {
+      const def = (view.world.definitions || []).find((d) => d.id === f.catalogId);
+      return { slug: "furniture:" + f.catalogId, furnitureName: def ? def.name : f.catalogId, sprite: def && def.sprite, quantity: 1, instance: null };
+    });
+  panel.querySelector("[data-gv-vault]").innerHTML = list(vault, "withdraw") +
+    (stored.length ? `<h3 class="gv-subtitle">Mobílias no armazém (${stored.length})</h3>` + stored.map((row) => `<article class="gv-item">
+      <div class="gv-item-art">${guildVaultRowImg(row)}</div><div class="gv-item-info"><strong>${guildEsc(guildVaultRowName(row))}</strong>
+      <span class="gv-quantity">Guardada</span></div></article>`).join("") : "");
   for (const [action, rows] of [["deposit", own], ["withdraw", vault]]) {
-    const filtered = rows.filter(matches).sort((a, b) => guildVaultItemName(a.slug).localeCompare(guildVaultItemName(b.slug)));
+    const filtered = rows.filter(matches).sort((a, b) => guildVaultRowName(a).localeCompare(guildVaultRowName(b)));
     filtered.forEach((row, index) => {
       const card = panel.querySelector(`[data-gv-row="${action}-${index}"]`), input = card.querySelector("input");
       const all = card.querySelector("[data-gv-all]"); if (all) all.onclick = () => { input.value = String(row.quantity); };
@@ -86,7 +107,7 @@ function guildVaultRender(view) {
   }
   const history = panel.querySelector("[data-gv-history-list]");
   history.innerHTML = (view.history || []).filter(matches).map((h) => `<article class="gv-audit"><div><time>${guildEsc(new Date(h.at).toLocaleString("pt-BR"))}</time><b>#${h.revision}</b></div>
-    <p><strong>${guildEsc(h.characterName || "Membro")}</strong> ${h.action === "deposit" ? "depositou" : "sacou"} ${h.quantity.toLocaleString("pt-BR")} × ${guildEsc(guildVaultItemName(h.slug))}.</p>${guildVaultAttributes(h.instance)}</article>`).join("") || '<p class="gv-empty">Nenhuma transferência encontrada.</p>';
+    <p><strong>${guildEsc(h.characterName || "Membro")}</strong> ${h.action === "deposit" ? "depositou" : "sacou"} ${h.quantity.toLocaleString("pt-BR")} × ${guildEsc(h.furnitureName || guildVaultItemName(h.slug))}.</p>${guildVaultAttributes(h.instance)}</article>`).join("") || '<p class="gv-empty">Nenhuma transferência encontrada.</p>';
   panel.querySelector("[data-gv-more]").hidden = !view.historyNext;
   panel.querySelector("[data-gv-more]").disabled = !!view.busy;
   panel.querySelector("[data-gv-notice]").textContent = view.notice || "";
@@ -97,8 +118,8 @@ function guildVaultRenderConfirmation(view) {
   root.hidden = !c;
   if (!c) { root.innerHTML = ""; return; }
   root.innerHTML = `<div role="alertdialog" aria-label="Confirmar transferência"><h3>${c.action === "deposit" ? "Confirmar depósito" : "Confirmar saque"}</h3>
-    <p>${c.quantity.toLocaleString("pt-BR")} × <strong>${guildEsc(guildVaultItemName(c.row.slug))}</strong></p>
-    ${guildVaultAttributes(c.row.instance)}<p>${c.action === "deposit" ? "O item passará a pertencer à guild. Somente líderes e vices poderão retirá-lo." : "O item será transferido para a mochila compartilhada da sua conta."}</p>
+    <p>${c.quantity.toLocaleString("pt-BR")} × <strong>${guildEsc(guildVaultRowName(c.row))}</strong></p>
+    ${guildVaultAttributes(c.row.instance)}<p>${c.action === "deposit" ? "A mobília vai para o armazém da Guild Hall — posicione pelo modo decoração. Ela não poderá voltar ao inventário." : "O item será transferido para a mochila compartilhada da sua conta."}</p>
     <div><button type="button" data-gv-cancel>Cancelar</button><button type="button" data-gv-confirm-transfer>Confirmar ${c.action === "deposit" ? "depósito" : "saque"}</button></div></div>`;
   root.querySelector("[data-gv-cancel]").onclick = () => { view.confirm = null; guildVaultRenderConfirmation(view); };
   root.querySelector("[data-gv-confirm-transfer]").onclick = () => {
@@ -108,7 +129,7 @@ function guildVaultRenderConfirmation(view) {
     }
     const command = { action: c.action, request_id: typeof crypto.randomUUID === "function" ? crypto.randomUUID() : accountLeaseRandom(), quantity: c.quantity,
       expected_revision: c.revision, expected_inventory: c.signature };
-    if (c.action === "deposit") { command.slug = c.row.slug; if (c.row.instance) command.instance_id = String(c.row.instance.id); }
+    if (c.action === "deposit") { if (c.row.purchase) command.purchase_id = c.row.purchase.id; }
     else command.entry_id = c.row.id;
     try {
       sessionStorage.setItem(guildVaultJournalKey(view.data), JSON.stringify({ accountId: view.data.accountId, guildId: view.data.guildId, command }));
@@ -171,7 +192,7 @@ function openGuildHallVault(w) {
   const panel = document.createElement("section"); panel.className = "gh-vault"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Guild Depot");
   panel.innerHTML = `<header><div><small>COFRE COMPARTILHADO</small><h2>Guild Depot</h2></div><span data-gv-revision></span><button type="button" data-gv-close>Fechar</button></header>
     <p data-gv-rule>Carregando permissões e inventário...</p><nav><input type="search" aria-label="Buscar nos itens e histórico" placeholder="Buscar item, atributo ou identidade..."><button type="button" data-gv-refresh>Atualizar</button><button type="button" data-gv-toggle-history>Histórico</button><button type="button" data-gv-retry hidden>Reconciliar pedido</button></nav>
-    <p role="status" aria-live="polite" data-gv-notice></p><div class="gv-columns" data-gv-columns><section><h3>Sua mochila</h3><div data-gv-bag></div></section><section><h3>Cofre da guild</h3><div data-gv-vault></div></section></div>
+    <p role="status" aria-live="polite" data-gv-notice></p><div class="gv-columns" data-gv-columns><section><h3>Seu depot — Store Purchases</h3><div data-gv-bag></div></section><section><h3>Cofre da guild</h3><div data-gv-vault></div></section></div>
     <section class="gv-history" data-gv-history hidden><h3>Histórico de transferências</h3><div data-gv-history-list></div><button type="button" data-gv-more hidden>Carregar anteriores</button></section><div class="gv-confirm" data-gv-confirm hidden></div>`;
   const view = { world: w, panel, sequence: 0, query: "", history: [], pending: null, notice: "" }; w.vault = view;
   w.root.appendChild(panel);

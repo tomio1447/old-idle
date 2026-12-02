@@ -2,9 +2,10 @@
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 const root = path.join(__dirname, ".."), store = require("../server/store");
 (async () => {
-  const acc = { id: 1, login: "test", coins: 500, cosmetics: { outfits: { citizen: 0 }, mounts: {}, bless: 2, preyCards: 5 } };
+  const acc = { id: 1, login: "test", coins: 500, cosmetics: { outfits: { citizen: 3 }, mounts: {}, bless: 2, preyCards: 5 } };
   const db = {
     findAccountByToken: async (token) => token === "test" ? acc : null,
+    findAccountById: async (id) => id === 1 ? acc : null,
     updateCoins: async (id, coins) => { acc.coins = coins; return acc; },
     setAccountCosmetics: async (id, cosmetics) => { acc.cosmetics = cosmetics; return acc; },
   };
@@ -21,7 +22,7 @@ const root = path.join(__dirname, ".."), store = require("../server/store");
   const mount = await store.buyCosmetic(db, { token: "test", kind: "mount", id: mountId });
   assert(mount.body.ok && mount.body.cosmetics.mounts[mountId]); assert.equal(acc.coins, 250);
   assert.equal((await store.buyCosmetic(db, { token: "invalid", kind: "outfit", id: outfitId })).code, 401);
-  let account = { cosmetics: { outfits: { citizen: 0 }, mounts: { [mountId]: true } } };
+  let account = { cosmetics: { outfits: { citizen: 3 }, mounts: { [mountId]: true } } };
   const appearance = { console, sessionAccount: () => account };
   appearance.window = appearance;
   vm.createContext(appearance);
@@ -43,7 +44,7 @@ const root = path.join(__dirname, ".."), store = require("../server/store");
   assert(!appearance.ownsMount(male, mountId));
   male.wardrobe.outfits["citizen-m"] = 1;
   assert.equal(appearance.ownedAddons(male, "citizen-m"), 1);
-  account = { cosmetics: { outfits: { nobleman: 0 }, mounts: {} } };
+  account = { cosmetics: { outfits: { nobleman: 3 }, mounts: {} } };
   assert(appearance.ownsOutfit(male, "nobleman-m")); assert(appearance.ownsOutfit(female, "noblewoman-f"));
   assert.equal(appearance.ownedAddons(male, "nobleman-m"), 2);
   assert.equal(appearance.ownedAddons(female, "noblewoman-f"), 2);

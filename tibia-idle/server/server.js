@@ -8013,6 +8013,11 @@ async function main() {
         const r = await store.buyVip(db, body);
         return send(res, r.code, r.body);
       }
+      if (req.method === "POST" && url === "/api/store/furniture") {
+        const body = await readBody(req);
+        const r = await store.buyFurniture(db, body);
+        return send(res, r.code, r.body);
+      }
       if (req.method === "POST" && url === "/api/store/cosmetic") {
         const body = await readBody(req);
         const r = await store.buyCosmetic(db, body);
