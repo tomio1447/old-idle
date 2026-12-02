@@ -79,6 +79,21 @@ ctx.guildHallWorldCall = async () => w.data;
   assert.equal(ctx.guildHallAnimFrame(anim, 2350), 2, "fase global continua após wraps");
   assert.equal(ctx.guildHallAnimFrame(null, 500), 0);
   assert.equal(ctx.guildHallAnimFrame({ frames: 1 }, 500), 0);
+  /* Alcance do dummy: adjacente inicia direto; longe agenda caminho até
+   * uma célula vizinha; inalcançável devolve null. */
+  const reachTpl = { floor: 7, walkable: [] };
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) reachTpl.walkable.push({ x, y });
+  const dummyDef = { id: "dd", width: 1, height: 1, placement: "floor", rotations: [0], blocking: true, kind: "dummy" };
+  const rw = { path: [], data: { self: { x: 1, y: 0 }, template: reachTpl,
+    hall: { furniture: [{ id: "rg", catalogId: "dd", status: "placed", x: 0, y: 0, rotation: 0 }] } }, definitions: [dummyDef] };
+  assert.equal(ctx.guildHallDummyReach(rw, rw.data.hall.furniture[0], dummyDef), true, "adjacente inicia direto");
+  rw.data.self = { x: 3, y: 3 };
+  const tgt = ctx.guildHallDummyReach(rw, rw.data.hall.furniture[0], dummyDef);
+  assert(tgt && typeof tgt === "object", "distante encontra célula vizinha");
+  const last = rw.path[rw.path.length - 1];
+  assert(rw.path.length && Math.abs(last.x - 0) + Math.abs(last.y - 0) === 1, "caminho termina adjacente ao dummy");
+  rw.data.template = { floor: 7, walkable: [{ x: 3, y: 3 }] }; rw.path = [];
+  assert.equal(ctx.guildHallDummyReach(rw, rw.data.hall.furniture[0], dummyDef), null, "sem caminho livre devolve null");
   w.preview = false; w.canManage = false;
   w.canManage = true;
   assert.equal(ctx.guildHallPendingKey(w), ctx.guildHallPendingKey(Object.assign({}, w, { characterId: 4 })), "pending purchase belongs to the account, not the pilot");

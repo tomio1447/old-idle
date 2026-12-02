@@ -130,11 +130,19 @@ async function guildHallWorldWalk(w) {
   const step = w.path.shift();
   try {
     const data = await guildHallWorldCall(w, "move", { sequence: w.data.nextMoveSequence, x: step.x, y: step.y, z: w.data.template.floor });
-    if (!data) w.path = [];
+    if (!data) { w.path = []; w.pendingTrain = null; }
   } catch (error) {
-    w.path = []; guildHallWorldStatus(w, "Movimento não confirmado. Aguarde a reconexão.");
+    w.path = []; w.pendingTrain = null; guildHallWorldStatus(w, "Movimento não confirmado. Aguarde a reconexão.");
   } finally { w.moving = false; }
   if (guildHallWorldCurrent(w) && w.path.length) w.walkTimer = setTimeout(() => guildHallWorldWalk(w), 220);
+  else if (guildHallWorldCurrent(w) && w.pendingTrain) {
+    /* Chegou ao dummy: agenda pendente do "Iniciar Treino" dispara agora. */
+    const pending = w.pendingTrain; w.pendingTrain = null;
+    const item = (w.data.hall.furniture || []).find((f) => f.id === pending.furnitureId);
+    const def = item && w.definitions.find((d) => d.id === item.catalogId);
+    if (def && def.kind === "dummy" && typeof startGuildHallDummyTraining === "function")
+      startGuildHallDummyTraining(w, item, () => guildHallWorldCurrent(w), pending.ids);
+  }
 }
 function guildHallWorldWalkPreview(w) {
   if (!guildHallWorldCurrent(w) || !w.preview || w.moving || !w.path.length) return;
@@ -288,6 +296,8 @@ async function openGuildHallWorld(templateId) {
     root.querySelector("[data-gh-editor]").onclick = () => { closeGuildHallVault(w); guildHallWorldSetDeco(w, !w.drawer); openGuildHallEditor(w); };
     root.querySelector("[data-gh-stop-training]").onclick = () => stopGuildHallDummyTraining(w);
     const step = (x, y) => {
+      /* Novo alvo manual cancela uma aproximação de treino pendente. */
+      w.pendingTrain = null;
       w.path = guildHallPath(w.data.template, w.data.hall, w.definitions, w.data.self, { x, y });
       if (w.preview) guildHallWorldWalkPreview(w); else guildHallWorldWalk(w);
     };

@@ -83,6 +83,28 @@ async function startGuildHallDummyTraining(w, item, startScope = () => true, cha
     return guildHallWorldCurrent(w) && w.propertyTraining === tr;
   } finally { w.startingTraining = false; }
 }
+/* O servidor exige o personagem adjacente ao dummy (manhattan <=1).
+ * Devolve: true se já adjacente; o alvo com w.path preenchida se há
+ * caminho livre até uma célula vizinha da pegada; null se inalcançável. */
+function guildHallDummyReach(w, item, def) {
+  const self = w.data.self, rot = item.rotation === 90 || item.rotation === 270;
+  const fw = rot ? def.height : def.width, fh = rot ? def.width : def.height;
+  const seen = new Set(), cands = [];
+  for (let y = item.y; y < item.y + fh; y++) for (let x = item.x; x < item.x + fw; x++) {
+    if (Math.abs(x - self.x) + Math.abs(y - self.y) <= 1) return true;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const k = `${x + dx},${y + dy}`;
+      if (seen.has(k)) continue; seen.add(k);
+      cands.push({ x: x + dx, y: y + dy, d: Math.abs(x + dx - self.x) + Math.abs(y + dy - self.y) });
+    }
+  }
+  cands.sort((a, b) => a.d - b.d);
+  for (const c of cands) {
+    const path = guildHallPath(w.data.template, w.data.hall, w.definitions, self, c);
+    if (path.length) { w.path = path; return c; }
+  }
+  return null;
+}
 function guildHallDummyInteract(w, item) {
   if (!guildHallWorldCurrent(w) || w.preview) return;
   if (w.dummyMenu) w.dummyMenu.remove();
@@ -104,6 +126,13 @@ function guildHallDummyInteract(w, item) {
     const ids = [...menu.querySelectorAll("[data-gh-train-id]:checked")].map((input) => Number(input.value));
     if (!ids.length) { toast("Marque ao menos um personagem para treinar."); return; }
     menu.remove(); w.dummyMenu = null; w.dummyIntent = null;
-    await startGuildHallDummyTraining(w, item, () => guildHallWorldCurrent(w), ids);
+    /* Longe do dummy o servidor rejeita (DUMMY_UNAVAILABLE): caminha até
+     * uma célula adjacente e inicia o treino ao chegar, como no Tibia. */
+    const reach = guildHallDummyReach(w, item, def);
+    if (reach === true) { await startGuildHallDummyTraining(w, item, () => guildHallWorldCurrent(w), ids); return; }
+    if (!reach) { guildHallWorldStatus(w, "Aproxime-se do dummy para treinar."); return; }
+    w.pendingTrain = { furnitureId: item.id, ids };
+    guildHallWorldWalk(w);
+    guildHallWorldStatus(w, "Caminhando até o dummy...");
   };
 }
