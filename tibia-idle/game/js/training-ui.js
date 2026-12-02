@@ -215,8 +215,13 @@ function openTrainingModal(charId, options = {}) {
 function renderTrainingPanel() {
   const box = $("#training-box");
   if (!box) return;
-  if (!G.training) { box.style.display = "none"; return; }
-  const memberIds = new Set((G.training.members || []).map((m) => String(m.id)));
+  /* Na Guild Hall não existe G.training: os membros vêm do propertyTraining
+   * (treino no dummy da instância) — o painel funciona nos dois contextos. */
+  const hallTr = typeof GUILD_HALL_WORLD !== "undefined" && GUILD_HALL_WORLD
+    && GUILD_HALL_WORLD.propertyTraining;
+  const members = (G.training && G.training.members) || (hallTr && hallTr.members);
+  if (!members) { box.style.display = "none"; return; }
+  const memberIds = new Set(members.map((m) => String(m.id)));
   const rows = trainingAccountCharacters().map((p) => {
     const s = ensureTraining(p), plan = trainingPlan(p);
     const disabled = p.remoteTraining ? "disabled" : "";

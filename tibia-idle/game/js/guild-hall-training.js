@@ -20,9 +20,27 @@ function guildHallDummyAt(w, x, y) {
   const def = item && w.definitions.find((d) => d.id === item.catalogId);
   return def && def.kind === "dummy" ? item : null;
 }
+/* Move o painel TREINO (#training-box) para dentro do palco da hall enquanto
+ * o treino da instância está ativo e o devolve ao container original ao
+ * parar — espelha o painel exibido na training room. */
+function guildHallTrainingPanel(w, show) {
+  const box = typeof document !== "undefined" && document.getElementById
+    && document.getElementById("training-box");
+  if (!box || !w || !w.root) return;
+  if (show) {
+    const stage = w.root.querySelector(".gh-world-stage");
+    if (!box.__ghParent) box.__ghParent = box.parentNode;
+    if (stage && box.parentNode !== stage) stage.appendChild(box);
+    if (typeof renderTrainingPanel === "function") renderTrainingPanel();
+  } else {
+    box.style.display = "none";
+    if (box.__ghParent) { box.__ghParent.appendChild(box); box.__ghParent = null; }
+  }
+}
 async function stopGuildHallDummyTraining(w, notify = true) {
   const tr = w.propertyTraining;
   w.propertyTraining = null;
+  guildHallTrainingPanel(w, false);
   if (tr) { clearTimeout(tr.timer); guildHallWorldStatus(w, "Treino interrompido. Clique no dummy para treinar novamente."); }
   const button = w.root.querySelector("[data-gh-stop-training]"); if (button) button.hidden = true;
   if (notify && tr && guildHallWorldCurrent(w)) {
@@ -57,6 +75,7 @@ async function guildHallDummyCheckpoint(w, tr) {
   if (!current()) return false;
   if (confirmed) {
     tr.confirmedAt = Date.now();
+    if (typeof renderTrainingPanel === "function") renderTrainingPanel();
     const state = G.p.trainingExercise || {}, plan = TRAINING_PLANS[state.activePlan] || TRAINING_PLANS.free;
     guildHallWorldStatus(w, `Treinando no dummy · ${Math.round(plan.bonus * 100 + guildHallOwnedDummyBonus(w) * 100)}% eficácia · progresso e cargas confirmados no servidor.`);
   } else {
@@ -83,9 +102,11 @@ async function startGuildHallDummyTraining(w, item, startScope = () => true, cha
     }
     w.ownedPlayers = players;
     const tr = { checkpointSession: crypto.randomUUID(), propertyContextId: data.trainingContext.id,
+      furnitureId: item.id,
       members: ids.map((id) => ({ id, p: players.get(id) })), confirmedAt: Date.now(), starting: true, startScope };
     w.propertyTraining = tr;
     const button = w.root.querySelector("[data-gh-stop-training]"); if (button) button.hidden = false;
+    guildHallTrainingPanel(w, true);
     await guildHallDummyCheckpoint(w, tr);
     if (!startScope()) { if (w.propertyTraining === tr) await stopGuildHallDummyTraining(w); return false; }
     tr.starting = false;

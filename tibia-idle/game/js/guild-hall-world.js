@@ -220,6 +220,40 @@ function guildHallWorldDraw(w, now) {
       }
     } });
   }
+  /* FX de impacto sobre o dummy durante o treino: a tira "poff" segue a
+   * mesma fase do golpe do outfit (trainingClock de cada membro). */
+  const trFx = w.propertyTraining;
+  if (trFx && trFx.furnitureId) {
+    const trItem = (w.data.hall && w.data.hall.furniture || []).find((i) => i.id === trFx.furnitureId);
+    if (trItem && trItem.status === "placed") {
+      const def = w.definitions.find((d) => d.id === trItem.catalogId) || {};
+      const rot = trItem.rotation === 90 || trItem.rotation === 270;
+      const fw = rot ? def.height || 1 : def.width || 1, fh = rot ? def.width || 1 : def.height || 1;
+      const fxName = "poff", frames = typeof fxFrameCount === "function" ? fxFrameCount(fxName) : 0;
+      if (frames) {
+        let phase = Infinity;
+        for (const m of trFx.members || []) {
+          const clock = m.p && m.p.trainingClock;
+          if (!clock) continue;
+          const interval = typeof exerciseInterval === "function" ? exerciseInterval(m.p) : 2000;
+          const ph = (Math.max(0, Date.now() - clock.at) + (clock.carry || 0)) % interval;
+          if (ph < frames * 80) phase = Math.min(phase, ph);
+        }
+        if (phase !== Infinity) {
+          const ax = trItem.x + fw - 1, ay = trItem.y + fh - 1;
+          drawables.push({ tx: ax, ty: ay, order: 3, draw: () => {
+            const img = Sprites.fx(fxName);
+            if (!spriteReady(img)) return;
+            const frameW = img.naturalWidth / frames, f = Math.min(frames - 1, Math.floor(phase / 80));
+            const sc = tile / 32;
+            ctx.drawImage(img, f * frameW, 0, frameW, img.naturalHeight,
+              (ax + 0.5) * tile - frameW * sc / 2, (ay + 0.75) * tile - img.naturalHeight * sc / 2,
+              frameW * sc, img.naturalHeight * sc);
+          } });
+        }
+      }
+    }
+  }
   drawBlockingTilesInterleaved(ctx, w.map, cols * tile, rows * tile, cols, rows, { win, drawables });
   if (w.selectedFurniture && w.hover && !w.preview) guildHallWorldDrawGhost(w, ctx, tile, cols, rows);
   w.frame = requestAnimationFrame((t) => guildHallWorldDraw(w, t));
