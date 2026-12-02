@@ -54,7 +54,44 @@ async function guildHallEditorCommand(w, action, fields = {}) {
     if (guildHallWorldCurrent(w) && w.drawer) renderGuildHallEditor(w);
   }
 }
+function closeGuildHallItemMenu(w) {
+  if (w.itemMenu) { w.itemMenu.remove(); w.itemMenu = null; }
+}
+/* Menu de contexto ao clicar em um móvel posicionado no modo decoração:
+ * Reposicionar (vira seleção para o próximo clique no mapa), Guardar no
+ * armazém e Rotacionar quando o item tem mais de uma rotação. */
+function openGuildHallItemMenu(w, item, clientX, clientY) {
+  closeGuildHallItemMenu(w);
+  const def = w.definitions.find((d) => d.id === item.catalogId);
+  if (!def || item.status !== "placed") return;
+  const stage = w.canvas.parentElement, s = stage.getBoundingClientRect();
+  const menu = document.createElement("div"); menu.className = "gh-item-menu";
+  menu.innerHTML = `<strong>${guildEsc(def.name)}</strong>
+    <button type="button" data-act="move">Reposicionar</button>
+    ${def.rotations.length >= 2 ? '<button type="button" data-act="rotate">Rotacionar</button>' : ""}
+    <button type="button" data-act="store">Guardar no armazém</button>
+    <button type="button" data-act="close">Cancelar</button>`;
+  menu.style.left = `${Math.max(4, Math.min(clientX - s.left, s.width - 190))}px`;
+  menu.style.top = `${Math.max(4, Math.min(clientY - s.top, s.height - 150))}px`;
+  stage.appendChild(menu); w.itemMenu = menu;
+  menu.querySelector('[data-act="move"]').onclick = () => {
+    w.selectedFurniture = item.id; closeGuildHallItemMenu(w);
+    if (w.drawer) renderGuildHallEditor(w); else if (w.canvas) w.canvas.style.cursor = "crosshair";
+    guildHallWorldStatus(w, "Reposicionar: clique no mapa na nova posição.");
+  };
+  menu.querySelector('[data-act="store"]').onclick = () => {
+    closeGuildHallItemMenu(w); guildHallEditorCommand(w, "store", { furniture_id: item.id });
+  };
+  const rot = menu.querySelector('[data-act="rotate"]');
+  if (rot) rot.onclick = () => {
+    closeGuildHallItemMenu(w);
+    const rotation = def.rotations[(def.rotations.indexOf(item.rotation) + 1) % def.rotations.length];
+    guildHallEditorCommand(w, "rotate", { furniture_id: item.id, x: item.x, y: item.y, z: item.z, rotation });
+  };
+  menu.querySelector('[data-act="close"]').onclick = () => closeGuildHallItemMenu(w);
+}
 function closeGuildHallEditor(w) {
+  closeGuildHallItemMenu(w);
   if (w.drawer) w.drawer.remove();
   w.drawer = null; w.selectedFurniture = null;
   if (w.canvas) w.canvas.style.cursor = "";

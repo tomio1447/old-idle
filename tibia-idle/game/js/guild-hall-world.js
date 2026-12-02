@@ -42,6 +42,16 @@ function guildHallWorldVisibleCount(w) {
 /* Alterna entre o modo normal embutido na cena do jogo (todos os menus
  * livres) e o modo decoração em overlay de tela cheia com a gaveta da
  * Store. */
+/* Retorna o item de mobília posicionado que cobre a célula (x, y),
+ * respeitando a pegada rotacionada — base para hover/click no mundo. */
+function guildHallFurnitureAt(w, x, y) {
+  return (w.data.hall.furniture || []).find((item) => {
+    const def = w.definitions.find((d) => d.id === item.catalogId);
+    if (item.status !== "placed" || !def) return false;
+    const rotated = item.rotation === 90 || item.rotation === 270;
+    return x >= item.x && y >= item.y && x < item.x + (rotated ? def.height : def.width) && y < item.y + (rotated ? def.width : def.height);
+  }) || null;
+}
 function guildHallWorldSetDeco(w, on) {
   if (!guildHallWorldCurrent(w) || w.preview) return;
   const wrap = document.getElementById("scene-wrap");
@@ -279,7 +289,13 @@ async function openGuildHallWorld(templateId) {
       const r = w.canvas.getBoundingClientRect(), v = w.view;
       const x = Math.floor((event.clientX - r.left - v.cameraX) / v.tile), y = Math.floor((event.clientY - r.top - v.cameraY) / v.tile);
       if (w.preview) { step(x, y); return; }
-      if (guildHallEditorPlace(w, x, y)) return;
+      if (guildHallEditorPlace(w, x, y)) { if (typeof closeGuildHallItemMenu === "function") closeGuildHallItemMenu(w); return; }
+      if (w.drawer) {
+        const hit = w.canManage && typeof openGuildHallItemMenu === "function" ? guildHallFurnitureAt(w, x, y) : null;
+        if (hit) { openGuildHallItemMenu(w, hit, event.clientX, event.clientY); return; }
+        if (typeof closeGuildHallItemMenu === "function") closeGuildHallItemMenu(w);
+        step(x, y); return;
+      }
       const dummy = guildHallDummyAt(w, x, y);
       if (dummy) guildHallDummyInteract(w, dummy); else step(x, y);
     };

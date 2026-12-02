@@ -7,12 +7,9 @@ function guildHallOwnedDummyBonus(w) {
   return furniture.filter((item) => ids.has(item.catalogId)).length * Math.max(0, Number(w.dummyBonus) || 0);
 }
 function guildHallDummyAt(w, x, y) {
-  return w.data.hall.furniture.find((item) => {
-    const def = w.definitions.find((d) => d.id === item.catalogId);
-    if (item.status !== "placed" || !def || def.kind !== "dummy") return false;
-    const rotated = item.rotation === 90 || item.rotation === 270;
-    return x >= item.x && y >= item.y && x < item.x + (rotated ? def.height : def.width) && y < item.y + (rotated ? def.width : def.height);
-  });
+  const item = guildHallFurnitureAt(w, x, y);
+  const def = item && w.definitions.find((d) => d.id === item.catalogId);
+  return def && def.kind === "dummy" ? item : null;
 }
 async function stopGuildHallDummyTraining(w, notify = true) {
   const tr = w.propertyTraining;
