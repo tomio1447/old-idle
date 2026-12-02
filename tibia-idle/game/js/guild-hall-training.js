@@ -92,32 +92,18 @@ function guildHallDummyInteract(w, item) {
   w.dummyIntent = intent;
   menu.className = "gh-dummy-menu"; menu.setAttribute("role", "group");
   menu.innerHTML = `<strong>${guildEsc(def.name)}</strong>
-    <label class="gh-search">Configurar personagem<select data-gh-train-config>${roster.map((p) => `<option value="${p.characterId}">${guildEsc(p.name)}</option>`).join("")}</select></label>
     <div class="gh-train-roster">${roster.map((p) => `<label><input type="checkbox" data-gh-train-id value="${p.characterId}" checked>${guildEsc(p.name)}</label>`).join("")}</div>
-    <small>Os marcados treinam juntos, cada um com sua modalidade e suas cargas. O modal altera o personagem selecionado.</small>
+    <small>Os marcados treinam juntos, cada um com a modalidade e as cargas já configuradas na training room.</small>
     <button type="button" data-gh-attack>Iniciar Treino (bônus +${Math.round(guildHallOwnedDummyBonus(w) * 100)}%)</button><button type="button" data-gh-cancel-attack>Cancelar</button>`;
   w.root.appendChild(menu); w.dummyMenu = menu;
   menu.querySelector("[data-gh-cancel-attack]").onclick = () => { menu.remove(); if (w.dummyIntent === intent) w.dummyIntent = null; if (w.dummyMenu === menu) w.dummyMenu = null; };
+  /* Inicia direto: cada marcado treina com a skill/modalidade que já tem
+   * configurada — o modal de configuração fica só na training room. */
   menu.querySelector("[data-gh-attack]").onclick = async () => {
     if (!guildHallWorldCurrent(w) || w.dummyIntent !== intent) return;
     const ids = [...menu.querySelectorAll("[data-gh-train-id]:checked")].map((input) => Number(input.value));
-    const configureId = Number(menu.querySelector("[data-gh-train-config]").value);
-    if (!ids.includes(configureId)) { toast("Marque o personagem que deseja configurar e treinar."); return; }
-    menu.remove(); w.dummyMenu = null; await stopGuildHallDummyTraining(w);
-    if (!guildHallWorldCurrent(w) || w.dummyIntent !== intent) return;
-    const modal = $("#modal"), previousZ = modal.style.zIndex, ticket = {};
-    let modalApply = null;
-    const cleanup = () => {
-      if (w.trainingModalTicket !== ticket) return;
-      modal.style.zIndex = previousZ; w.trainingModalTicket = null; w.trainingModalClose = null;
-      if (w.dummyIntent === intent) w.dummyIntent = null;
-    };
-    const current = () => guildHallWorldCurrent(w) && w.dummyIntent === intent && w.trainingModalTicket === ticket && $("#training-apply") === modalApply && modal.classList.contains("show");
-    w.trainingModalTicket = ticket;
-    w.trainingModalClose = () => { if ($("#training-apply") === modalApply) modal.classList.remove("show"); cleanup(); };
-    openTrainingModal(configureId, { isCurrent: current,
-      onApply: () => startGuildHallDummyTraining(w, item, current, ids), onClose: cleanup });
-    modalApply = $("#training-apply");
-    modal.style.zIndex = "10002";
+    if (!ids.length) { toast("Marque ao menos um personagem para treinar."); return; }
+    menu.remove(); w.dummyMenu = null; w.dummyIntent = null;
+    await startGuildHallDummyTraining(w, item, () => guildHallWorldCurrent(w), ids);
   };
 }
