@@ -1211,7 +1211,10 @@ function consumeSupplyCharge(c, p, slug) {
 
   if (supplyStockCount(p, slug) <= 0) {
     const cost = supplyPrice(s, p.level);
-    if (!spendGold(p, cost)) return false;
+    if (!spendGold(p, cost)) {
+      p._autoHuntSupplyFailure = { slug, cost, at: Date.now() };
+      return false;
+    }
     if (c && c.stats) {
       c.stats.supplyCost += cost;
       c.stats.supplyBought = c.stats.supplyBought || {};
@@ -1223,6 +1226,7 @@ function consumeSupplyCharge(c, p, slug) {
     return false;
   }
 
+  if (p._autoHuntSupplyFailure && p._autoHuntSupplyFailure.slug === slug) delete p._autoHuntSupplyFailure;
   if (c && c.stats) {
     c.stats.supplyUsed[slug] = (c.stats.supplyUsed[slug] || 0) + 1;
   }

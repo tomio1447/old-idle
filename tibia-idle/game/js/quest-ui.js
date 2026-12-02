@@ -963,6 +963,7 @@ function annihilatorReturnToLobby(combat, reason) {
   const accountId = Number(G.p?.accountId || (typeof sessionAccount === "function" && sessionAccount()?.id));
   const ids = (combat.players || []).filter((p) => !p.p?.accountId || Number(p.p.accountId) === accountId)
     .map((p) => Number(p.id)).filter((id) => Number.isSafeInteger(id) && id > 0);
+  const releaseAutoHunt = typeof AutoHunt !== "undefined" ? AutoHunt.hold() : () => {};
   questReturnToTemple();
   (async () => {
     if (typeof accountLastInstancePromise === "function") await accountLastInstancePromise();
@@ -980,7 +981,7 @@ function annihilatorReturnToLobby(combat, reason) {
       lobby = r.data;
     }
     if (!G.combat || G.combat === combat) openQuestLobby(lobby);
-  })().catch((e) => questToast(e.message, "bad"));
+  })().catch((e) => questToast(e.message, "bad")).finally(releaseAutoHunt);
   return true;
 }
 

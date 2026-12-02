@@ -2606,6 +2606,8 @@ function accountStaminaSync(p,perSec){
  * atual. Espelha o applySharedToPlayer do servidor: instâncias equipadas
  * (loc "equip:*") continuam por personagem. */
 function accountApplySharedInventory(shared) {
+  if (shared && (shared.v === 1 || Object.prototype.hasOwnProperty.call(shared, "autoHunt")) &&
+      typeof AutoHunt !== "undefined") AutoHunt.apply(shared.autoHunt);
   if (!shared || typeof shared !== "object" || typeof G === "undefined" || !G.p) return;
   const p = G.p;
   if (shared.bag && typeof shared.bag === "object" && !Array.isArray(shared.bag)) p.bag = Object.assign({}, shared.bag);
@@ -3312,6 +3314,14 @@ async function storeBuyCosmetic(token, kind, id) {
   }
   return r.data || { ok: false, msg: "Falha na compra" };
 }
+async function accountAutoHuntSave(config) {
+  const token = sessionToken(), character = sessionCharId();
+  const r = await _api("POST", "/api/account/auto-hunt", Object.assign({ token, autoHunt: config }, accountLeaseFields()));
+  if (token !== sessionToken() || character !== sessionCharId()) return { ok: false, stale: true, msg: "Sessão alterada durante a operação." };
+  if (r.data && r.data.ok && typeof AutoHunt !== "undefined") AutoHunt.apply(r.data.autoHunt);
+  return r.data || { ok: false, msg: "Falha ao salvar Auto hunt." };
+}
+
 async function accountPreyCardsRequest(token, packId) {
   const consume = !packId;
   const r = await _api("POST", consume ? "/api/prey/card" : "/api/store/preys", { token, packId });

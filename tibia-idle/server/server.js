@@ -1698,7 +1698,7 @@ async function loadCharacter(db, token, id) {
 // Identidade e progressão são server-owned. Saves comuns só persistem
 // preferências/visual; XP, skills, gold, kills, bless e cooldowns vêm das
 // transações autoritativas (ou das ferramentas Admin explícitas).
-const PROTECTED_SAVE_KEYS=["exp","skills","skillTries","ml","manaSpent","gold","kills","totalKills",
+const PROTECTED_SAVE_KEYS=["_autoHuntSupplyFailure","exp","skills","skillTries","ml","manaSpent","gold","kills","totalKills",
   "bosses","missions","wardrobe","_accountCosmetics","lootPouch","supplyStash","rewardChest","rewardChestBundles","blessed","deathLog","trainingExercise","trainingClock","dailyRewardDay","quests","_pouchBase","_walletSynced","expBoost","skillBoost"];
 function prepareCharacterSave(c,body,opts){
   opts=opts||{};
@@ -7890,6 +7890,19 @@ async function main() {
       }
       if (req.method === "POST" && url === "/api/character/promote") {
         const r = await promoteCharacterApi(db, await readBody(req));return send(res, r.code, r.body);
+      }
+      if (req.method === "POST" && url === "/api/account/auto-hunt") {
+        const body = await readBody(req), acc = await db.findAccountByToken(body.token);
+        if (!acc) return send(res, 401, { ok: false, msg: "Sessão inválida" });
+        const denied = await requireLease(db, acc, body);
+        if (denied) return send(res, denied.code, denied.body);
+        if (!(Number(acc.vip_until) > Date.now())) return send(res, 403, { ok: false, msg: "Auto hunt é exclusivo VIP." });
+        let autoHunt;
+        try { autoHunt = require("../game/js/auto-hunt").normalize(body.autoHunt); }
+        catch (e) { return send(res, 400, { ok: false, msg: e.message }); }
+        await db.accountSharedInventoryMutate(acc.id, (shared) => { shared.autoHunt = autoHunt; });
+        publishSync(acc.id, "character", { source: "auto-hunt" });
+        return send(res, 200, { ok: true, autoHunt });
       }
       if (req.method === "POST" && url === "/api/character/boss-slot") {
         const r = await bossSlotCharacterApi(db, await readBody(req));return send(res, r.code, r.body);

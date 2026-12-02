@@ -68,6 +68,7 @@ function getCharacters() {
 }
 
 function clearInstanceSession(reason,localOnly) {
+  if (typeof AutoHunt !== "undefined") AutoHunt.terminal(reason);
   try { localStorage.removeItem(INSTANCE_SESSION_KEY); } catch (e) { /* sem storage */ }
   ONLINE_AUTH_LIVE_INST="";ONLINE_AUTH_LIVE_SEEN=new Set();
   if(!localOnly&&typeof accountApiConfigured==="function"&&accountApiConfigured()&&
@@ -3269,7 +3270,8 @@ function openInstanceModal(id) {
   $("#instance-cancel").addEventListener("click", () => $("#modal").classList.remove("show"));
 }
 
-function startHunt(id, instanceMode, force) {
+function startHunt(id, instanceMode, force, transitionGuard) {
+  if (transitionGuard && !transitionGuard()) return;
   window.FORGE_DEBUG_COUNT = { fatal: 0, momentum: 0, ruse: 0, transcendence: 0 };
   const hu = GAMEDATA.hunts[id];
   if (!hu) return;
@@ -3301,6 +3303,7 @@ function startHunt(id, instanceMode, force) {
     const token=sessionToken();
     if(!token){toast("Sessão online ausente. Entre novamente.","bad");return;}
     accountEnsureLease(token,{silent:true}).then((lease)=>{
+      if (transitionGuard && !transitionGuard()) return;
       if(!lease||!lease.ok){
         toast((lease&&lease.msg)||"Não foi possível obter o controle da conta.","bad");
         return;
@@ -3491,6 +3494,7 @@ function resetTemplePlayerPosition() {
 
 function stopHunt(skipMapLoading, opts) {
   opts = opts || {};
+  if (typeof AutoHunt !== "undefined") AutoHunt.stopped(G.combat);
   // Cooldown do boss só quando a luta engajou (boss deu/levou dano, venceu
   // ou a PT wipeou) — instância quebrada não queima a tentativa.
   if (G.combat && G.combat.boss && bossFightEngaged(G.combat)) {
@@ -3568,6 +3572,7 @@ function stopHunt(skipMapLoading, opts) {
 
 /* Alterna entre cidade, caçada e academia */
 function goToCity() {
+  if (typeof AutoHunt !== "undefined") AutoHunt.cancel();
   if (typeof partyCombatRestoreAll === "function") partyCombatRestoreAll("templo");
   if (G.training) stopAcademy();
   // Bosses usam G.combat, mas deixam G.p.hunt=null. Verificar só `hunt`
@@ -7440,6 +7445,7 @@ function initAccountLogin() {
     return true;
   }
   async function enterCharacter(token, summary, leaseReady) {
+    if (typeof AutoHunt !== "undefined") AutoHunt.cancel();
     const alreadyPlaying = typeof G !== "undefined" && G && G.p;
     if (alreadyPlaying) {
       if (String(G.p.id) === String(summary.id)) { closeAccountModal(); return true; }

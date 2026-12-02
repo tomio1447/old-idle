@@ -881,6 +881,8 @@ async function wbEnterSharedCombat(ev) {
 }
 
 function wbExitCombatNow(reason) {
+  if (typeof AutoHunt !== "undefined" && ["success", "fail", "account-failed"].includes(reason))
+    AutoHunt.terminal(reason === "success" ? "boss-defeated" : "party-wipe");
   const hadCombat = !!WB.combat;
   WB.combat = null;
   WB.pendingDmg = 0;

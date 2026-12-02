@@ -2264,7 +2264,11 @@ function consumeDistanceAmmo(auth,p){
   const needLvl=Number(it.lvl!==undefined?it.lvl:it.level)||0;
   if(needLvl>(Number(p.level)||1))return {ok:false,ranged:true};
   const slug=ammo.item,cost=supplyPriceOf(slug);
-  if(cost>0){if((Number(p.gold)||0)<cost)return {ok:false,ranged:true};p.gold=Math.max(0,(Number(p.gold)||0)-cost);}
+  if(cost>0){
+    if((Number(p.gold)||0)<cost){p._autoHuntSupplyFailure={slug,cost,at:Number(auth&&auth.clock)||Date.now()};return {ok:false,ranged:true};}
+    p.gold=Math.max(0,(Number(p.gold)||0)-cost);
+  }
+  if(p._autoHuntSupplyFailure&&p._autoHuntSupplyFailure.slug===slug)delete p._autoHuntSupplyFailure;
   recordSupplyUse(auth,slug,cost);
   return {ok:true,ranged:true,ammo:it,slug};}
 function ammoMatrixTargets(auth,matrix,center,living){
@@ -3345,7 +3349,9 @@ function runeUsable(p,id,now){
   if((p._groupCd[group]||p._groupCd["1"]||0)>now)return false;
   p.supplies=p.supplies||{};p.lootPouch=p.lootPouch||{};
   if((Number(p.supplies[id])||0)>0||(Number(p.bag&&p.bag[id])||0)>0||(Number(p.lootPouch[id])||0)>0)return true;
-  return supplySelected(p,id)&&(Number(p.gold)||0)>=supplyPriceOf(id);
+  const cost=supplyPriceOf(id),selected=supplySelected(p,id);
+  if(selected&&cost>0&&(Number(p.gold)||0)<cost)p._autoHuntSupplyFailure={slug:id,cost,at:now};
+  return selected&&(Number(p.gold)||0)>=cost;
 }
 function spellIsMultiHit(s){
   if(!s)return false;
@@ -4652,7 +4658,11 @@ function consumeSupply(auth,p,slug){
   if(authSupplyStock(p,slug)<=0){
     /* Estoque zerado: compra a unidade no uso (gold direto, sem criar item —
      * a unidade comprada é gasta na hora, como antes). */
-    if(!supplySelected(p,slug)||cost<=0||(Number(p.gold)||0)<cost)return false;
+    if(!supplySelected(p,slug)||cost<=0)return false;
+    if((Number(p.gold)||0)<cost){
+      p._autoHuntSupplyFailure={slug,cost,at:Number(auth&&auth.clock)||Date.now()};
+      return false;
+    }
     p.gold=Math.max(0,(Number(p.gold)||0)-cost);
     if(auth){ensureSupplyStats(auth);auth.stats.supplyBought[slug]=(Number(auth.stats.supplyBought[slug])||0)+1;}
   }else{
@@ -4661,6 +4671,7 @@ function consumeSupply(auth,p,slug){
     else if((p.lootPouch[slug]||0)>0){p.lootPouch[slug]--;if(!p.lootPouch[slug])delete p.lootPouch[slug];}
     else return false;
   }
+  if(p._autoHuntSupplyFailure&&p._autoHuntSupplyFailure.slug===slug)delete p._autoHuntSupplyFailure;
   recordSupplyUse(auth,slug,cost);
   return true;
 }
@@ -4684,7 +4695,9 @@ function runeReady(p,slug,now){
   if((Number(p._offensiveCd)||0)>now)return false;
   if((Number(p._runeCd)||0)>now)return false;
   if(authSupplyStock(p,slug)>0)return true;
-  return supplySelected(p,slug)&&(Number(p.gold)||0)>=supplyPriceOf(slug);
+  const cost=supplyPriceOf(slug),selected=supplySelected(p,slug);
+  if(selected&&cost>0&&(Number(p.gold)||0)<cost)p._autoHuntSupplyFailure={slug,cost,at:now};
+  return selected&&(Number(p.gold)||0)>=cost;
 }
 function potionAllowed(p,slug,pot){
   if(!pot)return false;
@@ -11073,6 +11086,7 @@ function initializeAuthority(descriptor,instanceId,now){
   sharePartyCapacity(auth);
   shareInstanceContainers(auth);
   captureAuthHuntDef(auth,combat.hunt);
+  for(const item of auth.players||[])if(item.p)delete item.p._autoHuntSupplyFailure;
   for(const old of visual){const slug=String(old.slug||""),m=makeMob(auth,slug,!!old.boss,String(old.id||""),old);if(m){
       for(const key of ["cx","cy","x","y","sx","sy"])if(old[key]!==undefined)m[key]=old[key];
       if(old.cx!==undefined&&old.cy!==undefined&&!auth.spawnPoints.some((p)=>p.cx===old.cx&&p.cy===old.cy))
