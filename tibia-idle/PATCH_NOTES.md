@@ -4,6 +4,53 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## Guild Halls — fundação técnica e painel de preparação
+
+- Nova aba Guild Hall no painel da guild, com custo inicial de 500 TC do Guild Bank, regras de acesso, modelos por tamanho e resumo do treino previsto.
+- Botão abaixo de TREINO condicionado à propriedade de uma hall. Aquisição real permanece bloqueada até concluir runtime social e validação de lançamento.
+- Mapas recebidos e publicados: gh_carlin_small, gh_darashia_medium e dh_yalahar_big, com spawns informados, áreas conectadas e slots de parede validados. Importados 32 sprites ausentes e patterns posicionais; leitor OTBM compatível com atributo de depot.
+- Catálogo-base importado da Store Crystalserver: 369 ofertas com preços e rotações de origem; três dummies a 900 TC. Duas ofertas sem sprite e 14 camas compostas continuam indisponíveis. Nenhuma compra real foi liberada.
+- Contratos server-side de aquisição, compra de móveis (+1 Guild Point por unidade), edição de layout e ampliação com preservação dos móveis incompatíveis no armazém.
+- Persistência JsonStore e adaptador MySQL com autorização dentro da operação, idempotência, ledger e rollback. Layout e cofre usam agregados separados; nenhuma transferência ou compra real foi liberada.
+- Proteção contra dissolução automática de guild com hall. Instância social com movimento autoritativo, presença privada via SSE, expiração de sessão e reposicionamento seguro após edição.
+- Prévia visual dos três modelos disponível no painel da guild, sem compras ou progressão; Store pesquisável, armazém e controles de posicionar/girar/guardar conectados às operações autoritativas, ainda sem liberação financeira.
+- Journal de operações pendentes é vinculado à conta e à guild, preserva a mesma chave ao trocar de piloto e em retries de compra, inclusive após HTTP 429. Compras não são enviadas se o navegador não conseguir gravar o pedido. Cotação de preço e versão do catálogo são revalidadas antes de novas compras, sem impedir replay de transação já confirmada.
+- Corrigidos arrays internos do JsonStore que escondiam os métodos públicos guildMembers/guildRequests. HP/MP e treino passivo de templo não avançam na sala.
+- Treino contextualizado no dummy integrado ao checkpoint autoritativo existente: 115% / 140% / 165% de eficácia, incluindo Magic Level e shielding secundário, sem motor paralelo nem bônus por apenas entrar. Sair, andar, perder acesso/lease ou alterar a hall encerra o contexto; respostas antigas não retomam treinos encerrados.
+- Clique esquerdo no dummy abre Atacar/Treinar, seleção dos personagens da conta e o modal nativo. A party de até quatro acompanha o piloto e cada marcado usa suas próprias configurações/cargas; o dummy não limita outros membros. Progresso, boosts, VIP e cargas continuam confirmados no servidor.
+- Guild Depot compartilhado implementado com depósito por membros, saque por líderes/vices, mochila e cofre lado a lado, busca, quantidades, atributos/identidade, confirmação e histórico paginado. A interface foi conferida no navegador com fixture isolada, sem conta real.
+- Transferências preservam tier, cargas, imbuements e outros atributos. Identidade global evita colisão de IDs locais entre contas; anéis/amuletos com cargas parciais permanecem separados dos stacks cheios. Normalização e peso são consistentes entre cliente e servidor.
+- Operações do cofre usam cotação exata do inventário, revisão, recibo idempotente e atualização das versões de todos os personagens da conta. Snapshots antigos, inclusive enviados com versão nova, não ressuscitam itens exportados. Eventos privados divulgam somente guild e revisão, nunca inventário ou credenciais.
+- JsonStore usa journal durável e recuperação após falha/reinício entre gravações; MySQL usa transação e locks. Além dos contratos simulados, o cofre passou em MariaDB 13.0.2/InnoDB real, em container temporário isolado na VM, sem portas públicas nem acesso ao banco de produção: depósito simultâneo com mesmo pedido, disputa de saque entre contas, atributos/identidade, quatro versões e rollback após gravações parciais.
+- Respostas de rede incertas preservam o mesmo identificador de compra/transferência no journal do navegador. Abrir outra janela de cofre ou repetir um pedido reconciliável não efetua uma segunda transferência.
+- Compras e transferências reais permanecem bloqueadas; preços das ampliações e aprovação de lançamento continuam pendentes. Não há lançamento público nesta etapa.
+- Cofre: passaram `test_guild_vault.js`, `test_guild_vault_items.js`, `test_guild_vault_store.js`, `test_guild_vault_mysql_contract.js`, `test_guild_vault_online.js` e `test_guild_vault_ui.js` em `tools/`. HTTP/SSE real em dataset temporário cobriu concorrência, permissões, quatro versões, saves forjados/antigos, reinício e bloqueio de produção.
+- Verificações adicionais: `node tools/test_guild_hall_live.js`, `node tools/test_guild_hall_world.js`, `node tools/test_guild_hall_online.js`, `node tools/test_guild_dummy_training.js`, `node tools/test_guild_dummy_ui.js` e `node tools/test_training_checkpoint_api.js`. Fluxo visual do modal, quatro personagens e parada conferidos no navegador com fixture isolada; HTTP/SSE e progressão real exercitados separadamente em JsonStore temporário.
+- Testes: `node tools/test_guild_hall_foundation.js`, `node tools/test_guild_hall_api.js`, `node tools/test_guild_hall_mysql_contract.js` e `node tools/test_guild_hall_ui.js`. O contrato MySQL usa driver simulado e não substitui teste em InnoDB isolado.
+
+---
+
+## PvP — stream contínuo de movimento, eventos e HP
+
+- O stream vivo agora envia também os avanços de PvP sem hits/casts: jogadores remotos não dependem mais da reconciliação HTTP de 2 segundos para se mover.
+- Avanços feitos pelo tick de qualquer participante publicam o lote leve para todas as contas da batalha, assim como o pump. Mantido o dedup por `eventSeq`, sem GET extra por lote.
+- Captura/publicação sob o mutex da instância e snapshot do lote antes de consultar a audiência evitam perder eventos entre avanços concorrentes.
+- HP/MP do espelho visual PvP são atualizados em cada materialização; o refresh pesado do restante do personagem continua limitado. Snapshot da mesma célula preserva o progresso da interpolação, sem encaixe antecipado no destino.
+- Regressão: `node tools/test_pvp_live_stream.js`.
+
+---
+
+## Auto hunt — automação VIP com pausa no treino
+
+- Novo botão **Auto hunt**, exclusivo VIP, com brilho giratório enquanto a automação está ativa. Preferências compartilhadas pela conta, configuráveis por qualquer personagem.
+- Escolha uma hunt e o modo Non-PvP/PvP para retornar após conclusão de instância ou morte. Só funciona com o jogo aberto e com controle válido da conta; não altera o worker offline.
+- Opções de pausa no treino por falta de gold para suprimento necessário e por stamina restante configurada em minutos. Configure também gold e stamina mínimos para voltar; o retorno aguarda os motivos da pausa serem resolvidos. O treino não gera gold.
+- Saída manual, perda de conexão/lease, troca de personagem, entrada na Guild Hall e expiração VIP invalidam transições pendentes. Respostas de configuração de uma sessão/personagem anterior não alteram o runtime atual. Ações manuais pausam a automação; use **Salvar / retomar** para reativar.
+- Respeita requisitos de hunt, permissões de party, encerramento no servidor e modais abertos. Instâncias especiais PvP/World Boss/quests terminam antes de qualquer saída automática por recursos.
+- Teste: `node tools/test_auto_hunt.js` (controlador e API real isolada: autenticação, VIP, lease, validação e persistência).
+
+---
+
 ## Echo Raids — 50% de chance a cada 1.000 kills
 
 - Cada instância de hunt acumula mortes elegíveis e faz uma única rolagem de 50% a cada 1.000 kills, em vez de rolar por monstro morto.
