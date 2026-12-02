@@ -234,7 +234,7 @@ async function openGuildHallWorld(templateId) {
     const root = document.createElement("section"); root.className = "gh-world"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true");
     root.innerHTML = `<header><div><small>${templateId ? "PRÉVIA SEM COMPRAS OU PROGRESSÃO" : "INSTÂNCIA PRIVADA DA GUILD"}</small><h2>${guildEsc(status.data.guildName)}</h2></div>
       <span data-gh-visitors></span><button type="button" data-gh-vault ${templateId ? "disabled" : ""}>Guild Depot</button><button type="button" data-gh-editor ${templateId ? "disabled" : ""}>Store / Decorar</button><button type="button" data-gh-exit>Sair</button></header>
-      <div class="gh-world-stage"><canvas tabindex="0" aria-label="Mapa da Guild Hall"></canvas></div>
+      <div class="gh-world-stage"><canvas tabindex="0" aria-label="Mapa da Guild Hall"></canvas><img class="gh-dummy-tip" src="/imagens/icondummy.gif" alt="" hidden></div>
       <footer><span data-gh-status>${templateId ? "Prévia visual do modelo — clique no chão para caminhar. Nenhum TC será debitado." : "Clique no chão para caminhar. Setas ou WASD para mover."}</span><button type="button" data-gh-stop-training hidden>Parar treino</button></footer>`;
     const w = { root, canvas: root.querySelector("canvas"), map, data, definitions: status.data.furniture,
       generation, identity, characterId, catalogVersion: status.data.catalogVersion, dummyBonus: Number(status.data.dummyBonus) || 0,
@@ -256,12 +256,24 @@ async function openGuildHallWorld(templateId) {
       w.path = guildHallPath(w.data.template, w.data.hall, w.definitions, w.data.self, { x, y });
       if (w.preview) guildHallWorldWalkPreview(w); else guildHallWorldWalk(w);
     };
-    w.canvas.onmousemove = (event) => {
-      if (!w.view) { w.hover = null; return; }
-      const r = w.canvas.getBoundingClientRect(), v = w.view;
-      w.hover = { x: Math.floor((event.clientX - r.left - v.cameraX) / v.tile), y: Math.floor((event.clientY - r.top - v.cameraY) / v.tile) };
+    const dummyTip = root.querySelector(".gh-dummy-tip");
+    const tipState = (over) => {
+      dummyTip.hidden = !over;
+      if (!w.selectedFurniture) w.canvas.style.cursor = over ? "pointer" : "";
     };
-    w.canvas.onmouseleave = () => { w.hover = null; };
+    w.canvas.onmousemove = (event) => {
+      if (!w.view) { w.hover = null; tipState(false); return; }
+      const r = w.canvas.getBoundingClientRect(), v = w.view;
+      const x = Math.floor((event.clientX - r.left - v.cameraX) / v.tile), y = Math.floor((event.clientY - r.top - v.cameraY) / v.tile);
+      w.hover = { x, y };
+      const over = !w.selectedFurniture && !!guildHallDummyAt(w, x, y);
+      if (over) {
+        const s = w.canvas.parentElement.getBoundingClientRect();
+        dummyTip.style.left = `${event.clientX - s.left + 14}px`; dummyTip.style.top = `${event.clientY - s.top - 36}px`;
+      }
+      tipState(over);
+    };
+    w.canvas.onmouseleave = () => { w.hover = null; tipState(false); };
     w.canvas.onclick = (event) => {
       if (!w.view) return;
       const r = w.canvas.getBoundingClientRect(), v = w.view;
