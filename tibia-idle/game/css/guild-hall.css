@@ -22,7 +22,10 @@
 .gh-model { display: flex; flex-direction: column; gap: 8px; }
 .gh-model strong { color: #d7bb77; font-size: 12px; }
 .gh-model span { font-size: 10px; color: #c2b49a; }
+.gh-model-thumb { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: radial-gradient(ellipse at center, #262016, #0e0c09); border: 1px solid #3c3323; }
+.gh-property-thumb { max-width: 100%; max-height: 150px; object-fit: contain; }
 #btn-guild-hall[hidden] { display: none !important; }
+#btn-guild-hall .gh-btn-icon { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; vertical-align: middle; margin-right: 4px; flex: none; }
 .gh-world { position: fixed; inset: 4vh 4vw; z-index: 10001; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #100f0d; border: 1px solid #8d7141; border-radius: 6px; box-shadow: 0 0 0 100vmax #000d, 0 16px 70px #000; color: #ded6c6; }
 .gh-world header { display: flex; align-items: center; gap: 18px; padding: 14px 20px; background: linear-gradient(90deg, #292115, #15120e); border-bottom: 1px solid #665333; }
 .gh-world h2 { font-size: 18px; color: #e5c879; margin: 4px 0 0; }

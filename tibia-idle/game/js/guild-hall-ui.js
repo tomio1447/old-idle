@@ -1,6 +1,11 @@
 "use strict";
 
 const GUILD_HALL_UI = { bound: false, pending: false, guildId: null, sequence: 0 };
+const GUILD_HALL_MODEL_THUMB = {
+  "guild-hall-small": "/imagens/gh-small.png",
+  "guild-hall-medium": "/imagens/house-medium.png",
+  "guild-hall-large": "/imagens/gh-big.png"
+};
 
 function guildHallIdentity() {
   return typeof guildOnlineMode === "function" && guildOnlineMode() && typeof G !== "undefined" && G.p
@@ -58,6 +63,7 @@ async function renderGuildHallPanel(host, guildId) {
       <header class="gh-heading"><div><span class="gh-eyebrow">PROPRIEDADE DA GUILD</span>
         <h3>${guildEsc(data.guildName)}</h3></div><span class="gh-badge">${data.hall ? "Adquirida" : "Em preparação"}</span></header>
       <div class="gh-overview"><div class="gh-property-preview"><span>GUILD HALL</span>
+        ${data.hall && GUILD_HALL_MODEL_THUMB[data.hall.templateId] ? `<img class="gh-property-thumb" src="${GUILD_HALL_MODEL_THUMB[data.hall.templateId]}" alt="${guildEsc(hallTemplate && hallTemplate.name || data.hall.templateId)}">` : ""}
         <strong>${data.hall ? guildEsc(hallTemplate && hallTemplate.name || data.hall.templateId) : "Sua sede, sua história"}</strong>
         <small>Três modelos publicados. Confira a prévia sem comprar ou alterar a propriedade.</small></div>
         <div class="gh-summary"><div><span>Guild Bank</span><b>${fmtFull(data.coins)} TC</b></div>
@@ -70,7 +76,7 @@ async function renderGuildHallPanel(host, guildId) {
       <div class="gh-features"><article><h4>Guild Store</h4><p>Compras em TC do Guild Bank. Cada unidade de móvel concede 1 Guild Point.</p><small>${data.furniture.length ? `${data.furniture.length} móveis no catálogo` : "Aguardando catálogo e preços aprovados."}</small></article>
         <article><h4>Training Dummies</h4><p>Usuários ilimitados por dummy. Cada dummy adquirido soma +${Math.round((Number(data.dummyBonus) || 0) * 100)} pontos percentuais de eficácia.</p><small>Free 100% · Exercise 125% · Lasting 150%, mais o bônus acumulado.</small></article>
         <article><h4>Guild Depot</h4><p>Cofre compartilhado: todos depositam; líderes e vices sacam.</p><small>Depósito e saque protegidos por transação e confirmação.</small></article></div>
-      <h4 class="gh-section-title">Modelos de expansão</h4><div class="gh-models">${data.templates.map((t) => `<article class="gh-model"><strong>${guildEsc(t.name)}</strong>
+      <h4 class="gh-section-title">Modelos de expansão</h4><div class="gh-models">${data.templates.map((t) => `<article class="gh-model">${GUILD_HALL_MODEL_THUMB[t.id] ? `<img class="gh-model-thumb" src="${GUILD_HALL_MODEL_THUMB[t.id]}" alt="${guildEsc(t.name)}">` : ""}<strong>${guildEsc(t.name)}</strong>
         <span>${t.published ? "Mapa publicado" : "Aguardando mapa aprovado"}</span><small>${t.stage === 1 ? `${fmtFull(cost)} TC na aquisição` : t.price == null ? "Preço ainda não definido" : `${fmtFull(t.price)} TC`}</small>
         ${t.published ? `<button type="button" data-gh-preview="${guildEsc(t.id)}">Explorar prévia</button>` : ""}</article>`).join("")}</div>
       <div class="gh-notice">Na ampliação, móveis incompatíveis serão guardados, nunca apagados. Móveis e cofre são patrimônios separados.</div>
