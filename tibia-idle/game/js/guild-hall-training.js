@@ -1,10 +1,19 @@
 "use strict";
 
+/* Bônus total do treino na instância: flat do dummy da store +
+ * perDummy por dummy adquirido — espelha PropertyTraining.begin. */
 function guildHallOwnedDummyBonus(w) {
   const definitions = Array.isArray(w.definitions) ? w.definitions : [];
   const furniture = w.data && w.data.hall && Array.isArray(w.data.hall.furniture) ? w.data.hall.furniture : [];
   const ids = new Set(definitions.filter((d) => d.kind === "dummy").map((d) => d.id));
-  return furniture.filter((item) => ids.has(item.catalogId)).length * Math.max(0, Number(w.dummyBonus) || 0);
+  const count = furniture.filter((item) => ids.has(item.catalogId)).length;
+  return count ? Math.max(0, Number(w.dummyStoreBonus) || 0) + count * Math.max(0, Number(w.dummyBonus) || 0) : 0;
+}
+/* Eficácia total exibida para o piloto: plano da arma + bônus do hall. */
+function guildHallDummyEfficacy(w) {
+  const state = (typeof G !== "undefined" && G.p && G.p.trainingExercise) || {};
+  const plan = (typeof TRAINING_PLANS !== "undefined" && TRAINING_PLANS[state.activePlan]) || (typeof TRAINING_PLANS !== "undefined" && TRAINING_PLANS.free) || { bonus: 1 };
+  return Math.round(plan.bonus * 100 + guildHallOwnedDummyBonus(w) * 100);
 }
 function guildHallDummyAt(w, x, y) {
   const item = guildHallFurnitureAt(w, x, y);
@@ -116,7 +125,7 @@ function guildHallDummyInteract(w, item) {
   menu.innerHTML = `<strong>${guildEsc(def.name)}</strong>
     <div class="gh-train-roster">${roster.map((p) => `<label><input type="checkbox" data-gh-train-id value="${p.characterId}" checked>${guildEsc(p.name)}</label>`).join("")}</div>
     <small>Os marcados treinam juntos, cada um com a modalidade e as cargas já configuradas na training room.</small>
-    <button type="button" data-gh-attack>Iniciar Treino (bônus +${Math.round(guildHallOwnedDummyBonus(w) * 100)}%)</button><button type="button" data-gh-cancel-attack>Cancelar</button>`;
+    <button type="button" data-gh-attack>Iniciar Treino (${guildHallDummyEfficacy(w)}% eficácia)</button><button type="button" data-gh-cancel-attack>Cancelar</button>`;
   w.root.appendChild(menu); w.dummyMenu = menu;
   menu.querySelector("[data-gh-cancel-attack]").onclick = () => { menu.remove(); if (w.dummyIntent === intent) w.dummyIntent = null; if (w.dummyMenu === menu) w.dummyMenu = null; };
   /* Inicia direto: cada marcado treina com a skill/modalidade que já tem

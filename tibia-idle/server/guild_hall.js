@@ -61,7 +61,7 @@ async function state(db, token, charId) {
     hall: Properties.publicHall(hall), acquisitionCoins: Catalog.acquisitionCoins,
     available: Catalog.releaseReady && mapReady,
     unavailableReason: !mapReady ? MESSAGES.GUILD_HALL_MAP_UNAVAILABLE : MESSAGES.GUILD_HALL_RELEASE_PENDING,
-    dummyBonus: Catalog.dummyBonus, catalogVersion: Catalog.version,
+    dummyBonus: Catalog.dummyBonus, dummyStoreBonus: Catalog.dummyStoreBonus, catalogVersion: Catalog.version,
     templates: Catalog.templates.map((t) => ({ id: t.id, name: t.name, stage: t.stage,
       version: t.version, published: t.published, price: t.price })),
     furniture: Catalog.furniture.filter(Properties.furnitureReady).map((d) => ({ id: d.id, name: d.name,

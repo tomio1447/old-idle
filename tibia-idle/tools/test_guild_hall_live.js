@@ -21,7 +21,7 @@ const db = {
   async guildHallGet(id) { return halls[id]; },
   async instanceGet() { return combat; },
 };
-const events = [], catalog = { releaseReady: true, dummyBonus: 0.02, templates: [template], furniture: [dummy] };
+const events = [], catalog = { releaseReady: true, dummyBonus: 0.02, dummyStoreBonus: 0.15, templates: [template], furniture: [dummy] };
 const live = create({ catalog, clock: () => now, publish: (id, type, data) => events.push({ id, type, data }) });
 const lease = (id) => ({ holderId: "holder" + id, secretHash: "hash" + id });
 const send = (id, action, fields = {}) => live.request(db, Object.assign({ token: String(id), char_id: id, action }, fields), lease(id));
@@ -56,7 +56,7 @@ const send = (id, action, fields = {}) => live.request(db, Object.assign({ token
   const checkpoint = { accountId: 1, ids: [1], contextId: t1.body.trainingContext.id, sessionId: "train-session", lease: lease(1) };
   let advanced = 0;
   assert((await live.checkpoint(db, checkpoint, (context) => { advanced++; assert.equal(context.kind, "property-dummy");
-    assert.equal(context.dummyCount, 1); assert.equal(context.bonus, 0.02); return { ok: true }; })).ok);
+    assert.equal(context.dummyCount, 1); assert(Math.abs(context.bonus - 0.17) < 0.000001); return { ok: true }; })).ok);
   assert.equal((await live.checkpoint(db, Object.assign({}, checkpoint, { contextId: null }), () => { advanced++; })).ok, false);
   assert.equal((await live.checkpoint(db, Object.assign({}, checkpoint, { ids: [1, 2] }), () => { advanced++; })).ok, false);
   assert.equal(advanced, 1);

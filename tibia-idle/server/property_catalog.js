@@ -12,4 +12,4 @@ function freeze(value) {
 }
 
 module.exports = freeze({ version: 3, releaseReady: true, acquisitionCoins: 500,
-  dummyBonus: 0.02, initialTemplate: "guild-hall-small", templates: maps.templates, furniture: furniture.items });
+  dummyBonus: 0.02, dummyStoreBonus: 0.15, initialTemplate: "guild-hall-small", templates: maps.templates, furniture: furniture.items });

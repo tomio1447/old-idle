@@ -19,12 +19,15 @@ function acquiredDummyBonus(property, definitions, perDummy) {
   const count = property.furniture.filter((item) => ids.has(item.catalogId)).length;
   return { count, bonus: Math.max(0, count * (Number(perDummy) || 0)) };
 }
-function begin(property, template, definitions, position, furnitureId, now, perDummy = Catalog.dummyBonus) {
+/* Treinar num dummy da store dá flatBonus fixo + perDummy por dummy
+ * adquirido (guardado ou posicionado). */
+function begin(property, template, definitions, position, furnitureId, now,
+  perDummy = Catalog.dummyBonus, flatBonus = Catalog.dummyStoreBonus) {
   const resolved = target(property, template, definitions, position, furnitureId);
   if (!resolved) return null;
   const acquired = acquiredDummyBonus(property, definitions, perDummy);
   return Object.assign({ kind: "property-dummy", id: crypto.randomUUID(), since: now,
-    dummyCount: acquired.count, bonus: acquired.bonus }, resolved);
+    dummyCount: acquired.count, bonus: acquired.count ? Math.max(0, Number(flatBonus) || 0) + acquired.bonus : 0 }, resolved);
 }
 function valid(context, property, template, definitions, position) {
   if (!context || context.kind !== "property-dummy") return false;

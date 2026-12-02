@@ -281,6 +281,7 @@ async function openGuildHallWorld(templateId) {
       <footer><span data-gh-status>${templateId ? "Prévia visual do modelo — clique no chão para caminhar. Nenhum TC será debitado." : "Clique no chão para caminhar. Setas ou WASD para mover."}</span><button type="button" data-gh-stop-training hidden>Parar treino</button></footer>`;
     const w = { root, canvas: root.querySelector("canvas"), map, data, definitions: status.data.furniture,
       generation, identity, characterId, catalogVersion: status.data.catalogVersion, dummyBonus: Number(status.data.dummyBonus) || 0,
+      dummyStoreBonus: Number(status.data.dummyStoreBonus) || 0,
       templates: status.data.templates || [], preview: !!templateId, canManage: !!status.data.canManage, wasPaused: G.paused, actors: new Map(), path: [], listeners: [] };
     w.ownedPlayers = new Map((typeof trainingAccountCharacters === "function" ? trainingAccountCharacters() : [G.p]).map((p) => [Number(p.id), p]));
     GUILD_HALL_WORLD = w;
