@@ -50,6 +50,10 @@
 .gh-catalog strong { font-size: 11px; color: #e0c88e; }
 .gh-catalog small, .gh-catalog span { font-size: 10px; color: #b7a98c; }
 .gh-world .gh-catalog button { font-size: 10px; padding: 7px; }
+.gh-catalog article > .gh-buy { flex: 0 0 auto; display: grid; gap: 6px; justify-items: stretch; }
+.gh-catalog .gh-qty { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.gh-catalog .gh-qty button { padding: 3px 8px; font-size: 10px; line-height: 1.2; }
+.gh-catalog .gh-qty span { min-width: 26px; text-align: center; font-size: 10px; font-weight: bold; color: #e0c88e; }
 .gh-world button:disabled { opacity: .45; cursor: not-allowed; }
 .gh-selected { padding: 10px; border: 1px solid #9d7a39; font-size: 11px; color: #d9c697; }
 .gh-selected p { line-height: 1.5; }

@@ -138,7 +138,7 @@ function renderGuildHallEditor(w) {
       <button type="button" data-gh-store ${locked || selected.status !== "placed" ? "disabled" : ""}>Guardar</button><button type="button" data-gh-cancel>Cancelar seleção</button></div>` : ""}
     <label class="gh-search">Buscar<input type="search" data-gh-search value="${guildEsc(search)}" maxlength="80" placeholder="Nome do móvel"></label>
     <label class="gh-search">Categoria<select data-gh-category><option value="all">Todas</option>${[...new Set(w.definitions.map((d) => d.category).filter(Boolean))].map((c) => `<option value="${guildEsc(c)}" ${c === category ? "selected" : ""}>${guildEsc(c)}</option>`).join("")}</select></label>
-    <div class="gh-catalog">${w.editorTab === "store" ? definitions.map((d) => `<article><img loading="lazy" src="${guildEsc(d.sprite)}" alt=""><div><strong>${guildEsc(d.name)}</strong><small>${fmtFull(d.price)} TC · +1 Guild Point</small><span>${d.kind === "dummy" ? `+${Math.round((Number(w.dummyBonus) || 0) * 100)} pp por dummy adquirido · ilimitado` : d.placement === "wall" ? "Decoração de parede" : "Decoração"}</span></div><button type="button" data-gh-buy="${guildEsc(d.id)}" ${locked ? "disabled" : ""}>Comprar</button></article>`).join("") :
+    <div class="gh-catalog">${w.editorTab === "store" ? definitions.map((d) => { const qty = Math.max(1, Math.min(100, Number(w.buyQty && w.buyQty[d.id]) || 1)); return `<article><img loading="lazy" src="${guildEsc(d.sprite)}" alt=""><div><strong>${guildEsc(d.name)}</strong><small>${fmtFull(d.price)} TC · +1 Guild Point</small><span>${d.kind === "dummy" ? `+${Math.round((Number(w.dummyBonus) || 0) * 100)} pp por dummy adquirido · ilimitado` : d.placement === "wall" ? "Decoração de parede" : "Decoração"}</span></div><div class="gh-buy"><div class="gh-qty"><button type="button" data-gh-dec="${guildEsc(d.id)}" ${locked || qty <= 1 ? "disabled" : ""}>−</button><span>×${qty}</span><button type="button" data-gh-inc="${guildEsc(d.id)}" ${locked || qty >= 100 ? "disabled" : ""}>+1</button></div><button type="button" data-gh-buy="${guildEsc(d.id)}" ${locked ? "disabled" : ""}>Comprar${qty > 1 ? ` ×${qty}` : ""}</button></div></article>`; }).join("") :
       w.data.hall.furniture.filter((f) => definitions.some((d) => d.id === f.catalogId)).map((f) => { const d = w.definitions.find((v) => v.id === f.catalogId); return `<article><img loading="lazy" src="${guildEsc(d.sprite)}" alt=""><div><strong>${guildEsc(d.name)}</strong><small>${f.status === "placed" ? `No mapa (${f.x}, ${f.y})${f.unfolded ? " · aberto" : ""}` : "Guardado"}</small></div>${f.status === "placed" ? `<span class="gh-placed-tag">${f.unfolded ? "Aberto no mapa" : "Já posicionado"}</span>` : `<button type="button" data-gh-select="${guildEsc(f.id)}" ${locked ? "disabled" : ""}>Selecionar</button>`}</article>`; }).join("") || '<p class="gh-notice">Nenhum móvel neste filtro.</p>'}</div>`;
   w.drawer.querySelector("[data-gh-drawer-close]").onclick = () => closeGuildHallEditor(w);
   for (const button of w.drawer.querySelectorAll("[data-gh-tab]")) button.onclick = () => { w.editorTab = button.dataset.ghTab; renderGuildHallEditor(w); };
@@ -150,10 +150,21 @@ function renderGuildHallEditor(w) {
     if (window.confirm(`Ampliar para ${nextTemplate.name} por ${fmtFull(nextTemplate.price)} TC do Guild Bank? Móveis incompatíveis serão guardados.`))
       guildHallEditorCommand(w, "upgrade", { template_id: nextTemplate.id, expected_price: nextTemplate.price, catalog_version: w.catalogVersion });
   };
+  for (const button of w.drawer.querySelectorAll("[data-gh-inc]")) button.onclick = () => {
+    w.buyQty = w.buyQty || {};
+    w.buyQty[button.dataset.ghInc] = Math.min(100, (Number(w.buyQty[button.dataset.ghInc]) || 1) + 1);
+    renderGuildHallEditor(w);
+  };
+  for (const button of w.drawer.querySelectorAll("[data-gh-dec]")) button.onclick = () => {
+    w.buyQty = w.buyQty || {};
+    w.buyQty[button.dataset.ghDec] = Math.max(1, (Number(w.buyQty[button.dataset.ghDec]) || 1) - 1);
+    renderGuildHallEditor(w);
+  };
   for (const button of w.drawer.querySelectorAll("[data-gh-buy]")) button.onclick = () => {
     const d = w.definitions.find((v) => v.id === button.dataset.ghBuy);
-    if (d && window.confirm(`Comprar ${d.name} por ${d.price} TC do Guild Bank? A guild recebe 1 Guild Point.`))
-      guildHallEditorCommand(w, "buy", { catalog_id: d.id, quantity: 1, expected_price: d.price, catalog_version: w.catalogVersion });
+    const qty = d ? Math.max(1, Math.min(100, Number(w.buyQty && w.buyQty[d.id]) || 1)) : 1;
+    if (d && window.confirm(`Comprar ${qty} × ${d.name} por ${fmtFull(d.price * qty)} TC do Guild Bank? A guild recebe ${qty} Guild Point${qty > 1 ? "s" : ""}.`))
+      guildHallEditorCommand(w, "buy", { catalog_id: d.id, quantity: qty, expected_price: d.price, catalog_version: w.catalogVersion });
   };
   for (const button of w.drawer.querySelectorAll("[data-gh-select]")) button.onclick = () => {
     w.selectedFurniture = button.dataset.ghSelect; renderGuildHallEditor(w);
