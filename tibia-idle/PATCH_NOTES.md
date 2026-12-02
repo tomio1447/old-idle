@@ -11,7 +11,7 @@ Histórico de alterações do jogo, mais recentes primeiro.
 - O bônus continua calculado e validado no servidor: um dummy dá 102%/127%/152%, dois dummies 104%/129%/154%, e assim por diante. O cliente nunca informa o multiplicador.
 - Frações de tries são preservadas durante treinos com dummy para que o bônus de 2% também produza progresso real em skills físicas e shielding.
 - Ampliações definidas: Carlin → Darashia por 1.000 TC e Darashia → Yalahar por 1.500 TC, com cotação de preço validada no servidor e journal idempotente no cliente.
-- Compras e transferências permanecem bloqueadas até aprovação de lançamento.
+- Lançamento liberado: aquisição, compras, entrada na instância, ampliação e transferências do Guild Depot estão ativas.
 
 ---
 

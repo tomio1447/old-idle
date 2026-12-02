@@ -47,7 +47,7 @@ async function start() {
   r = await request("/api/guild/hall?char_id=1&guild_id=999");
   assert.equal(r.code, 200, JSON.stringify(r));
   assert.equal(r.data.guildId, 1); assert.equal(r.data.hall, null);
-  assert.equal(r.data.acquisitionCoins, 500); assert.equal(r.data.available, false);
+  assert.equal(r.data.acquisitionCoins, 500); assert.equal(r.data.available, true);
   assert.equal(r.data.templates.length, 3); assert(r.data.templates.every((t) => t.published));
   assert.deepEqual(r.data.templates.map((t) => t.price), [null, 1000, 1500]);
   assert(r.data.furniture.length > 250); assert(r.data.furniture.some((d) => d.kind === "dummy" && d.price === 300));
@@ -61,11 +61,11 @@ async function start() {
   r = await request("/api/guild/hall", Object.assign({}, body, { request_id: "bad" })); assert.equal(r.code, 400);
   r = await request("/api/guild/hall", Object.assign({}, body, { request_id: ["hall-acquisition-0001"] })); assert.equal(r.code, 400);
   r = await request("/api/guild/hall", Object.assign({}, body, { guild_id: 999, price: 0, coins: 9999999 }));
-  assert.equal(r.code, 409); assert.equal(r.data.error, "GUILD_HALL_RELEASE_PENDING");
-  r = await request("/api/guild/hall?char_id=1"); assert.equal(r.data.coins, 1000); assert.equal(r.data.points, 5); assert.equal(r.data.hall, null);
+  assert.equal(r.code, 200, JSON.stringify(r)); assert.equal(r.data.ok, true); assert.equal(r.data.cost, 500); assert.equal(r.data.hall.stage, 1);
+  r = await request("/api/guild/hall?char_id=1"); assert.equal(r.data.coins, 500); assert.equal(r.data.points, 5); assert.equal(r.data.hall.guildId, 1);
   const saved = JSON.parse(fs.readFileSync(path.join(root, "guilds.json"), "utf8"));
-  assert.equal(saved.guilds[0].coins, 1000); assert.equal(saved.halls.length, 0); assert.equal(saved.hallOperations.length, 0);
-  console.log("OK: Guild Hall HTTP: authentication, ownership, lease, request validation and release gate prevent real charges.");
+  assert.equal(saved.guilds[0].coins, 500); assert.equal(saved.halls.length, 1); assert.equal(saved.hallOperations.length, 1);
+  console.log("OK: Guild Hall HTTP: authentication, ownership, lease, request validation and released acquisition debit.");
 })().catch((error) => { console.error(error); process.exitCode = 1; }).finally(async () => {
   if (child && child.exitCode == null) await new Promise((resolve) => { child.once("exit", resolve); child.kill("SIGTERM"); });
   fs.rmSync(root, { recursive: true, force: true });

@@ -93,7 +93,7 @@ function quote(s, fields) { return Object.assign({ expected_revision: s.data.vau
   const blockedEntry = await request(2, "/api/guild/hall/live", { action: "enter" });
   assert.equal(blockedEntry.data.error, "GUILD_HALL_RELEASE_PENDING");
   const blocked = await vault(2, quote(s, { action: "deposit", request_id: "vault-release-blocked01", slug: "gold-coin", quantity: 1 }));
-  assert(!blocked.data.ok); assert.equal(Catalog.releaseReady, false);
+  assert(!blocked.data.ok); assert.equal(blocked.data.error, "GUILD_HALL_RELEASE_PENDING");
   const persisted = JSON.parse(fs.readFileSync(path.join(root, "guild-vaults.json"), "utf8"));
   assert.equal(persisted.operations.length, 2);
   assert(!logs.includes("[server] erro:"), logs);

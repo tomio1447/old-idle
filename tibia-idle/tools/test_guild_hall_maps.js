@@ -8,7 +8,7 @@ const { assetReady } = require("../server/guild_hall");
 const game = path.join(__dirname, "../game"), box = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(game, "js/tileflags.js"), "utf8"), box);
 const expected = [["gh_carlin_small", 33, 28, 14, 16, 71, null], ["gh_darashia_medium", 24, 22, 16, 11, 98, 1000], ["dh_yalahar_big", 32, 31, 15, 16, 215, 1500]];
-assert.equal(Catalog.releaseReady, false);
+assert.equal(Catalog.releaseReady, true);
 for (let i = 0; i < expected.length; i++) {
   const [name, width, height, sx, sy, connected, expectedPrice] = expected[i], template = Catalog.templates[i];
   assert.equal(template.otbm, name); assert(Properties.templateReady(template)); assert(assetReady(template));

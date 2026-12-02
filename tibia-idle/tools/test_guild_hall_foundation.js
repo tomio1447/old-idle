@@ -30,7 +30,7 @@ try {
   assert.equal(Properties.templateReady(Object.assign({}, template, { spawn: { x: 9, y: 0, z: 7 } })), false);
   assert.equal(Properties.templateReady(Object.assign({}, template, { walkable: points.concat(points[0]) })), false);
   assert.equal(Properties.templateReady(Object.assign({}, template, { services: [] })), false);
-  assert.equal(Catalog.releaseReady, false);
+  assert.equal(Catalog.releaseReady, true);
   assert.equal(Properties.reduce(guild, leader, null, cmd("acquire"), Object.assign({}, Catalog, { templates: [] })).error, "GUILD_HALL_MAP_UNAVAILABLE");
   assert.equal(Properties.reduce(guild, Object.assign({}, leader, { rank: "member" }), null, cmd("acquire"), catalog).error, "GUILD_HALL_FORBIDDEN");
   assert.equal(Properties.reduce(guild, leader, null, cmd("acquire", { requestId: "bad" }), catalog).error, "GUILD_HALL_INVALID_REQUEST");
