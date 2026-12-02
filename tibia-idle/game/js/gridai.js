@@ -631,6 +631,31 @@ function manualThinkStep(c, p, occ, now) {
   return ok;
 }
 
+/* Dead-reckoning PvP: a autoridade publica a célula dos chars remotos só a
+ * cada lote (~300ms + RTT) — entre eles o char congelava e "teleportava" no
+ * merge. Enquanto o último lote indicou marcha, o cliente continua os passos
+ * na mesma direção: o peso fica na máquina do jogador e o próximo merge
+ * corrige desvios (pvpApplyRemoteCell desliza ≤4 SQM / snap acima).
+ * `ent._pvpDrift` é escrito pelo merge; cap 3 SQM + stale 1,2s limitam o
+ * overshoot quando o char remoto para ou o stream atrasa. */
+function pvpRemoteDrift(ent, occ, now) {
+  const drift = ent && ent._pvpDrift;
+  if (!drift || ent.moving) return false;
+  if (drift.steps >= 3 || now - (drift.at || 0) > 1200) { ent._pvpDrift = null; return false; }
+  const dir = typeof DIRS !== "undefined"
+    && DIRS.find((d) => d.dx === drift.dx && d.dy === drift.dy);
+  if (!dir) { ent._pvpDrift = null; return false; }
+  const ok = beginStep(ent, dir, occ, false);
+  if (ok) {
+    drift.steps++;
+    // Passo na cadência medida entre lotes — marcha contínua na velocidade
+    // real do char remoto em vez da estimativa por speedPts.
+    if (drift.stepMs) ent.stepDur = drift.stepMs;
+    if (typeof walkFrameCount === "function") ent.walkFrames = walkFrameCount(ent.p);
+  } else ent._pvpDrift = null; // parede/ocupado na visão local — espera a autoridade
+  return ok;
+}
+
 /* Tick de movimento de toda a cena. Substitui updateCombatMovement. */
 function updateGridMovement(c, p, dt, now) {
   if (!c.player) return;
@@ -679,15 +704,20 @@ function updateGridMovement(c, p, dt, now) {
     repairOverlappingGridEntities(c);
 
   // Interpola somente entidade viva; corpse permanece imóvel no SQM da morte.
+  // occ é montado antes do drift (beginStep mantém o Map consistente) e
+  // segue para a fase de IA abaixo.
+  const occ = buildOccupancy(c);
   if (activeAlive) { advanceStep(c.player, dt); snapIdleToCell(c.player); }
   if (c.players && c.players.length > 1) {
     for (const e of c.players) {
-      if (e !== c.player && e.p && e.p.hp > 0) { advanceStep(e, dt); snapIdleToCell(e); }
+      if (e !== c.player && e.p && e.p.hp > 0) {
+        advanceStep(e, dt); snapIdleToCell(e);
+        if (c.pvpBattle) pvpRemoteDrift(e, occ, now);
+      }
     }
   }
   for (const m of c.mobs) { advanceStep(m, dt); snapIdleToCell(m); }
 
-  const occ = buildOccupancy(c);
   const vivos = c.mobs.filter((m) => m.hp > 0);
   // Mesma prioridade do Helper (boss / Greedy Beast / pack denso) — movimento
   // e ataque não podem divergir (ex.: chase no pack enquanto ataca o boss).

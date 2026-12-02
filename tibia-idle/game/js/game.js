@@ -4936,6 +4936,10 @@ let _bgTimer = null;
 // visual_state (poses, alvos, QTEs) na cadência rápida.
 const ONLINE_AUTH_TICK_MS=2000;
 const ONLINE_INTENT_MS=300;
+/* Em batalha PvP o intent sai a ~100ms: a autoridade recebe walkIntent/poses
+ * ~3× mais cedo e os demais viewers veem a marcha com menos latência. O
+ * "peso" fica na máquina do jogador (POSTs leves); o pump segue ~300ms. */
+const ONLINE_INTENT_PVP_MS=100;
 let ONLINE_AUTH_TICKING=false,ONLINE_AUTH_ACC=0,ONLINE_SESSION_INVALID=false;
 let ONLINE_AUTH_APPLIED_VERSION=0,ONLINE_AUTH_APPLIED_INSTANCE="";
 let ONLINE_INTENT_ACC=0,ONLINE_INTENT_SENDING=false;
@@ -5589,6 +5593,25 @@ function applyOnlineAuthorityState(descriptor,terminalReason,version,instanceIdH
     // remoto por um trajeto que a autoridade não conhece.
     local.walkGoal=null;
     if(!Number.isFinite(ncx)||!Number.isFinite(ncy))return;
+    /* Dead-reckoning: guarda a última célula AUTORITATIVA e a direção/cadência
+     * do avanço dela. Entre lotes (~300ms+RTT) o updateGridMovement segue
+     * marchando nessa direção (pvpRemoteDrift) — o char remoto anda
+     * continuamente em vez de congelar e saltar a cada merge. Só extrapola
+     * marcha (≤2 SQM/lote): teleporte e rajada não continuam.
+     * ATENÇÃO: este corpo é extraído por teste num contexto só com
+     * cellToScreen — usar apenas intrínsecos (Date/Math/Number). */
+    const pcx=local._authCx,pcy=local._authCy,nowMs=Date.now();
+    const prevDrift=local._pvpDrift;
+    local._authCx=ncx;local._authCy=ncy;
+    if(Number.isFinite(pcx)&&Number.isFinite(pcy)&&(pcx!==ncx||pcy!==ncy)){
+      const cells=Math.max(Math.abs(ncx-pcx),Math.abs(ncy-pcy));
+      if(cells<=2){
+        const stepMs=prevDrift&&Number.isFinite(prevDrift.at)
+          ?Math.max(120,Math.min(600,Math.round((nowMs-prevDrift.at)/cells))):0;
+        local._pvpDrift={dx:Math.sign(ncx-pcx),dy:Math.sign(ncy-pcy),
+          steps:0,at:nowMs,stepMs:stepMs};
+      }else local._pvpDrift=null;
+    }else if(Number.isFinite(pcx))local._pvpDrift=null; // autoridade parou
     const s=typeof cellToScreen==="function"?cellToScreen(ncx,ncy):{x:local.x,y:local.y};
     const ocx=Number(visual.cx),ocy=Number(visual.cy);
     const moved=Number.isFinite(ocx)&&Number.isFinite(ocy)&&(ncx!==ocx||ncy!==ocy);
@@ -6233,7 +6256,8 @@ function startBackgroundTick() {
     if(onlineAuthorityCombat()){
       const _bgNow=Date.now();
       if(_bgNow-(G._bgAuthAt||0)>=ONLINE_AUTH_TICK_MS){G._bgAuthAt=_bgNow;requestOnlineAuthorityTick();}
-      if(_bgNow-(G._bgIntentAt||0)>=ONLINE_INTENT_MS){G._bgIntentAt=_bgNow;requestOnlineAuthorityIntent();}
+      const _bgIntentMs=(G.combat&&G.combat.pvpBattle)?ONLINE_INTENT_PVP_MS:ONLINE_INTENT_MS;
+      if(_bgNow-(G._bgIntentAt||0)>=_bgIntentMs){G._bgIntentAt=_bgNow;requestOnlineAuthorityIntent();}
       G.bgLast=_bgNow;G.bgAcc=0;return;
     }
     const agora=Date.now(),last=G.bgLast||agora,carry=G.bgAcc||0;
@@ -6331,9 +6355,11 @@ function loop(ts) {
         requestOnlineAuthorityTick();
       }
       // Intents na cadência rápida: poses/alvos/QTE chegam ao pump sem
-      // esperar o tick de reconciliação.
+      // esperar o tick de reconciliação. Em PvP a cadência é ainda menor
+      // para a autoridade enxergar o input quase em tempo real.
       ONLINE_INTENT_ACC+=dt;
-      if(ONLINE_INTENT_ACC>=ONLINE_INTENT_MS){
+      const _intentMs=(G.combat&&G.combat.pvpBattle)?ONLINE_INTENT_PVP_MS:ONLINE_INTENT_MS;
+      if(ONLINE_INTENT_ACC>=_intentMs){
         ONLINE_INTENT_ACC=0;requestOnlineAuthorityIntent();
       }
       // Countdown do boss zerado: dispara o tick na hora — o spawn sai no

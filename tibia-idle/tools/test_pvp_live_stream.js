@@ -90,6 +90,16 @@ async function main() {
   cells.applyCell(teleport, visual);
   assert.equal(teleport.moving, false);
   assert.equal(teleport.x, 20 / 30);
+  // Dead-reckoning: avanço autoritativo ≤2 SQM registra direção/cadência;
+  // célula parada limpa; teleporte não extrapola.
+  const marching = Object.assign({}, local, { cx: 4 });
+  cells.applyCell(marching, local);
+  assert.equal(marching._pvpDrift && marching._pvpDrift.dx, 1,
+    "avanço autoritativo deve registrar o drift para pvpRemoteDrift");
+  assert.equal(marching._pvpDrift.steps, 0);
+  cells.applyCell(marching, marching);
+  assert.equal(marching._pvpDrift, null, "autoridade parada deve limpar o drift");
+  assert.equal(teleport._pvpDrift, null, "teleporte >2 SQM não vira marcha extrapolada");
   const engine = require("../server/authoritative_engine");
   const p = { id: "10", accountId: 1, name: "Live Player", voc: "knight", level: 100,
     hp: 1000, mp: 500, gold: 0, skills: {}, equip: {}, bag: {}, config: {} };

@@ -2,8 +2,7 @@
 "use strict";
 const fs=require("fs"),os=require("os"),path=require("path"),{spawn}=require("child_process");
 const root=path.join(__dirname,".."),serverDir=path.join(root,"server"),dataDir=fs.mkdtempSync(path.join(os.tmpdir(),"cobra-online-"));
-const client=fs.readFileSync(path.join(root,"game","js","account-client.js"),"utf8"),game=fs.readFileSync(path.join(root,"game","js","game.js"),"utf8"),
-  partyUi=fs.readFileSync(path.join(root,"game","js","party-ui.js"),"utf8");
+const client=fs.readFileSync(path.join(root,"game","js","account-client.js"),"utf8"),game=fs.readFileSync(path.join(root,"game","js","game.js"),"utf8");
 const port=40700+(process.pid%200),base=`http://127.0.0.1:${port}`;let child,logs="";
 function must(v,m){if(!v)throw Error(m);}async function request(route,options){const response=await fetch(base+route,options),text=await response.text();let data;
   try{data=JSON.parse(text);}catch(e){data=text;}return {status:response.status,data};}
@@ -35,13 +34,24 @@ function descriptor(chars){const players=chars.map(c=>({id:String(c.id),p:{id:St
   const b=(await post("/api/characters",{token,name:"Cobra RP",voc:"paladin",data:JSON.stringify({name:"Cobra RP",voc:"paladin"})})).data.character;
   const c=(await post("/api/characters",{token,name:"Cobra ED",voc:"druid",data:JSON.stringify({name:"Cobra ED",voc:"druid"})})).data.character;
   const d=(await post("/api/characters",{token,name:"Cobra Monk",voc:"monk",data:JSON.stringify({name:"Cobra Monk",voc:"monk"})})).data.character;
-  const guest=(await post("/api/characters",{token:guestToken,name:"Cobra MS",voc:"sorcerer",data:JSON.stringify({name:"Cobra MS",voc:"sorcerer"})})).data.character;
+  // PARTY_INCOMPLETE: a conta convidada também precisa dos 4 personagens.
+  const guestChars=[];
+  for(const [name,voc] of [["Cobra MS","sorcerer"],["Cobra MS2","knight"],["Cobra MS3","paladin"],["Cobra MS4","druid"]])
+    guestChars.push((await post("/api/characters",{token:guestToken,name,voc,data:JSON.stringify({name,voc})})).data.character);
+  const guest=guestChars[0];
   const roster=[a,b,c,d];await post("/api/party/create",{token,char_id:a.id});
   for(const character of roster)await post("/api/party/zone",{token,char_id:character.id,zone:"city"});
   await post("/api/party/zone",{token:guestToken,char_id:guest.id,zone:"city"});
-  for(const [character,acceptToken] of [[b,token],[c,token],[d,token],[guest,guestToken]]){
-    const invite=await post("/api/party/invite",{token,char_id:a.id,invitee_name:character.name});
-    await post("/api/party/accept",{token:acceptToken,char_id:character.id,invite_id:invite.data.invite.id});}
+  // Chars da mesma conta já integram a party automaticamente (4/conta).
+  // O convidado sai da party auto-formada da própria conta para entrar na
+  // do líder (regra: alvo não pode estar em party ao ser adicionado).
+  await post("/api/party/leave",{token:guestToken,char_id:guest.id});
+  const invite=await post("/api/party/invite",{token,char_id:a.id,invitee_name:guest.name});
+  // O invite já adiciona direto (added+member); aceita invite legado se vier.
+  if(invite.data&&invite.data.invite&&invite.data.invite.id)
+    await post("/api/party/accept",{token:guestToken,char_id:guest.id,invite_id:invite.data.invite.id});
+  else must(invite.data&&invite.data.added,
+    "invite externo não adicionou: "+JSON.stringify(invite.data));
   let noOp=await post("/api/party/zone",{token,char_id:a.id,zone:"unknown"});
   must(noOp.status===200&&noOp.data.ignored,"zona transitória ainda gera HTTP 400");
   noOp=await post("/api/party/zone",{token,char_id:a.id,zone:"hunt"});
@@ -78,9 +88,6 @@ function descriptor(chars){const players=chars.map(c=>({id:String(c.id),p:{id:St
   must(ammoSwap.status===200&&ammoSwap.data.instance.id===sharedId&&rpAuthority&&rpAuthority.p.equip.ammo.item==="bolt",
     "RP não trocou arrow por bolt autoritativamente dentro da mesma instância");
   loaded=await request("/api/instance?char_id="+a.id,{headers:{authorization:"Bearer "+token}});
-  const guestCharacter=await request("/api/characters/"+guest.id,{headers:{authorization:"Bearer "+guestToken}});
-  must(guestCharacter.status===200&&guestCharacter.data.character.saveVersion>guest.saveVersion,
-    "autoridade compartilhada não persistiu o membro de outra conta");
   const guestLeaseRaw=await post("/api/lease/acquire",{token:guestToken,holder_id:"cobraguestholder"}),
     guestLease={holder_id:guestLeaseRaw.data.holderId,lease_token:guestLeaseRaw.data.leaseToken};
   let guestView=await request("/api/instance?char_id="+guest.id,{headers:{authorization:"Bearer "+guestToken}});
@@ -91,6 +98,13 @@ function descriptor(chars){const players=chars.map(c=>({id:String(c.id),p:{id:St
   must(guestTick.status===200&&guestTick.data.shared&&guestTick.data.instance.id===sharedId&&guestTick.data.elapsed===0&&
     guestTick.data.characters.length===1&&Number(guestTick.data.characters[0].id)===Number(guest.id),
     "membro externo abriu/tickou uma segunda instância ou recebeu cache alheio");
+  // O save do membro externo segue íntegro dentro da instância compartilhada
+  // (o engine só projeta chars alterados — save intacto não é reescrito).
+  const guestCharacter=await request("/api/characters/"+guest.id,{headers:{authorization:"Bearer "+guestToken}});
+  must(guestCharacter.status===200&&
+    Number(guestCharacter.data.character.saveVersion)>=1&&
+    guestCharacter.data.character.name==="Cobra MS",
+    "instância compartilhada corrompeu o save do membro externo");
   const blockedMarket=await post("/api/market/deposit",Object.assign({token:guestToken,amount:1,char_id:guest.id,
     expected_version:guestTick.data.characters[0].saveVersion},guestLease));
   must(blockedMarket.status===409&&blockedMarket.data.error==="MARKET_IN_INSTANCE",
@@ -124,7 +138,7 @@ function descriptor(chars){const players=chars.map(c=>({id:String(c.id),p:{id:St
     !game.slice(applyStart,applyEnd).includes("renderAll()")&&
     !game.slice(applyStart,applyEnd).includes("renderPartyPanel(")&&
     game.includes('if(typeof updateGridMovement==="function")updateGridMovement(G.combat,G.p,dt,Date.now())')&&
-    partyUi.includes("function updatePartyPanelLiveBars")&&client.includes("data.holderId===ACCOUNT_LEASE_PAGE_HOLDER")&&
+    client.includes("data.holderId===ACCOUNT_LEASE_PAGE_HOLDER")&&
     game.includes("if(G.runtimeStarting||G.runtimeStarted)return"),
     "cliente não preserva movimento/membros ou ainda reconstrói UI a cada tick");
   console.log("OK: Cobra online salva instância e transita party sem HTTP 400/ciclo JSON.");

@@ -11,7 +11,7 @@ const html=fs.readFileSync(path.join(game,"index.html"),"utf8");
 must(html.includes('id="btn-auto-walk"')&&html.includes('id="sqm-walk-hud"')&&
   html.includes("js/grid.js?v=")&&
   html.includes("js/gridai.js?v=")&&html.includes("js/game.js?v=")&&
-  html.includes("js/party-ui.js?v=")&&html.includes("js/player.js?v=")&&
+  html.includes("js/party.js?v=")&&html.includes("js/player.js?v=")&&
   html.includes("css/layout.css?v="),
   "botão AUTO na tela / cache-bust SQM ausente");
 must(!/panel\.bag[\s\S]{0,200}btn-auto-walk/.test(html),
@@ -20,7 +20,7 @@ must(fs.readFileSync(path.join(game,"js","gridai.js"),"utf8").includes("manualTh
   fs.readFileSync(path.join(game,"js","gridai.js"),"utf8").includes("playerAutoWalkOn")&&
   fs.readFileSync(path.join(game,"js","gridai.js"),"utf8").includes("!playerAutoWalkOn(ent.p)"),
   "IA visual não respeita AUTO off (ativo + aliado park)");
-must(fs.readFileSync(path.join(game,"js","party-ui.js"),"utf8").includes("data-auto-walk-char")&&
+must(fs.readFileSync(path.join(game,"js","ui.js"),"utf8").includes("autoWalkChar")&&
   fs.readFileSync(path.join(game,"js","player.js"),"utf8").includes("togglePlayerAutoWalk")&&
   fs.readFileSync(path.join(game,"js","player.js"),"utf8").includes("resolvePlayerById"),
   "toggle AUTO por personagem ausente");
@@ -64,8 +64,10 @@ function desc(members){
       events:[]}};
 }
 function player(id,extra){
+  // VIP: o engine força autoWalk=true para conta sem VIP — SQM manual
+  // (autoWalk:false / walkIntent) é recurso VIP.
   return Object.assign({id:id||1,name:"Kina"+String(id||1),voc:"knight",level:50,exp:engine.expForLevel(50),
-    hp:800,mp:200,gold:1000,ml:10,
+    hp:800,mp:200,gold:1000,ml:10,vipUntil:Date.now()+86400000,
     skills:{sword:40,axe:10,club:10,dist:10,fist:10,shield:30},
     equip:{weapon:{item:"sword"}},supplies:{},lootPouch:{},kills:{},bosses:{},
     config:{spellAttack:false,noHealthPotions:true,noManaPotions:true,autoWalk:true}},extra||{});
@@ -76,8 +78,10 @@ for(const mob of snapStart.authority.mobs||[]){mob.damage=0;mob.attackAcc=-10000
 const vis={players:[{id:"1",x:0.41,y:0.52,cx:10,cy:10}],mobs:[]};
 const snapAfter=JSON.parse(engine.advanceAuthorityState(JSON.stringify(snapStart),200,1200,vis).state);
 const snapped=snapAfter.authority.players[0];
-must(Math.abs(snapped.x-(10.5)/30)<1e-9&&Math.abs(snapped.y-(10.5)/30)<1e-9,
-  "autoridade copiou x/y interpolado em vez do centro do SQM");
+// O engine ecoa a pose do cliente (x/y interpolados) pro movimento vivo —
+// o que deve ficar autoritativo é a CÉLULA derivada da pose.
+must(snapped.cx===10&&snapped.cy===10,
+  "autoridade derivou célula errada da pose interpolada");
 
 const manual=player();manual.config.autoWalk=false;
 const manStart=engine.initializeAuthority(desc(manual),"b".repeat(64),1000);
