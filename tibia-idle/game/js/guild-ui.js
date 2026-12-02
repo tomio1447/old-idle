@@ -522,6 +522,37 @@ async function loadGuildDetail() {
     { id: "balance", label: "GUILD BALANCE" },
     { id: "history", label: "HISTÓRICO" },
     { id: "pvp", label: "PVP" });
+  /* GERENCIAR: aba exclusiva da administração (convites, ícone e
+   * renomear) — nunca aparece dentro das outras abas. */
+  if (canManage) tabs.push({ id: "manage", label: "GERENCIAR" });
+
+  /* GERENCIAMENTO (só líder): troca de ícone 1x/24h + renomear por
+   * Tibia Coins do caixa de coins da guild. */
+  const iconCooldown = Number(data.iconCooldownMs) || 24 * 3600 * 1000;
+  const renameCost = Number(data.renameCostCoins) || 250;
+  const iconWait = (Number(g.iconAt) || 0) + iconCooldown - Date.now();
+  const guildCoins = Number(g.coins) || 0;
+  const manageBox = isLeader ? `<section class="gi-manage-box">
+    <div class="gi-section-bar"><span>⚙️ GERENCIAMENTO DA GUILD</span></div>
+    <div class="gi-icon-picker-row">
+      <span class="gi-field-label">Ícone:</span>
+      ${iconWait > 0
+        ? `${guildIconImg(g.icon)}<span class="tiny dim">troca liberada em ${guildTimeLeft(Number(g.iconAt) + iconCooldown)}</span>`
+        : `<div class="gi-icon-grid">${guildIconPickHtml(Math.max(1, Number(g.icon) || 1), "guild-manage-icons")}</div>`}
+    </div>
+    <div class="gi-rename-row">
+      <input id="guild-rename-input" class="gi-dark-input" maxlength="30" placeholder="Novo nome da guild" />
+      <button class="gi-tc-btn" id="guild-rename-btn"${guildCoins >= renameCost ? "" : " disabled"}>Renomear (${fmtFull(renameCost)} TC)</button>
+      <span class="tiny" id="guild-rename-msg"></span>
+    </div>
+    <p class="gi-manage-hint">Renomear usa ${fmtFull(renameCost)} Tibia Coins do caixa da guild
+      (atual: <b>${fmtFull(guildCoins)}</b>) — membros doam na aba GUILD BALANCE.</p>
+  </section>` : "";
+  const inviteBox = `<div class="guild-invite-box">
+      <input id="guild-invite-name" placeholder="Nome do personagem" />
+      <button class="sm" id="guild-invite-btn">Convidar</button>
+      <span class="tiny" id="guild-invite-msg"></span>
+    </div>`;
 
   let contentHtml = "";
   if (GUILD_UI.tab === "requests" && canManage) {
@@ -575,6 +606,8 @@ async function loadGuildDetail() {
   } else if (GUILD_UI.tab === "history" && isMember) {
     contentHtml = `<div class="guild-log-host">
       <div class="tiny dim" style="padding:8px">Carregando histórico…</div></div>`;
+  } else if (GUILD_UI.tab === "manage" && canManage) {
+    contentHtml = `${manageBox}${inviteBox}`;
   } else {
     contentHtml = `<ul class="gi-member-list">${members.map((m) => {
       const rank = m.rank, isLeaderRow = rank === "leader", isVice = rank === "vice";
@@ -595,11 +628,6 @@ async function loadGuildDetail() {
     }).join("") || `<li class="gi-member-row"><span class="tiny dim">Sem membros.</span></li>`}</ul>`;
   }
 
-  const inviteBox = canManage ? `<div class="guild-invite-box">
-      <input id="guild-invite-name" placeholder="Nome do personagem" />
-      <button class="sm" id="guild-invite-btn">Convidar</button>
-      <span class="tiny" id="guild-invite-msg"></span>
-    </div>` : "";
   const leaveBtn = isMember ? `<button class="sm" id="guild-leave-btn">
       ${myRank === "leader" ? "Sair / passar liderança" : "Sair da guild"}</button>` : "";
 
@@ -615,29 +643,6 @@ async function loadGuildDetail() {
           : `<span class="tiny dim">Guild sem vagas no momento.</span>`}
       <span class="tiny" id="guild-req-msg"></span>
     </div>` : "";
-
-  /* GERENCIAMENTO (só líder): troca de ícone 1x/24h + renomear por
-   * Tibia Coins do caixa de coins da guild. */
-  const iconCooldown = Number(data.iconCooldownMs) || 24 * 3600 * 1000;
-  const renameCost = Number(data.renameCostCoins) || 250;
-  const iconWait = (Number(g.iconAt) || 0) + iconCooldown - Date.now();
-  const guildCoins = Number(g.coins) || 0;
-  const manageBox = isLeader ? `<section class="gi-manage-box">
-    <div class="gi-section-bar"><span>⚙️ GERENCIAMENTO DA GUILD</span></div>
-    <div class="gi-icon-picker-row">
-      <span class="gi-field-label">Ícone:</span>
-      ${iconWait > 0
-        ? `${guildIconImg(g.icon)}<span class="tiny dim">troca liberada em ${guildTimeLeft(Number(g.iconAt) + iconCooldown)}</span>`
-        : `<div class="gi-icon-grid">${guildIconPickHtml(Math.max(1, Number(g.icon) || 1), "guild-manage-icons")}</div>`}
-    </div>
-    <div class="gi-rename-row">
-      <input id="guild-rename-input" class="gi-dark-input" maxlength="30" placeholder="Novo nome da guild" />
-      <button class="gi-tc-btn" id="guild-rename-btn"${guildCoins >= renameCost ? "" : " disabled"}>Renomear (${fmtFull(renameCost)} TC)</button>
-      <span class="tiny" id="guild-rename-msg"></span>
-    </div>
-    <p class="gi-manage-hint">Renomear usa ${fmtFull(renameCost)} Tibia Coins do caixa da guild
-      (atual: <b>${fmtFull(guildCoins)}</b>) — membros doam na aba GUILD BALANCE.</p>
-  </section>` : "";
 
   root.innerHTML = `<nav class="gi-guild-tabs">${tabs.map((tab) =>
       `<button type="button" class="gi-gtab${GUILD_UI.tab === tab.id ? " is-active" : ""}${tab.id === "requests" && reqs.length ? " has-pending" : ""}${tab.id === "pvp" ? " is-pvp" : ""}"
@@ -657,10 +662,9 @@ async function loadGuildDetail() {
       </div>
       ${guildExpBarHtml(g)}
     </div>
-    ${manageBox}
     ${contentHtml}
     ${joinBox}
-    ${inviteBox}${leaveBtn}`;
+    ${leaveBtn}`;
 
   const hallPanel = $("#guild-hall-panel");
   if (hallPanel && typeof renderGuildHallPanel === "function") renderGuildHallPanel(hallPanel, g.id);

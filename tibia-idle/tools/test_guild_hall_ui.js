@@ -41,7 +41,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "../game/js/guild-hall-ui.j
   assert(host.innerHTML.includes("Nenhum TC será debitado"));
   assert(host.innerHTML.includes("1000 TC")); assert(host.innerHTML.includes("Preço ainda não definido"));
   assert(host.innerHTML.includes("Lasting 150%"));
-  assert(host.innerHTML.includes("Transferências indisponíveis"));
+  assert(host.innerHTML.includes("Depósito e saque protegidos"));
   await ctx.renderGuildHallPanel(host, 99);
   assert(!host.innerHTML.includes("gh-summary"));
   let resolve;
