@@ -113,27 +113,52 @@ async function startGuildHallDummyTraining(w, item, startScope = () => true, cha
     return guildHallWorldCurrent(w) && w.propertyTraining === tr;
   } finally { w.startingTraining = false; }
 }
-/* O servidor exige o personagem adjacente ao dummy (manhattan <=1).
- * Devolve: true se já adjacente; o alvo com w.path preenchida se há
- * caminho livre até uma célula vizinha da pegada; null se inalcançável. */
-function guildHallDummyReach(w, item, def) {
-  const self = w.data.self, rot = item.rotation === 90 || item.rotation === 270;
+/* Espelha sightline do servidor (property_training): Bresenham até a
+ * célula do dummy; qualquer célula não-caminhável no trajeto bloqueia —
+ * inclusive a diagonal espremida entre duas paredes. */
+function guildHallSightline(walk, free, from, to) {
+  let x = from.x, y = from.y;
+  const dx = Math.abs(to.x - x), dy = Math.abs(to.y - y), sx = x < to.x ? 1 : -1, sy = y < to.y ? 1 : -1;
+  let err = dx - dy;
+  const blocked = (px, py) => { const k = `${px},${py}`; return !free.has(k) && !walk.has(k); };
+  while (x !== to.x || y !== to.y) {
+    const e2 = 2 * err, ox = x, oy = y;
+    if (e2 > -dy) { err -= dy; x += sx; }
+    if (e2 < dx) { err += dx; y += sy; }
+    if (x !== ox && y !== oy && blocked(ox + sx, oy) && blocked(ox, oy + sy)) return false;
+    if (blocked(x, y)) return false;
+  }
+  return true;
+}
+/* Treino vale a até 7 SQM (Chebyshev) com linha de visão — mesma regra
+ * do servidor. Cache do set de walkable por objeto de template. */
+const GUILD_HALL_TRAIN_RANGE = 7;
+function guildHallDummyWalk(w) {
+  const t = w.data && w.data.template;
+  if (!t || !Array.isArray(t.walkable)) return null;
+  if (w.__walkTpl !== t) { w.__walk = new Set(t.walkable.map((p) => `${p.x},${p.y}`)); w.__walkTpl = t; }
+  return w.__walk;
+}
+function guildHallDummyRange(w, pos, item, def) {
+  const rot = item.rotation === 90 || item.rotation === 270;
   const fw = rot ? def.height : def.width, fh = rot ? def.width : def.height;
-  const seen = new Set(), cands = [];
-  for (let y = item.y; y < item.y + fh; y++) for (let x = item.x; x < item.x + fw; x++) {
-    if (Math.abs(x - self.x) + Math.abs(y - self.y) <= 1) return true;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const k = `${x + dx},${y + dy}`;
-      if (seen.has(k)) continue; seen.add(k);
-      cands.push({ x: x + dx, y: y + dy, d: Math.abs(x + dx - self.x) + Math.abs(y + dy - self.y) });
-    }
-  }
-  cands.sort((a, b) => a.d - b.d);
-  for (const c of cands) {
-    const path = guildHallPath(w.data.template, w.data.hall, w.definitions, self, c);
-    if (path.length) { w.path = path; return c; }
-  }
-  return null;
+  const cells = [], free = new Set();
+  for (let y = item.y; y < item.y + fh; y++) for (let x = item.x; x < item.x + fw; x++) { cells.push({ x, y }); free.add(`${x},${y}`); }
+  const walk = guildHallDummyWalk(w);
+  return cells.some((c) => Math.max(Math.abs(c.x - pos.x), Math.abs(c.y - pos.y)) <= GUILD_HALL_TRAIN_RANGE &&
+    (!walk || guildHallSightline(walk, free, pos, c)));
+}
+/* Devolve: true se já dá para treinar daqui; o alvo com w.path preenchida
+ * se há caminho até a célula mais próxima com alcance+visão; null se
+ * inalcançável (sem caminho livre até qualquer ponto de treino). */
+function guildHallDummyReach(w, item, def) {
+  const self = w.data.self;
+  if (guildHallDummyRange(w, self, item, def)) return true;
+  const path = guildHallPath(w.data.template, w.data.hall, w.definitions, self,
+    (p) => guildHallDummyRange(w, p, item, def));
+  if (!path.length) return null;
+  w.path = path;
+  return path[path.length - 1];
 }
 function guildHallDummyInteract(w, item) {
   if (!guildHallWorldCurrent(w) || w.preview) return;
@@ -156,13 +181,13 @@ function guildHallDummyInteract(w, item) {
     const ids = [...menu.querySelectorAll("[data-gh-train-id]:checked")].map((input) => Number(input.value));
     if (!ids.length) { toast("Marque ao menos um personagem para treinar."); return; }
     menu.remove(); w.dummyMenu = null; w.dummyIntent = null;
-    /* Longe do dummy o servidor rejeita (DUMMY_UNAVAILABLE): caminha até
-     * uma célula adjacente e inicia o treino ao chegar, como no Tibia. */
+    /* Fora de alcance/visão o servidor rejeita (DUMMY_UNAVAILABLE):
+     * caminha até a célula mais próxima com visão livre do dummy. */
     const reach = guildHallDummyReach(w, item, def);
     if (reach === true) { await startGuildHallDummyTraining(w, item, () => guildHallWorldCurrent(w), ids); return; }
-    if (!reach) { guildHallWorldStatus(w, "Aproxime-se do dummy para treinar."); return; }
+    if (!reach) { guildHallWorldStatus(w, "Sem linha de visão do dummy (máx. 7 SQM, sem paredes)."); return; }
     w.pendingTrain = { furnitureId: item.id, ids };
     guildHallWorldWalk(w);
-    guildHallWorldStatus(w, "Caminhando até o dummy...");
+    guildHallWorldStatus(w, "Caminhando até uma posição com visão do dummy...");
   };
 }

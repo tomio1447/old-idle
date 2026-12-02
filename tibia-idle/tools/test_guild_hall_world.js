@@ -79,21 +79,34 @@ ctx.guildHallWorldCall = async () => w.data;
   assert.equal(ctx.guildHallAnimFrame(anim, 2350), 2, "fase global continua após wraps");
   assert.equal(ctx.guildHallAnimFrame(null, 500), 0);
   assert.equal(ctx.guildHallAnimFrame({ frames: 1 }, 500), 0);
-  /* Alcance do dummy: adjacente inicia direto; longe agenda caminho até
-   * uma célula vizinha; inalcançável devolve null. */
+  /* Alcance do dummy: até 7 SQM com linha de visão inicia direto; mais
+   * longe agenda caminho até a célula mais próxima com alcance+visão;
+   * parede força contorno; inalcançável devolve null. */
   const reachTpl = { floor: 7, walkable: [] };
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) reachTpl.walkable.push({ x, y });
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) reachTpl.walkable.push({ x, y });
   const dummyDef = { id: "dd", width: 1, height: 1, placement: "floor", rotations: [0], blocking: true, kind: "dummy" };
   const rw = { path: [], data: { self: { x: 1, y: 0 }, template: reachTpl,
     hall: { furniture: [{ id: "rg", catalogId: "dd", status: "placed", x: 0, y: 0, rotation: 0 }] } }, definitions: [dummyDef] };
-  assert.equal(ctx.guildHallDummyReach(rw, rw.data.hall.furniture[0], dummyDef), true, "adjacente inicia direto");
-  rw.data.self = { x: 3, y: 3 };
+  assert.equal(ctx.guildHallDummyReach(rw, rw.data.hall.furniture[0], dummyDef), true, "dentro de 7 SQM inicia direto");
+  rw.data.self = { x: 7, y: 0 };
+  assert.equal(ctx.guildHallDummyReach(rw, rw.data.hall.furniture[0], dummyDef), true, "7 SQM exatos inicia direto");
+  rw.data.self = { x: 9, y: 9 };
   const tgt = ctx.guildHallDummyReach(rw, rw.data.hall.furniture[0], dummyDef);
-  assert(tgt && typeof tgt === "object", "distante encontra célula vizinha");
+  assert(tgt && typeof tgt === "object", "fora de alcance agenda caminho");
   const last = rw.path[rw.path.length - 1];
-  assert(rw.path.length && Math.abs(last.x - 0) + Math.abs(last.y - 0) === 1, "caminho termina adjacente ao dummy");
-  rw.data.template = { floor: 7, walkable: [{ x: 3, y: 3 }] }; rw.path = [];
-  assert.equal(ctx.guildHallDummyReach(rw, rw.data.hall.furniture[0], dummyDef), null, "sem caminho livre devolve null");
+  assert(rw.path.length && Math.max(Math.abs(last.x), Math.abs(last.y)) <= 7, "caminho termina dentro do alcance");
+  /* Parede: coluna x=6 fechada até y=10 (gap em y=11) — o caminho
+   * precisa contornar até uma célula com visão do dummy. */
+  const walledTpl = { floor: 7, walkable: [] };
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (!(x === 6 && y < 11)) walledTpl.walkable.push({ x, y });
+  rw.data.template = walledTpl; rw.data.self = { x: 0, y: 5 }; rw.path = [];
+  rw.data.hall.furniture[0].x = 9; rw.data.hall.furniture[0].y = 5;
+  const tgt2 = ctx.guildHallDummyReach(rw, rw.data.hall.furniture[0], dummyDef);
+  assert(tgt2 && typeof tgt2 === "object", "contorna a parede até ter visão");
+  const last2 = rw.path[rw.path.length - 1];
+  assert(last2.x > 6 && Math.max(Math.abs(last2.x - 9), Math.abs(last2.y - 5)) <= 7, "termina do lado com visão livre");
+  rw.data.template = { floor: 7, walkable: [{ x: 9, y: 9 }] }; rw.data.self = { x: 9, y: 9 }; rw.path = [];
+  assert.equal(ctx.guildHallDummyReach(rw, rw.data.hall.furniture[0], dummyDef), null, "sem caminho/visão devolve null");
   w.preview = false; w.canManage = false;
   w.canManage = true;
   assert.equal(ctx.guildHallPendingKey(w), ctx.guildHallPendingKey(Object.assign({}, w, { characterId: 4 })), "pending purchase belongs to the account, not the pilot");

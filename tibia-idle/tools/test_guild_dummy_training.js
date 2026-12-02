@@ -13,8 +13,17 @@ assert.equal(validated.dummyCount, 1); assert(Math.abs(validated.bonus - 0.17) <
 const stacked = PropertyTraining.begin(Object.assign({}, property, { furniture: property.furniture.concat({
   id: "stored-dummy", catalogId: "offer", status: "stored" }) }), model, definitions, adjacent, "dummy", 1000000);
 assert.equal(stacked.dummyCount, 2); assert(Math.abs(stacked.bonus - 0.19) < 0.000001);
-assert.equal(PropertyTraining.begin(property, model, definitions, { x: 0, y: 0, z: 7 }, "dummy", 1000000), null);
-assert.equal(PropertyTraining.begin(property, model, definitions, { x: 1, y: 2, z: 6 }, "dummy", 1000000), null);
+/* Alcance: até 7 SQM (Chebyshev); model sem walkable = campo aberto. */
+assert(PropertyTraining.begin(property, model, definitions, { x: 0, y: 0, z: 7 }, "dummy", 1000000), "2 SQM vale");
+assert(PropertyTraining.begin(property, model, definitions, { x: 9, y: 9, z: 7 }, "dummy", 1000000), "diagonal 7 SQM vale");
+assert.equal(PropertyTraining.begin(property, model, definitions, { x: 10, y: 2, z: 7 }, "dummy", 1000000), null, "8 SQM não vale");
+assert.equal(PropertyTraining.begin(property, model, definitions, { x: 1, y: 2, z: 6 }, "dummy", 1000000), null, "andar errado não vale");
+/* Parede bloqueia a linha de visão: (1,2) fora do walkable. */
+const walled = { id: "small", version: 1, floor: 7, walkable: [] };
+for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) if (!(x === 1 && y === 2)) walled.walkable.push({ x, y, z: 7 });
+assert.equal(PropertyTraining.begin(property, walled, definitions, { x: 0, y: 2, z: 7 }, "dummy", 1000000), null, "parede em (1,2) bloqueia a linha reta");
+assert(PropertyTraining.begin(property, walled, definitions, { x: 0, y: 0, z: 7 }, "dummy", 1000000), "diagonal por (1,1) livre passa");
+assert(PropertyTraining.begin(property, walled, definitions, { x: 0, y: 4, z: 7 }, "dummy", 1000000), "caminho por baixo da parede passa");
 assert.equal(PropertyTraining.valid(validated, Object.assign({}, property, { revision: 2 }), model, definitions, adjacent), false);
 assert.equal(PropertyTraining.valid(validated, Object.assign({}, property, { guildId: 2 }), model, definitions, adjacent), false);
 assert.equal(PropertyTraining.valid(validated, property, Object.assign({}, model, { version: 2 }), definitions, adjacent), false);

@@ -12,7 +12,7 @@ const LIVE_MSG = {
   GUILD_HALL_MOVE_CONFLICT: "Movimento fora de sincronia. Reposicionando.",
   GUILD_HALL_MOVE_INVALID: "Não é possível caminhar para essa posição.",
   GUILD_HALL_COMBAT_ACTIVE: "Termine o combate antes de entrar na Guild Hall.",
-  GUILD_HALL_DUMMY_UNAVAILABLE: "Este dummy não está disponível para treino.",
+  GUILD_HALL_DUMMY_UNAVAILABLE: "Sem linha de visão do dummy — máx. 7 SQM e sem paredes no caminho.",
   GUILD_HALL_TRAINING_CONTEXT_LOST: "O treino neste dummy foi reiniciado.",
 };
 const failure = (error, code = 409) => ({ code, body: { ok: false, error, ...(LIVE_MSG[error] ? { msg: LIVE_MSG[error] } : {}) } });

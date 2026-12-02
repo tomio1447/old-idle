@@ -3,8 +3,11 @@
 let GUILD_HALL_WORLD = null;
 let GUILD_HALL_WORLD_GENERATION = 0;
 
+/* BFS sobre células livres. `to` pode ser {x,y} ou um predicate — com
+ * predicate a primeira célula que satisfaz o teste é a mais próxima. */
 function guildHallPath(template, hall, definitions, from, to) {
   const key = (p) => `${p.x},${p.y}`;
+  const goal = typeof to === "function" ? to : (p) => key(p) === key(to);
   const free = new Set(template.walkable.map(key));
   for (const item of hall.furniture) {
     const def = definitions.find((d) => d.id === item.catalogId);
@@ -13,19 +16,20 @@ function guildHallPath(template, hall, definitions, from, to) {
     const w = rotated ? def.height : def.width, h = rotated ? def.width : def.height;
     for (let y = item.y; y < item.y + h; y++) for (let x = item.x; x < item.x + w; x++) free.delete(`${x},${y}`);
   }
-  if (!free.has(key(to))) return [];
+  if (typeof to !== "function" && !free.has(key(to))) return [];
   const queue = [from], previous = new Map([[key(from), null]]);
+  let found = null;
   for (let i = 0; i < queue.length; i++) {
     const p = queue[i];
-    if (key(p) === key(to)) break;
+    if (p !== from && goal(p)) { found = p; break; }
     for (const n of [{ x: p.x + 1, y: p.y }, { x: p.x - 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x, y: p.y - 1 }]) {
       if (!free.has(key(n)) || previous.has(key(n))) continue;
       previous.set(key(n), p); queue.push(n);
     }
   }
-  if (!previous.has(key(to))) return [];
+  if (!found) return [];
   const result = [];
-  for (let p = to; previous.get(key(p)); p = previous.get(key(p))) result.unshift(p);
+  for (let p = found; previous.get(key(p)); p = previous.get(key(p))) result.unshift(p);
   return result;
 }
 function guildHallWorldCurrent(w) {
@@ -220,8 +224,9 @@ function guildHallWorldDraw(w, now) {
       }
     } });
   }
-  /* FX de impacto sobre o dummy durante o treino: a tira "poff" segue a
-   * mesma fase do golpe do outfit (trainingClock de cada membro). */
+  /* FX do treino no dummy: cada membro "lança" a sua exercise weapon —
+   * o sprite voa do personagem até o dummy durante a fase de golpe
+   * (trainingClock) e o impacto toca a tira "poff" sobre a pegada. */
   const trFx = w.propertyTraining;
   if (trFx && trFx.furnitureId) {
     const trItem = (w.data.hall && w.data.hall.furniture || []).find((i) => i.id === trFx.furnitureId);
@@ -229,28 +234,43 @@ function guildHallWorldDraw(w, now) {
       const def = w.definitions.find((d) => d.id === trItem.catalogId) || {};
       const rot = trItem.rotation === 90 || trItem.rotation === 270;
       const fw = rot ? def.height || 1 : def.width || 1, fh = rot ? def.width || 1 : def.height || 1;
-      const fxName = "poff", frames = typeof fxFrameCount === "function" ? fxFrameCount(fxName) : 0;
-      if (frames) {
-        let phase = Infinity;
-        for (const m of trFx.members || []) {
-          const clock = m.p && m.p.trainingClock;
-          if (!clock) continue;
-          const interval = typeof exerciseInterval === "function" ? exerciseInterval(m.p) : 2000;
-          const ph = (Math.max(0, Date.now() - clock.at) + (clock.carry || 0)) % interval;
-          if (ph < frames * 80) phase = Math.min(phase, ph);
-        }
-        if (phase !== Infinity) {
-          const ax = trItem.x + fw - 1, ay = trItem.y + fh - 1;
+      const ax = trItem.x + fw - 1, ay = trItem.y + fh - 1;
+      const frames = typeof fxFrameCount === "function" ? fxFrameCount("poff") : 0;
+      let impact = Infinity;
+      for (const m of trFx.members || []) {
+        const clock = m.p && m.p.trainingClock;
+        if (!clock) continue;
+        const interval = typeof exerciseInterval === "function" ? exerciseInterval(m.p) : 2000;
+        const ph = (Math.max(0, Date.now() - clock.at) + (clock.carry || 0)) % interval;
+        const actor = w.actors.get(m.id), pos = actor ? guildHallWorldPosition(actor, now) : null;
+        const dist = pos ? Math.max(Math.abs(pos.x - ax), Math.abs(pos.y - ay)) : 0;
+        const flight = Math.min(450, 130 + dist * 45);
+        if (pos && ph < flight) {
+          const src = typeof trainingPlanIcon === "function" && typeof ensureTraining === "function"
+            ? trainingPlanIcon(m.p, ensureTraining(m.p).activePlan) : "assets/ui/training/exercise-sword.png";
+          const t = ph / flight;
           drawables.push({ tx: ax, ty: ay, order: 3, draw: () => {
-            const img = Sprites.fx(fxName);
+            const img = Sprites.get(src);
             if (!spriteReady(img)) return;
-            const frameW = img.naturalWidth / frames, f = Math.min(frames - 1, Math.floor(phase / 80));
-            const sc = tile / 32;
-            ctx.drawImage(img, f * frameW, 0, frameW, img.naturalHeight,
-              (ax + 0.5) * tile - frameW * sc / 2, (ay + 0.75) * tile - img.naturalHeight * sc / 2,
-              frameW * sc, img.naturalHeight * sc);
+            const sx = (pos.x + 0.5) * tile + ((ax + 0.5) * tile - (pos.x + 0.5) * tile) * t;
+            const sy = (pos.y + 0.5) * tile + ((ay + 0.75) * tile - (pos.y + 0.5) * tile) * t;
+            const size = tile * 0.7;
+            ctx.save(); ctx.translate(sx, sy); ctx.rotate(t * Math.PI * 2.5);
+            if (ax < pos.x) ctx.scale(-1, 1);
+            ctx.drawImage(img, -size / 2, -size / 2, size, size); ctx.restore();
           } });
-        }
+        } else if (frames && ph < flight + frames * 80) impact = Math.min(impact, ph - flight);
+      }
+      if (impact !== Infinity) {
+        drawables.push({ tx: ax, ty: ay, order: 3, draw: () => {
+          const img = Sprites.fx("poff");
+          if (!spriteReady(img)) return;
+          const frameW = img.naturalWidth / frames, f = Math.min(frames - 1, Math.floor(impact / 80));
+          const sc = tile / 32;
+          ctx.drawImage(img, f * frameW, 0, frameW, img.naturalHeight,
+            (ax + 0.5) * tile - frameW * sc / 2, (ay + 0.75) * tile - img.naturalHeight * sc / 2,
+            frameW * sc, img.naturalHeight * sc);
+        } });
       }
     }
   }
