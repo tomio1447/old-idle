@@ -655,8 +655,8 @@ async function loadGuildDetail() {
           <div class="gi-interior-stats">
             <span>${g.members}/${g.slots} vagas · ${g.freeSlots} livres</span>
             <span class="gi-stat-chip">✨ ${fmtFull(Number(g.exp) || 0)} EXP</span>
-            ${isMember ? `<span class="gi-stat-chip is-gold">🪙 ${fmtFull(Number(g.points) || 0)} GP</span>
-              <span class="gi-stat-chip is-tc">💎 ${fmtFull(guildCoins)} TC</span>` : ""}
+            ${isMember ? `<span class="gi-stat-chip is-gold"><img src="assets/item/gold-coin.png" class="coin-gif" alt="" style="width:16px;height:16px;vertical-align:-3px"> ${fmtFull(Number(g.points) || 0)} GP</span>
+              <span class="gi-stat-chip is-tc"><img src="assets/ui/coins/tibia-coins.gif" class="coin-gif" alt="" style="width:16px;height:16px;vertical-align:-3px"> ${fmtFull(guildCoins)} TC</span>` : ""}
           </div>
         </div>
       </div>

@@ -1055,7 +1055,7 @@ function renderMarketMine(body, p) {
       return `<div class="shop-row">
         <div style="flex:1;min-width:0">
           <div class="small">${nome}</div>
-          <div class="tiny dim">${status} · ${o.price_tc ? "🪙 " + fmtFull(o.price) : fmtFull(o.price) + " gp"} × ${o.qty}</div>
+          <div class="tiny dim">${status} · ${o.price_tc ? '<img src="assets/ui/coins/tibia-coins.gif" class="coin-gif" alt="TC" style="width:12px;height:12px;vertical-align:-1px"> ' + fmtFull(o.price) : fmtFull(o.price) + " gp"} × ${o.qty}</div>
         </div>
         ${o.status === "active" ? `<button class="sm danger" data-mcancel="${o.id}">Cancelar</button>` : ""}
       </div>`;
@@ -1113,7 +1113,7 @@ function renderMarketHistory(body, p) {
       const nome = h.kind === "coins"
         ? (h.qty + " Tibia Coins")
         : marketItemName(h.slug || "?") + (h.tier ? " T" + h.tier : "");
-      const preco = h.price_tc ? "🪙 " + fmtFull(h.price) : fmtFull(h.price) + " gp";
+      const preco = h.price_tc ? '<img src="assets/ui/coins/tibia-coins.gif" class="coin-gif" alt="TC" style="width:12px;height:12px;vertical-align:-1px"> ' + fmtFull(h.price) : fmtFull(h.price) + " gp";
       const quando = h.created_at ? new Date(h.created_at).toLocaleString() : "";
       return `<div class="shop-row">
         <div style="flex:1;min-width:0">

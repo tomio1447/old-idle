@@ -35,7 +35,7 @@ const ADMIN = {
 /* Abas do painel */
 const ADMIN_TABS = [
   { id: "char", nome: "👤 Personagem" },
-  { id: "coins", nome: "🪙 Coins" },
+  { id: "coins", nome: '<img src="assets/ui/coins/tibia-coins.gif" alt="" style="width:14px;height:14px;vertical-align:-2px"> Coins' },
   { id: "skills", nome: "📊 Skills" },
   { id: "items", nome: "🎒 Itens" },
   { id: "loot", nome: "💰 Despojos" },
