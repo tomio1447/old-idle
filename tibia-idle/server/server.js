@@ -2338,7 +2338,11 @@ async function instancePumpPublish(db,result,row){
   if(typeof descriptor==="string"){try{descriptor=JSON.parse(descriptor);}catch(_e){descriptor=null;}}
   const st=descriptor&&descriptor.state;
   const hasEvents=st&&Array.isArray(st.events)&&st.events.length>0;
-  if(!result.terminalReason&&!hasEvents)return;
+  const pvpMovement=!!(st&&st.pvpBattle);
+  if(!result.terminalReason&&!hasEvents&&!pvpMovement)return;
+  const batch={id:String(result.instance.instance_id||""),version:Number(result.instance.version)||0,
+    seq:Number(st&&st.eventSeq)||0,terminalReason:result.terminalReason||null,
+    state:slimLiveInstanceState(st,descriptor)};
   const now=Date.now();
   const hot=pvpAuthCacheGet(result.instance.instance_id);
   let accounts=hot&&hot.audience&&(now-hot.audience.at<5000)?hot.audience.accounts:null;
@@ -2376,15 +2380,19 @@ async function instancePumpCycle(db){
       // não podem segurar o loop além da janela — o resto volta na próxima.
       if(Date.now()-cycleStart>=INSTANCE_PUMP_INTERVAL_MS*4)break;
       try{
-        const result=await pvpAuthSerialize(ownerId,()=>db.instanceAuthorityTick(ownerId,null,Date.now(),3600000,
-          instancePumpAdvance(ownerId,entry.instanceId),null,{hotAuth:instanceHotAuthApi()}));
+        const result=await pvpAuthSerialize(ownerId,async()=>{
+          const advanced=await db.instanceAuthorityTick(ownerId,null,Date.now(),3600000,
+            instancePumpAdvance(ownerId,entry.instanceId),null,{hotAuth:instanceHotAuthApi()});
+          if(advanced&&advanced.ok&&(advanced.elapsed>0||advanced.terminalReason))
+            await instancePumpPublish(db,advanced,null);
+          return advanced;
+        });
         if(!result||!result.ok){
           if(result&&(result.error==="INSTANCE_NOT_ACTIVE"||result.error==="LEASE_REQUIRED"))
             INSTANCE_PUMP_VIEWERS.delete(ownerId);
           continue;
         }
         if(result.terminalReason)INSTANCE_PUMP_VIEWERS.delete(ownerId);
-        if(result.elapsed>0||result.terminalReason)await instancePumpPublish(db,result,null);
         // Término pelo pump dispara as mesmas notificações do claim do
         // worker (quest shared-ended / settle PvP) — sem isso, lobby e
         // recompensas ficariam esperando o próximo tick do cliente.
@@ -4388,8 +4396,13 @@ async function tickInstance(db,body){
   // ~580KB por tick de cada cliente. A serialização in-process
   // (pvpAuthSerialize) substitui a lock FOR UPDATE da row.
   tickOpts.hotAuth=instanceHotAuthApi();
-  const runTick=()=>db.instanceAuthorityTick(ownerId,expected,Date.now(),3600000,advanceWithVisuals,lease,
-    Object.keys(tickOpts).length?tickOpts:undefined);
+  const runTick=async()=>{
+    const advanced=await db.instanceAuthorityTick(ownerId,expected,Date.now(),3600000,advanceWithVisuals,lease,
+      Object.keys(tickOpts).length?tickOpts:undefined);
+    if(advanced&&advanced.ok&&resolved.pvp&&(advanced.elapsed>0||advanced.terminalReason))
+      await instancePumpPublish(db,advanced,resolved.row);
+    return advanced;
+  };
   /* Batalha: serialização in-process (mutex por conta-dono), NÃO pela lock
    * FOR UPDATE da row — ~35 req/s enfileiradas na mesma row esgotavam o
    * pool de conexões e o servidor inteiro morria em "Carregando". */

@@ -11278,7 +11278,7 @@ function materializeAuthority(descriptor){const auth=descriptor.authority;if(!au
   descriptor.state.players=auth.players.map((item)=>{const prev=oldPlayers.find((x)=>String(x.id)===item.id)||{id:item.id};
     return stripStaleVisualStep(Object.assign({},
     prev,entityVisual(item),
-    {id:item.id,p:(pvp&&!refreshPlayersP&&prev.p)?prev.p:clonePlayerState(item.p),hp:item.p.hp,mp:item.p.mp,
+    {id:item.id,p:(pvp&&!refreshPlayersP&&prev.p)?Object.assign({},prev.p,{hp:item.p.hp,mp:item.p.mp}):clonePlayerState(item.p),hp:item.p.hp,mp:item.p.mp,
       pvpTeam:item.pvpTeam!==undefined?item.pvpTeam:item.team,
       partyKey:item.partyKey!==undefined?item.partyKey:null,
       reviveAt:item.permadead?0:(item.downUntil||0),

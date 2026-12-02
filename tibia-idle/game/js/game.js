@@ -5590,7 +5590,11 @@ function applyOnlineAuthorityState(descriptor,terminalReason,version,instanceIdH
     if(!moved){
       // Mesma célula (resposta stale/sem avanço): se já desliza para ESTA
       // célula, mantém a interpolação — o snap aqui era o micro-teleporte.
-      if(local.moving&&local.tx===s.x&&local.ty===s.y)return;
+      if(visual.moving&&visual.tx===s.x&&visual.ty===s.y){
+        for(const key of ["x","y","sx","sy","tx","ty","stepT","stepDur","moving","frame","walkT"])
+          if(visual[key]!==undefined)local[key]=visual[key];
+        return;
+      }
       local.x=s.x;local.y=s.y;local.sx=s.x;local.sy=s.y;local.tx=s.x;local.ty=s.y;
       local.moving=false;local.stepT=0;return;
     }
