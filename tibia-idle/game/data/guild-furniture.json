@@ -128,7 +128,23 @@
       "spriteIds": {
         "0": 28675
       },
-      "sprite": "assets/furniture/anglerfish-lamp-0.png"
+      "sprite": "assets/furniture/anglerfish-lamp-0.png",
+      "anim": {
+        "0": {
+          "frames": 8,
+          "durations": [
+            300,
+            300,
+            300,
+            300,
+            300,
+            300,
+            300,
+            300
+          ],
+          "total": 2400
+        }
+      }
     },
     {
       "id": "anvil",
@@ -230,7 +246,21 @@
       "spriteIds": {
         "0": 34026
       },
-      "sprite": "assets/furniture/baby-bonelord-0.png"
+      "sprite": "assets/furniture/baby-bonelord-0.png",
+      "anim": {
+        "0": {
+          "frames": 6,
+          "durations": [
+            150,
+            150,
+            150,
+            150,
+            150,
+            150
+          ],
+          "total": 900
+        }
+      }
     },
     {
       "id": "baby-dragon",
@@ -255,7 +285,31 @@
       "spriteIds": {
         "0": 23442
       },
-      "sprite": "assets/furniture/baby-dragon-0.png"
+      "sprite": "assets/furniture/baby-dragon-0.png",
+      "anim": {
+        "0": {
+          "frames": 16,
+          "durations": [
+            3250,
+            100,
+            100,
+            100,
+            100,
+            100,
+            3250,
+            100,
+            100,
+            100,
+            300,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 8100
+        }
+      }
     },
     {
       "id": "baby-elephant",
@@ -280,7 +334,42 @@
       "spriteIds": {
         "0": 35153
       },
-      "sprite": "assets/furniture/baby-elephant-0.png"
+      "sprite": "assets/furniture/baby-elephant-0.png",
+      "anim": {
+        "0": {
+          "frames": 27,
+          "durations": [
+            1750,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            1750,
+            100,
+            100,
+            100,
+            100,
+            50,
+            50,
+            50,
+            50,
+            50,
+            50,
+            50,
+            50,
+            100,
+            100,
+            100
+          ],
+          "total": 5600
+        }
+      }
     },
     {
       "id": "baby-polar-bear",
@@ -305,7 +394,21 @@
       "spriteIds": {
         "0": 32790
       },
-      "sprite": "assets/furniture/baby-polar-bear-0.png"
+      "sprite": "assets/furniture/baby-polar-bear-0.png",
+      "anim": {
+        "0": {
+          "frames": 6,
+          "durations": [
+            4000,
+            100,
+            250,
+            50,
+            100,
+            100
+          ],
+          "total": 4600
+        }
+      }
     },
     {
       "id": "baby-rotworm",
@@ -330,7 +433,19 @@
       "spriteIds": {
         "0": 28690
       },
-      "sprite": "assets/furniture/baby-rotworm-0.png"
+      "sprite": "assets/furniture/baby-rotworm-0.png",
+      "anim": {
+        "0": {
+          "frames": 4,
+          "durations": [
+            300,
+            200,
+            750,
+            200
+          ],
+          "total": 1450
+        }
+      }
     },
     {
       "id": "baby-seal",
@@ -355,7 +470,30 @@
       "spriteIds": {
         "0": 32788
       },
-      "sprite": "assets/furniture/baby-seal-0.png"
+      "sprite": "assets/furniture/baby-seal-0.png",
+      "anim": {
+        "0": {
+          "frames": 15,
+          "durations": [
+            4000,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            1000,
+            500,
+            1000,
+            500,
+            1000
+          ],
+          "total": 8900
+        }
+      }
     },
     {
       "id": "baby-unicorn",
@@ -380,7 +518,37 @@
       "spriteIds": {
         "0": 31703
       },
-      "sprite": "assets/furniture/baby-unicorn-0.png"
+      "sprite": "assets/furniture/baby-unicorn-0.png",
+      "anim": {
+        "0": {
+          "frames": 22,
+          "durations": [
+            500,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            500,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 3000
+        }
+      }
     },
     {
       "id": "bamboo-mat",
@@ -488,7 +656,27 @@
       "spriteIds": {
         "0": 33040
       },
-      "sprite": "assets/furniture/bat-0.png"
+      "sprite": "assets/furniture/bat-0.png",
+      "anim": {
+        "0": {
+          "frames": 12,
+          "durations": [
+            3000,
+            150,
+            150,
+            150,
+            150,
+            5000,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150
+          ],
+          "total": 9500
+        }
+      }
     },
     {
       "id": "bath-tub",
@@ -713,7 +901,75 @@
       "spriteIds": {
         "0": 42308
       },
-      "sprite": "assets/furniture/captain-crab-0.png"
+      "sprite": "assets/furniture/captain-crab-0.png",
+      "anim": {
+        "0": {
+          "frames": 60,
+          "durations": [
+            130,
+            100,
+            130,
+            100,
+            100,
+            300,
+            100,
+            100,
+            100,
+            100,
+            100,
+            200,
+            200,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            500,
+            500,
+            500,
+            500,
+            500,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 8460
+        }
+      }
     },
     {
       "id": "carnivorous-plant",
@@ -740,7 +996,31 @@
         "0": 28689,
         "90": 28688
       },
-      "sprite": "assets/furniture/carnivorous-plant-0.png"
+      "sprite": "assets/furniture/carnivorous-plant-0.png",
+      "anim": {
+        "0": {
+          "frames": 5,
+          "durations": [
+            2500,
+            100,
+            300,
+            100,
+            100
+          ],
+          "total": 3100
+        },
+        "90": {
+          "frames": 5,
+          "durations": [
+            2500,
+            100,
+            300,
+            100,
+            100
+          ],
+          "total": 3100
+        }
+      }
     },
     {
       "id": "cat-in-a-basket",
@@ -765,7 +1045,21 @@
       "spriteIds": {
         "0": 23451
       },
-      "sprite": "assets/furniture/cat-in-a-basket-0.png"
+      "sprite": "assets/furniture/cat-in-a-basket-0.png",
+      "anim": {
+        "0": {
+          "frames": 6,
+          "durations": [
+            900,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 1400
+        }
+      }
     },
     {
       "id": "chameleon",
@@ -790,7 +1084,31 @@
       "spriteIds": {
         "0": 25213
       },
-      "sprite": "assets/furniture/chameleon-0.png"
+      "sprite": "assets/furniture/chameleon-0.png",
+      "anim": {
+        "0": {
+          "frames": 16,
+          "durations": [
+            575,
+            225,
+            400,
+            375,
+            500,
+            375,
+            375,
+            375,
+            900,
+            375,
+            1000,
+            225,
+            225,
+            275,
+            325,
+            275
+          ],
+          "total": 6800
+        }
+      }
     },
     {
       "id": "chest-of-abundance",
@@ -817,7 +1135,45 @@
         "0": 28945,
         "90": 28946
       },
-      "sprite": "assets/furniture/chest-of-abundance-0.png"
+      "sprite": "assets/furniture/chest-of-abundance-0.png",
+      "anim": {
+        "0": {
+          "frames": 12,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 1200
+        },
+        "90": {
+          "frames": 12,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 1200
+        }
+      }
     },
     {
       "id": "colourful-carpet",
@@ -1054,7 +1410,39 @@
       "spriteIds": {
         "0": 36646
       },
-      "sprite": "assets/furniture/demon-baller-0.png"
+      "sprite": "assets/furniture/demon-baller-0.png",
+      "anim": {
+        "0": {
+          "frames": 24,
+          "durations": [
+            50,
+            50,
+            50,
+            50,
+            50,
+            50,
+            50,
+            100,
+            50,
+            50,
+            50,
+            50,
+            50,
+            50,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            50,
+            50,
+            2150
+          ],
+          "total": 3700
+        }
+      }
     },
     {
       "id": "demon-pet",
@@ -1185,7 +1573,30 @@
       "spriteIds": {
         "0": 42363
       },
-      "sprite": "assets/furniture/djinn-lamp-0.png"
+      "sprite": "assets/furniture/djinn-lamp-0.png",
+      "anim": {
+        "0": {
+          "frames": 15,
+          "durations": [
+            2500,
+            50,
+            50,
+            50,
+            50,
+            50,
+            50,
+            50,
+            50,
+            2000,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 5400
+        }
+      }
     },
     {
       "id": "dog-house",
@@ -1210,7 +1621,24 @@
       "spriteIds": {
         "0": 23697
       },
-      "sprite": "assets/furniture/dog-house-0.png"
+      "sprite": "assets/furniture/dog-house-0.png",
+      "anim": {
+        "0": {
+          "frames": 9,
+          "durations": [
+            3750,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 4550
+        }
+      }
     },
     {
       "id": "dragon-plant",
@@ -1235,7 +1663,32 @@
       "spriteIds": {
         "0": 37021
       },
-      "sprite": "assets/furniture/dragon-plant-0.png"
+      "sprite": "assets/furniture/dragon-plant-0.png",
+      "anim": {
+        "0": {
+          "frames": 17,
+          "durations": [
+            10000,
+            100,
+            200,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 11700
+        }
+      }
     },
     {
       "id": "drawing-board",
@@ -1339,7 +1792,27 @@
       "spriteIds": {
         "0": 28694
       },
-      "sprite": "assets/furniture/fennec-0.png"
+      "sprite": "assets/furniture/fennec-0.png",
+      "anim": {
+        "0": {
+          "frames": 12,
+          "durations": [
+            1750,
+            200,
+            100,
+            200,
+            1750,
+            200,
+            100,
+            200,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 4900
+        }
+      }
     },
     {
       "id": "ferumbras-dust",
@@ -1707,7 +2180,31 @@
       "spriteIds": {
         "0": 23691
       },
-      "sprite": "assets/furniture/fish-tank-0.png"
+      "sprite": "assets/furniture/fish-tank-0.png",
+      "anim": {
+        "0": {
+          "frames": 16,
+          "durations": [
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150
+          ],
+          "total": 2400
+        }
+      }
     },
     {
       "id": "flowery-carpet",
@@ -2248,7 +2745,24 @@
       "spriteIds": {
         "0": 23444
       },
-      "sprite": "assets/furniture/hamster-in-a-wheel-0.png"
+      "sprite": "assets/furniture/hamster-in-a-wheel-0.png",
+      "anim": {
+        "0": {
+          "frames": 9,
+          "durations": [
+            4000,
+            100,
+            500,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ],
+          "total": 5800
+        }
+      }
     },
     {
       "id": "heart-lamp",
@@ -2298,7 +2812,63 @@
       "spriteIds": {
         "0": 31680
       },
-      "sprite": "assets/furniture/hedgehog-0.png"
+      "sprite": "assets/furniture/hedgehog-0.png",
+      "anim": {
+        "0": {
+          "frames": 48,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            10,
+            10,
+            10,
+            10,
+            10,
+            200,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            500,
+            10,
+            150,
+            100,
+            1000,
+            100,
+            10,
+            10,
+            500,
+            150,
+            100,
+            10,
+            1000,
+            50,
+            50,
+            50,
+            100,
+            50,
+            1000,
+            50,
+            50,
+            50,
+            50,
+            2000
+          ],
+          "total": 8470
+        }
+      }
     },
     {
       "id": "hrodmir-weapons-rack",
@@ -2406,7 +2976,27 @@
       "spriteIds": {
         "0": 28944
       },
-      "sprite": "assets/furniture/incomprehensible-riches-0.png"
+      "sprite": "assets/furniture/incomprehensible-riches-0.png",
+      "anim": {
+        "0": {
+          "frames": 12,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 1200
+        }
+      }
     },
     {
       "id": "king-tibianus-bust",
@@ -2458,7 +3048,25 @@
       "spriteIds": {
         "0": 34309
       },
-      "sprite": "assets/furniture/kitchen-clock-0.png"
+      "sprite": "assets/furniture/kitchen-clock-0.png",
+      "anim": {
+        "0": {
+          "frames": 10,
+          "durations": [
+            100,
+            100,
+            100,
+            300,
+            100,
+            100,
+            100,
+            100,
+            300,
+            100
+          ],
+          "total": 1400
+        }
+      }
     },
     {
       "id": "kitchen-lamp",
@@ -2608,7 +3216,33 @@
       "spriteIds": {
         "0": 39508
       },
-      "sprite": "assets/furniture/knightly-guard-0.png"
+      "sprite": "assets/furniture/knightly-guard-0.png",
+      "anim": {
+        "0": {
+          "frames": 18,
+          "durations": [
+            1000,
+            100,
+            500,
+            100,
+            200,
+            100,
+            1000,
+            100,
+            2000,
+            100,
+            200,
+            100,
+            100,
+            800,
+            100,
+            100,
+            2000,
+            100
+          ],
+          "total": 8700
+        }
+      }
     },
     {
       "id": "knightly-sword-lamp",
@@ -2683,7 +3317,21 @@
       "spriteIds": {
         "0": 37187
       },
-      "sprite": "assets/furniture/kraken-buoy-lamp-0.png"
+      "sprite": "assets/furniture/kraken-buoy-lamp-0.png",
+      "anim": {
+        "0": {
+          "frames": 6,
+          "durations": [
+            150,
+            150,
+            150,
+            150,
+            150,
+            150
+          ],
+          "total": 900
+        }
+      }
     },
     {
       "id": "kraken-shelf",
@@ -2891,7 +3539,33 @@
         "0": 23440,
         "90": 23441
       },
-      "sprite": "assets/furniture/lit-protectress-lamp-0.png"
+      "sprite": "assets/furniture/lit-protectress-lamp-0.png",
+      "anim": {
+        "0": {
+          "frames": 6,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 600
+        },
+        "90": {
+          "frames": 6,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 600
+        }
+      }
     },
     {
       "id": "lit-skull-lamp",
@@ -2916,7 +3590,19 @@
       "spriteIds": {
         "0": 24435
       },
-      "sprite": "assets/furniture/lit-skull-lamp-0.png"
+      "sprite": "assets/furniture/lit-skull-lamp-0.png",
+      "anim": {
+        "0": {
+          "frames": 4,
+          "durations": [
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 400
+        }
+      }
     },
     {
       "id": "little-big-flower-lamp",
@@ -3147,7 +3833,29 @@
         "90": 35183,
         "180": 35184
       },
-      "sprite": "assets/furniture/metal-wall-lamp-0.png"
+      "sprite": "assets/furniture/metal-wall-lamp-0.png",
+      "anim": {
+        "90": {
+          "frames": 4,
+          "durations": [
+            200,
+            200,
+            200,
+            200
+          ],
+          "total": 800
+        },
+        "180": {
+          "frames": 4,
+          "durations": [
+            200,
+            200,
+            200,
+            200
+          ],
+          "total": 800
+        }
+      }
     },
     {
       "id": "midnight-panther-rug",
@@ -3255,7 +3963,69 @@
         "0": 31955,
         "90": 31956
       },
-      "sprite": "assets/furniture/monkey-0.png"
+      "sprite": "assets/furniture/monkey-0.png",
+      "anim": {
+        "0": {
+          "frames": 16,
+          "durations": [
+            100,
+            150,
+            200,
+            150,
+            100,
+            150,
+            200,
+            150,
+            100,
+            150,
+            200,
+            150,
+            100,
+            150,
+            200,
+            150
+          ],
+          "total": 2400
+        },
+        "90": {
+          "frames": 32,
+          "durations": [
+            100,
+            100,
+            100,
+            150,
+            100,
+            150,
+            200,
+            150,
+            100,
+            150,
+            200,
+            150,
+            100,
+            150,
+            250,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            300,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            500,
+            100,
+            100,
+            100
+          ],
+          "total": 4450
+        }
+      }
     },
     {
       "id": "moon-carpet",
@@ -3386,7 +4156,33 @@
       "spriteIds": {
         "0": 37211
       },
-      "sprite": "assets/furniture/octoputz-0.png"
+      "sprite": "assets/furniture/octoputz-0.png",
+      "anim": {
+        "0": {
+          "frames": 18,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            500,
+            100,
+            200,
+            500,
+            100,
+            100,
+            500,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            1000
+          ],
+          "total": 4000
+        }
+      }
     },
     {
       "id": "opulent-carpet",
@@ -3538,7 +4334,27 @@
       "spriteIds": {
         "0": 37272
       },
-      "sprite": "assets/furniture/oven-0.png"
+      "sprite": "assets/furniture/oven-0.png",
+      "anim": {
+        "0": {
+          "frames": 12,
+          "durations": [
+            3000,
+            20,
+            20,
+            100,
+            100,
+            100,
+            200,
+            200,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 4140
+        }
+      }
     },
     {
       "id": "owin-rug",
@@ -3642,7 +4458,21 @@
       "spriteIds": {
         "0": 24432
       },
-      "sprite": "assets/furniture/parrot-0.png"
+      "sprite": "assets/furniture/parrot-0.png",
+      "anim": {
+        "0": {
+          "frames": 6,
+          "durations": [
+            100,
+            100,
+            350,
+            100,
+            100,
+            350
+          ],
+          "total": 1100
+        }
+      }
     },
     {
       "id": "rolled-up-opulent-carpet",
@@ -3746,7 +4576,36 @@
       "spriteIds": {
         "0": 42342
       },
-      "sprite": "assets/furniture/pile-of-riches-0.png"
+      "sprite": "assets/furniture/pile-of-riches-0.png",
+      "anim": {
+        "0": {
+          "frames": 21,
+          "durations": [
+            1750,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            200,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 3850
+        }
+      }
     },
     {
       "id": "pink-roses",
@@ -3877,7 +4736,28 @@
       "spriteIds": {
         "0": 31947
       },
-      "sprite": "assets/furniture/pirate-skeleton-cage-0.png"
+      "sprite": "assets/furniture/pirate-skeleton-cage-0.png",
+      "anim": {
+        "0": {
+          "frames": 13,
+          "durations": [
+            3500,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 4700
+        }
+      }
     },
     {
       "id": "pirate-treasure-chest",
@@ -3904,7 +4784,43 @@
         "0": 31936,
         "90": 31935
       },
-      "sprite": "assets/furniture/pirate-treasure-chest-0.png"
+      "sprite": "assets/furniture/pirate-treasure-chest-0.png",
+      "anim": {
+        "0": {
+          "frames": 11,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            800,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 1800
+        },
+        "90": {
+          "frames": 11,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            800,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 1800
+        }
+      }
     },
     {
       "id": "pirate-treasure-map",
@@ -4006,7 +4922,37 @@
         "0": 35949,
         "90": 35969
       },
-      "sprite": "assets/furniture/portable-aqueduct-0.png"
+      "sprite": "assets/furniture/portable-aqueduct-0.png",
+      "anim": {
+        "0": {
+          "frames": 8,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 800
+        },
+        "90": {
+          "frames": 8,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 800
+        }
+      }
     },
     {
       "id": "purple-flower-lamp",
@@ -4212,7 +5158,23 @@
       "spriteIds": {
         "0": 42345
       },
-      "sprite": "assets/furniture/scales-wall-lamp-0.png"
+      "sprite": "assets/furniture/scales-wall-lamp-0.png",
+      "anim": {
+        "0": {
+          "frames": 8,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 800
+        }
+      }
     },
     {
       "id": "sculpture-of-a-fox",
@@ -4237,7 +5199,29 @@
       "spriteIds": {
         "0": 37811
       },
-      "sprite": "assets/furniture/sculpture-of-a-fox-0.png"
+      "sprite": "assets/furniture/sculpture-of-a-fox-0.png",
+      "anim": {
+        "0": {
+          "frames": 14,
+          "durations": [
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150,
+            150
+          ],
+          "total": 2100
+        }
+      }
     },
     {
       "id": "sculpture-of-a-noblewoman",
@@ -4316,7 +5300,22 @@
       "spriteIds": {
         "0": 42300
       },
-      "sprite": "assets/furniture/sea-devil-wall-lamp-0.png"
+      "sprite": "assets/furniture/sea-devil-wall-lamp-0.png",
+      "anim": {
+        "0": {
+          "frames": 7,
+          "durations": [
+            120,
+            120,
+            120,
+            120,
+            120,
+            120,
+            120
+          ],
+          "total": 840
+        }
+      }
     },
     {
       "id": "seafood-bucket",
@@ -4366,7 +5365,23 @@
       "spriteIds": {
         "0": 42292
       },
-      "sprite": "assets/furniture/seashell-lamp-0.png"
+      "sprite": "assets/furniture/seashell-lamp-0.png",
+      "anim": {
+        "0": {
+          "frames": 8,
+          "durations": [
+            120,
+            120,
+            120,
+            120,
+            120,
+            120,
+            120,
+            120
+          ],
+          "total": 960
+        }
+      }
     },
     {
       "id": "shaggy-carpet",
@@ -4701,7 +5716,23 @@
       "spriteIds": {
         "0": 42298
       },
-      "sprite": "assets/furniture/tentacle-lamp-0.png"
+      "sprite": "assets/furniture/tentacle-lamp-0.png",
+      "anim": {
+        "0": {
+          "frames": 8,
+          "durations": [
+            120,
+            120,
+            120,
+            120,
+            120,
+            120,
+            120,
+            120
+          ],
+          "total": 960
+        }
+      }
     },
     {
       "id": "terrarium-snake",
@@ -4751,7 +5782,23 @@
       "spriteIds": {
         "0": 26078
       },
-      "sprite": "assets/furniture/terrarium-spider-0.png"
+      "sprite": "assets/furniture/terrarium-spider-0.png",
+      "anim": {
+        "0": {
+          "frames": 8,
+          "durations": [
+            1750,
+            100,
+            100,
+            100,
+            850,
+            100,
+            100,
+            100
+          ],
+          "total": 3200
+        }
+      }
     },
     {
       "id": "tibia-streets-painting",
@@ -4801,7 +5848,21 @@
       "spriteIds": {
         "0": 27673
       },
-      "sprite": "assets/furniture/torch-of-change-0.png"
+      "sprite": "assets/furniture/torch-of-change-0.png",
+      "anim": {
+        "0": {
+          "frames": 6,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 600
+        }
+      }
     },
     {
       "id": "turquoise-flower-lamp",
@@ -4878,7 +5939,23 @@
       "spriteIds": {
         "0": 25210
       },
-      "sprite": "assets/furniture/vengothic-lamp-0.png"
+      "sprite": "assets/furniture/vengothic-lamp-0.png",
+      "anim": {
+        "0": {
+          "frames": 8,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 800
+        }
+      }
     },
     {
       "id": "venorean-table-clock",
@@ -5259,7 +6336,27 @@
       "spriteIds": {
         "0": 39805
       },
-      "sprite": "assets/furniture/water-nymph-0.png"
+      "sprite": "assets/furniture/water-nymph-0.png",
+      "anim": {
+        "0": {
+          "frames": 12,
+          "durations": [
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100,
+            100
+          ],
+          "total": 1200
+        }
+      }
     },
     {
       "id": "wheat-carpet",
@@ -8510,7 +9607,31 @@
         "0": 28687,
         "90": 28686
       },
-      "sprite": "assets/furniture/skeletal-cabinet-0.png"
+      "sprite": "assets/furniture/skeletal-cabinet-0.png",
+      "anim": {
+        "0": {
+          "frames": 5,
+          "durations": [
+            3500,
+            100,
+            100,
+            3500,
+            100
+          ],
+          "total": 7300
+        },
+        "90": {
+          "frames": 5,
+          "durations": [
+            3500,
+            100,
+            100,
+            3500,
+            100
+          ],
+          "total": 7300
+        }
+      }
     },
     {
       "id": "skeletal-chair",
@@ -9687,7 +10808,29 @@
         "0": 25183,
         "90": 25182
       },
-      "sprite": "assets/furniture/gilded-imbuing-shrine-0.png"
+      "sprite": "assets/furniture/gilded-imbuing-shrine-0.png",
+      "anim": {
+        "0": {
+          "frames": 4,
+          "durations": [
+            500,
+            200,
+            200,
+            500
+          ],
+          "total": 1400
+        },
+        "90": {
+          "frames": 4,
+          "durations": [
+            500,
+            200,
+            200,
+            500
+          ],
+          "total": 1400
+        }
+      }
     },
     {
       "id": "imbuing-shrine",
@@ -9714,7 +10857,29 @@
         "0": 25175,
         "90": 25174
       },
-      "sprite": "assets/furniture/imbuing-shrine-0.png"
+      "sprite": "assets/furniture/imbuing-shrine-0.png",
+      "anim": {
+        "0": {
+          "frames": 4,
+          "durations": [
+            500,
+            200,
+            200,
+            500
+          ],
+          "total": 1400
+        },
+        "90": {
+          "frames": 4,
+          "durations": [
+            500,
+            200,
+            200,
+            500
+          ],
+          "total": 1400
+        }
+      }
     },
     {
       "id": "mailbox",

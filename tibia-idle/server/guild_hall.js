@@ -67,7 +67,8 @@ async function state(db, token, charId) {
     furniture: Catalog.furniture.filter(Properties.furnitureReady).map((d) => ({ id: d.id, name: d.name,
       price: d.price, width: d.width, height: d.height, rotations: d.rotations, kind: d.kind, sprite: d.sprite,
       category: d.category, placement: d.placement, blocking: d.blocking, spriteIds: d.spriteIds,
-      unfoldsTo: d.unfoldsTo, unfoldedSprite: d.unfoldedSprite })),
+      unfoldsTo: d.unfoldsTo, unfoldedSprite: d.unfoldedSprite,
+      anim: d.anim, unfoldedAnim: d.unfoldedAnim })),
   } };
 }
 async function mutate(db, body, lease) {

@@ -55,6 +55,16 @@ function guildHallFurnitureAt(w, x, y) {
    * posicionado sobre ele; só devolve o carpet se nada mais cobrir a célula. */
   return hits.find((item) => !item.unfolded) || hits[0] || null;
 }
+/* Frame da animação de móvel: sprite sheet horizontal com duração por
+ * frame vinda do Tibia.dat. Todas as ofertas animadas usam sync global
+ * (async=0), então o frame depende só do relógio — todas as instâncias
+ * do mesmo item animam juntas, como no client oficial. */
+function guildHallAnimFrame(anim, now) {
+  if (!anim || anim.frames < 2 || !anim.total) return 0;
+  let t = ((now % anim.total) + anim.total) % anim.total, f = 0;
+  while (f < anim.frames - 1 && t >= anim.durations[f]) { t -= anim.durations[f]; f++; }
+  return f;
+}
 function guildHallWorldSetDeco(w, on) {
   if (!guildHallWorldCurrent(w) || w.preview) return;
   const wrap = document.getElementById("scene-wrap");
@@ -161,9 +171,21 @@ function guildHallWorldDraw(w, now) {
     const def = w.definitions.find((d) => d.id === item.catalogId);
     if (!def) continue;
     const paint = () => {
-      const img = Sprites.get(item.unfolded && def.unfoldedSprite ? def.unfoldedSprite : `assets/furniture/${def.id}-${item.rotation}.png`);
-      if (img && img.complete && img.naturalWidth) ctx.drawImage(img, (item.x + 1) * tile - img.naturalWidth * tile / 32,
-        (item.y + 1) * tile - img.naturalHeight * tile / 32, img.naturalWidth * tile / 32, img.naturalHeight * tile / 32);
+      const anim = item.unfolded ? def.unfoldedAnim : def.anim && def.anim[String(item.rotation)];
+      let img, sx = 0, sw = 0;
+      if (anim && anim.frames > 1) {
+        img = Sprites.get(`assets/furniture/${def.id}-${item.unfolded ? "u" : item.rotation}-a.png`);
+        if (img && img.complete && img.naturalWidth) {
+          sw = img.naturalWidth / anim.frames;
+          sx = guildHallAnimFrame(anim, now) * sw;
+        }
+      } else img = Sprites.get(item.unfolded && def.unfoldedSprite ? def.unfoldedSprite : `assets/furniture/${def.id}-${item.rotation}.png`);
+      if (img && img.complete && img.naturalWidth) {
+        if (!sw) sw = img.naturalWidth;
+        ctx.drawImage(img, sx, 0, sw, img.naturalHeight,
+          (item.x + 1) * tile - sw * tile / 32, (item.y + 1) * tile - img.naturalHeight * tile / 32,
+          sw * tile / 32, img.naturalHeight * tile / 32);
+      }
     };
     if (!def.blocking && def.placement !== "wall") paint();
     else drawables.push({ tx: item.x, ty: item.y, draw: paint });
