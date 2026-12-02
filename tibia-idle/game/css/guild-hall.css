@@ -61,6 +61,8 @@
 .gh-item-menu { position: absolute; display: grid; gap: 6px; min-width: 172px; padding: 10px; border: 1px solid #9f7e42; background: #18140ff5; color: #e0c88e; box-shadow: 0 8px 30px #000b; z-index: 6; }
 .gh-item-menu strong { font-size: 12px; color: #f2e2bb; padding-bottom: 2px; border-bottom: 1px solid #4a3b22; }
 .gv-subtitle { font-size: 11px; color: #c9a961; margin: 12px 0 4px; border-top: 1px solid #3a2f1c; padding-top: 8px; }
+.gh-placed-tag { display: inline-block; padding: 4px 8px; font-size: 10px; font-weight: bold;
+  color: #9db08a; border: 1px solid rgba(140, 180, 120, .4); border-radius: 4px; white-space: nowrap; }
 .gh-item-menu button { text-align: left; font-size: 11px; }
 .gh-dummy-menu { position: absolute; bottom: 70px; left: 18px; display: grid; gap: 12px; padding: 16px; max-width: 320px; border: 1px solid #9f7e42; background: #18140ff5; color: #e0c88e; box-shadow: 0 8px 30px #000b; z-index: 3; }
 .gh-train-roster { display: grid; gap: 8px; font-size: 11px; color: #e5dcc7; }
