@@ -49,6 +49,22 @@ ctx.guildHallWorldCall = async () => w.data;
   ctx.guildHallWorldWalkPreview(w);
   assert.equal(w.data.self.x, 5); assert.equal(w.data.self.facing, "e");
   assert.equal(w.actors.get(1).x, 5); assert.equal(w.actors.get(1).fromX, 4);
+  const tpl = { spawn: { x: 0, y: 0 }, exit: { x: 0, y: 1 }, services: [], floor: 7,
+    walkable: [{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 }, { x: 2, y: 1 }],
+    decorable: [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 }, { x: 2, y: 1 }], wallSlots: [{ x: 3, y: 0 }] };
+  const defs = [{ id: "d1", width: 1, height: 1, placement: "floor", rotations: [0], blocking: true },
+    { id: "w1", width: 1, height: 1, placement: "wall", rotations: [0], blocking: false }];
+  w.definitions = defs; w.data.template = tpl;
+  w.data.hall.furniture = [{ id: "f1", catalogId: "d1", status: "placed", x: 1, y: 0, rotation: 0 }];
+  const ghost = (def, x, y, item) => ctx.guildHallPlacementCheck(w, item || { id: "f2", catalogId: def.id, status: "stored", rotation: 0 }, def, x, y, 4, 4);
+  assert(ghost(defs[0], 2, 0), "célula decorable livre aceita");
+  assert(!ghost(defs[0], 1, 0), "célula ocupada recusa");
+  assert(!ghost(defs[0], 0, 0), "célula protegida (spawn) recusa");
+  assert(!ghost(defs[0], 0, 1), "célula protegida (exit) recusa");
+  assert(ghost(defs[1], 3, 0), "wall slot aceita item de parede");
+  assert(!ghost(defs[1], 2, 0), "parede fora do slot recusa");
+  assert(!ghost(defs[0], 9, 9), "fora do mapa recusa");
+  assert(ctx.guildHallPlacementCheck(w, w.data.hall.furniture[0], defs[0], 1, 0, 4, 4), "mover o próprio item não colide consigo");
   w.preview = false; w.canManage = false;
   w.canManage = true;
   assert.equal(ctx.guildHallPendingKey(w), ctx.guildHallPendingKey(Object.assign({}, w, { characterId: 4 })), "pending purchase belongs to the account, not the pilot");
@@ -70,6 +86,7 @@ ctx.guildHallWorldCall = async () => w.data;
   const world = fs.readFileSync(path.join(__dirname, "../game/js/guild-hall-world.js"), "utf8");
   assert(world.includes("!isPreview && (G.combat || G.training)"), "preview must open regardless of combat/training");
   assert(world.includes("if (!w.preview) { G.guildHall = w; G.paused = true; }"), "preview must not pause or hijack the game");
+  assert(world.includes("onmousemove") && world.includes("guildHallWorldDrawGhost"), "editor ghost must track hover and draw");
   const game = fs.readFileSync(path.join(__dirname, "../game/js/game.js"), "utf8");
   const branch = game.indexOf("} else if (G.guildHall) {");
   assert(branch > 0 && branch < game.indexOf("regenInCity(G.p, dt)", branch));

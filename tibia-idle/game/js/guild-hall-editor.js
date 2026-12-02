@@ -57,6 +57,7 @@ async function guildHallEditorCommand(w, action, fields = {}) {
 function closeGuildHallEditor(w) {
   if (w.drawer) w.drawer.remove();
   w.drawer = null; w.selectedFurniture = null;
+  if (w.canvas) w.canvas.style.cursor = "";
 }
 function openGuildHallEditor(w) {
   if (!guildHallWorldCurrent(w)) return;
@@ -73,6 +74,7 @@ function renderGuildHallEditor(w) {
   const pending = guildHallPending(w), locked = w.preview || !w.canManage || w.editorBusy || !!pending;
   const selected = w.data.hall.furniture.find((f) => f.id === w.selectedFurniture);
   const selectedDef = selected && w.definitions.find((d) => d.id === selected.catalogId);
+  if (w.canvas) w.canvas.style.cursor = selectedDef ? "crosshair" : "";
   const nextTemplate = !w.preview && w.data.hall ? (w.templates || []).find((t) => t.stage === w.data.hall.stage + 1 && t.published && Number.isInteger(t.price)) : null;
   w.drawer.innerHTML = `<div class="gh-drawer-title"><strong>Guild Store & Decoração</strong><button type="button" data-gh-drawer-close aria-label="Fechar loja">Fechar</button></div>
     <div class="gh-drawer-tabs"><button type="button" data-gh-tab="store" aria-pressed="${w.editorTab === "store"}">Store</button><button type="button" data-gh-tab="storage" aria-pressed="${w.editorTab === "storage"}">Armazém (${w.data.hall.furniture.length})</button></div>
@@ -121,4 +123,58 @@ function guildHallEditorPlace(w, x, y) {
   guildHallEditorCommand(w, item.status === "placed" ? "move" : "place", { furniture_id: item.id,
     x, y, z: w.data.template.floor, rotation: item.rotation == null ? def.rotations[0] : item.rotation });
   return true;
+}
+/* Validação cliente da pegada — espelha validateLayout do servidor
+ * (camada wall/floor, slots, células protegidas e sobreposição), sem o
+ * teste de acessibilidade que fica a cargo do servidor. */
+function guildHallPlacementCheck(w, item, def, gx, gy, cols, rows) {
+  const key = (p) => `${p.x},${p.y}`, wall = def.placement === "wall";
+  const template = w.data.template;
+  let slotList = wall ? template.wallSlots || [] : template.decorable || template.walkable;
+  if (wall && !slotList.length && Array.isArray(template.walkable)) {
+    const walk = new Set(template.walkable.map(key));
+    slotList = []; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!walk.has(`${x},${y}`)) slotList.push({ x, y });
+  }
+  const slots = new Set(slotList.map(key));
+  const protectedCells = new Set([template.spawn, template.exit, ...(template.services || [])].filter(Boolean).map(key));
+  const occupied = new Set();
+  for (const other of w.data.hall.furniture) {
+    if (other.status !== "placed" || other.id === item.id) continue;
+    const od = w.definitions.find((d) => d.id === other.catalogId);
+    if (!od) continue;
+    const orot = other.rotation === 90 || other.rotation === 270;
+    const ow = orot ? od.height : od.width, oh = orot ? od.width : od.height;
+    const layer = od.placement === "wall" ? "wall:" : "floor:";
+    for (let yy = other.y; yy < other.y + oh; yy++) for (let xx = other.x; xx < other.x + ow; xx++) occupied.add(layer + xx + "," + yy);
+  }
+  const rotation = item.rotation == null ? def.rotations[0] : item.rotation;
+  const rotated = rotation === 90 || rotation === 270;
+  const fw = rotated ? def.height : def.width, fh = rotated ? def.width : def.height;
+  for (let yy = gy; yy < gy + fh; yy++) for (let xx = gx; xx < gx + fw; xx++) {
+    const k = `${xx},${yy}`;
+    if (xx < 0 || yy < 0 || xx >= cols || yy >= rows || !slots.has(k) || protectedCells.has(k) || occupied.has((wall ? "wall:" : "floor:") + k)) return false;
+  }
+  return true;
+}
+function guildHallWorldDrawGhost(w, ctx, tile, cols, rows) {
+  const item = w.data.hall.furniture.find((f) => f.id === w.selectedFurniture);
+  const def = item && w.definitions.find((d) => d.id === item.catalogId);
+  if (!def || !w.hover) return;
+  const rotation = item.rotation == null ? def.rotations[0] : item.rotation;
+  const rotated = rotation === 90 || rotation === 270;
+  const fw = rotated ? def.height : def.width, fh = rotated ? def.width : def.height;
+  const ok = guildHallPlacementCheck(w, item, def, w.hover.x, w.hover.y, cols, rows);
+  const img = Sprites.get(`assets/furniture/${def.id}-${rotation}.png`);
+  if (img && img.complete && img.naturalWidth) {
+    ctx.save(); ctx.globalAlpha = 0.45;
+    ctx.drawImage(img, (w.hover.x + 1) * tile - img.naturalWidth * tile / 32, (w.hover.y + 1) * tile - img.naturalHeight * tile / 32,
+      img.naturalWidth * tile / 32, img.naturalHeight * tile / 32);
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.fillStyle = ok ? "rgba(110,232,74,.14)" : "rgba(255,90,74,.14)";
+  ctx.strokeStyle = ok ? "#6ee84a" : "#ff5a4a"; ctx.lineWidth = 2;
+  ctx.fillRect(w.hover.x * tile, w.hover.y * tile, fw * tile, fh * tile);
+  ctx.strokeRect(w.hover.x * tile + 1, w.hover.y * tile + 1, fw * tile - 2, fh * tile - 2);
+  ctx.restore();
 }

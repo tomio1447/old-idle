@@ -162,6 +162,7 @@ function guildHallWorldDraw(w, now) {
     } });
   }
   drawBlockingTilesInterleaved(ctx, w.map, cols * tile, rows * tile, cols, rows, { win, drawables });
+  if (w.selectedFurniture && w.hover && !w.preview) guildHallWorldDrawGhost(w, ctx, tile, cols, rows);
   w.frame = requestAnimationFrame((t) => guildHallWorldDraw(w, t));
 }
 async function closeGuildHallWorld() {
@@ -234,6 +235,12 @@ async function openGuildHallWorld(templateId) {
       w.path = guildHallPath(w.data.template, w.data.hall, w.definitions, w.data.self, { x, y });
       if (w.preview) guildHallWorldWalkPreview(w); else guildHallWorldWalk(w);
     };
+    w.canvas.onmousemove = (event) => {
+      if (!w.view) { w.hover = null; return; }
+      const r = w.canvas.getBoundingClientRect(), v = w.view;
+      w.hover = { x: Math.floor((event.clientX - r.left - v.cameraX) / v.tile), y: Math.floor((event.clientY - r.top - v.cameraY) / v.tile) };
+    };
+    w.canvas.onmouseleave = () => { w.hover = null; };
     w.canvas.onclick = (event) => {
       if (!w.view) return;
       const r = w.canvas.getBoundingClientRect(), v = w.view;
