@@ -21,6 +21,7 @@ const MESSAGES = {
   GUILD_HALL_INVALID_QUANTITY: "Quantidade inválida ou limite de móveis atingido.",
   GUILD_HALL_INVALID_LAYOUT: "Posição inválida ou acesso essencial bloqueado.",
   GUILD_HALL_UPGRADE_UNAVAILABLE: "Esta ampliação ainda não está disponível.",
+  GUILD_HALL_ITEM_UNFOLDED: "Recolha o carpet antes de mover ou girar.",
   LEASE_REQUIRED: "Assuma o controle da conta antes de continuar.",
 };
 function errorResponse(error, code = 409) {
@@ -65,7 +66,8 @@ async function state(db, token, charId) {
       version: t.version, published: t.published, price: t.price })),
     furniture: Catalog.furniture.filter(Properties.furnitureReady).map((d) => ({ id: d.id, name: d.name,
       price: d.price, width: d.width, height: d.height, rotations: d.rotations, kind: d.kind, sprite: d.sprite,
-      category: d.category, placement: d.placement, blocking: d.blocking, spriteIds: d.spriteIds })),
+      category: d.category, placement: d.placement, blocking: d.blocking, spriteIds: d.spriteIds,
+      unfoldsTo: d.unfoldsTo, unfoldedSprite: d.unfoldedSprite })),
   } };
 }
 async function mutate(db, body, lease) {

@@ -16,7 +16,7 @@ function guildHallPending(w, value) {
   try {
     const data = JSON.parse(sessionStorage.getItem(guildHallPendingKey(w)) || "null");
     if (data && typeof data.request_id === "string" && data.request_id.length <= 80 &&
-      ["buy", "place", "move", "rotate", "store", "upgrade"].includes(data.action)) w.pendingOperation = data;
+      ["buy", "place", "move", "rotate", "store", "unfold", "fold", "upgrade"].includes(data.action)) w.pendingOperation = data;
   } catch (error) {}
   return w.pendingOperation || null;
 }
@@ -66,15 +66,20 @@ function openGuildHallItemMenu(w, item, clientX, clientY) {
   if (!def || item.status !== "placed") return;
   const stage = w.canvas.parentElement, s = stage.getBoundingClientRect();
   const menu = document.createElement("div"); menu.className = "gh-item-menu";
+  /* Carpet aberto é cobertura de piso (NotMoveable como no Tibia real):
+   * só Recolher/Guardar. Fechado e abrável ganha "Abrir aqui". */
   menu.innerHTML = `<strong>${guildEsc(def.name)}</strong>
-    <button type="button" data-act="move">Reposicionar</button>
-    ${def.rotations.length >= 2 ? '<button type="button" data-act="rotate">Rotacionar</button>' : ""}
+    ${item.unfolded ? '<button type="button" data-act="fold">Recolher</button>' : ""}
+    ${!item.unfolded ? '<button type="button" data-act="move">Reposicionar</button>' : ""}
+    ${!item.unfolded && def.rotations.length >= 2 ? '<button type="button" data-act="rotate">Rotacionar</button>' : ""}
+    ${!item.unfolded && def.unfoldsTo ? '<button type="button" data-act="unfold">Abrir aqui</button>' : ""}
     <button type="button" data-act="store">Guardar no armazém</button>
     <button type="button" data-act="close">Cancelar</button>`;
   menu.style.left = `${Math.max(4, Math.min(clientX - s.left, s.width - 190))}px`;
   menu.style.top = `${Math.max(4, Math.min(clientY - s.top, s.height - 150))}px`;
   stage.appendChild(menu); w.itemMenu = menu;
-  menu.querySelector('[data-act="move"]').onclick = () => {
+  const move = menu.querySelector('[data-act="move"]');
+  if (move) move.onclick = () => {
     w.selectedFurniture = item.id; closeGuildHallItemMenu(w);
     if (w.drawer) renderGuildHallEditor(w); else if (w.canvas) w.canvas.style.cursor = "crosshair";
     guildHallWorldStatus(w, "Reposicionar: clique no mapa na nova posição.");
@@ -87,6 +92,14 @@ function openGuildHallItemMenu(w, item, clientX, clientY) {
     closeGuildHallItemMenu(w);
     const rotation = def.rotations[(def.rotations.indexOf(item.rotation) + 1) % def.rotations.length];
     guildHallEditorCommand(w, "rotate", { furniture_id: item.id, x: item.x, y: item.y, z: item.z, rotation });
+  };
+  const unfold = menu.querySelector('[data-act="unfold"]');
+  if (unfold) unfold.onclick = () => {
+    closeGuildHallItemMenu(w); guildHallEditorCommand(w, "unfold", { furniture_id: item.id });
+  };
+  const fold = menu.querySelector('[data-act="fold"]');
+  if (fold) fold.onclick = () => {
+    closeGuildHallItemMenu(w); guildHallEditorCommand(w, "fold", { furniture_id: item.id });
   };
   menu.querySelector('[data-act="close"]').onclick = () => closeGuildHallItemMenu(w);
 }
@@ -126,7 +139,7 @@ function renderGuildHallEditor(w) {
     <label class="gh-search">Buscar<input type="search" data-gh-search value="${guildEsc(search)}" maxlength="80" placeholder="Nome do móvel"></label>
     <label class="gh-search">Categoria<select data-gh-category><option value="all">Todas</option>${[...new Set(w.definitions.map((d) => d.category).filter(Boolean))].map((c) => `<option value="${guildEsc(c)}" ${c === category ? "selected" : ""}>${guildEsc(c)}</option>`).join("")}</select></label>
     <div class="gh-catalog">${w.editorTab === "store" ? definitions.map((d) => `<article><img loading="lazy" src="${guildEsc(d.sprite)}" alt=""><div><strong>${guildEsc(d.name)}</strong><small>${fmtFull(d.price)} TC · +1 Guild Point</small><span>${d.kind === "dummy" ? `+${Math.round((Number(w.dummyBonus) || 0) * 100)} pp por dummy adquirido · ilimitado` : d.placement === "wall" ? "Decoração de parede" : "Decoração"}</span></div><button type="button" data-gh-buy="${guildEsc(d.id)}" ${locked ? "disabled" : ""}>Comprar</button></article>`).join("") :
-      w.data.hall.furniture.filter((f) => definitions.some((d) => d.id === f.catalogId)).map((f) => { const d = w.definitions.find((v) => v.id === f.catalogId); return `<article><img loading="lazy" src="${guildEsc(d.sprite)}" alt=""><div><strong>${guildEsc(d.name)}</strong><small>${f.status === "placed" ? `No mapa (${f.x}, ${f.y})` : "Guardado"}</small></div>${f.status === "placed" ? '<span class="gh-placed-tag">Já posicionado</span>' : `<button type="button" data-gh-select="${guildEsc(f.id)}" ${locked ? "disabled" : ""}>Selecionar</button>`}</article>`; }).join("") || '<p class="gh-notice">Nenhum móvel neste filtro.</p>'}</div>`;
+      w.data.hall.furniture.filter((f) => definitions.some((d) => d.id === f.catalogId)).map((f) => { const d = w.definitions.find((v) => v.id === f.catalogId); return `<article><img loading="lazy" src="${guildEsc(d.sprite)}" alt=""><div><strong>${guildEsc(d.name)}</strong><small>${f.status === "placed" ? `No mapa (${f.x}, ${f.y})${f.unfolded ? " · aberto" : ""}` : "Guardado"}</small></div>${f.status === "placed" ? `<span class="gh-placed-tag">${f.unfolded ? "Aberto no mapa" : "Já posicionado"}</span>` : `<button type="button" data-gh-select="${guildEsc(f.id)}" ${locked ? "disabled" : ""}>Selecionar</button>`}</article>`; }).join("") || '<p class="gh-notice">Nenhum móvel neste filtro.</p>'}</div>`;
   w.drawer.querySelector("[data-gh-drawer-close]").onclick = () => closeGuildHallEditor(w);
   for (const button of w.drawer.querySelectorAll("[data-gh-tab]")) button.onclick = () => { w.editorTab = button.dataset.ghTab; renderGuildHallEditor(w); };
   w.drawer.querySelector("[data-gh-search]").onchange = (event) => { w.editorSearch = event.target.value; renderGuildHallEditor(w); };
@@ -179,7 +192,8 @@ function guildHallPlacementCheck(w, item, def, gx, gy, cols, rows) {
   for (const other of w.data.hall.furniture) {
     if (other.status !== "placed" || other.id === item.id) continue;
     const od = w.definitions.find((d) => d.id === other.catalogId);
-    if (!od) continue;
+    /* Carpet aberto não ocupa a célula — espelha o validateLayout do servidor. */
+    if (!od || (other.unfolded && od.unfoldsTo)) continue;
     const orot = other.rotation === 90 || other.rotation === 270;
     const ow = orot ? od.height : od.width, oh = orot ? od.width : od.height;
     const layer = od.placement === "wall" ? "wall:" : "floor:";

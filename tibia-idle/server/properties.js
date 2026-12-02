@@ -71,6 +71,9 @@ function validateLayout(template, items, definitions) {
     if (item.status !== "placed") continue;
     const def = definitions.find((d) => d.id === item.catalogId);
     if (!furnitureReady(def) || !validPoint(item, template) || !def.rotations.includes(item.rotation)) return false;
+    /* Carpet aberto é cobertura de piso (GroundBorder): não ocupa a célula —
+     * outros móveis podem ser posicionados por cima dele. */
+    if (item.unfolded && def.unfoldsTo) continue;
     const cells = footprint(item, def);
     for (const p of cells) {
       const k = key(p);
@@ -123,14 +126,24 @@ function reduce(guild, member, hall, command, catalog = Catalog, now = Date.now(
       for (let i = 0; i < command.quantity; i++) next.furniture.push({ id: crypto.randomUUID(), catalogId: def.id,
         status: "stored", purchasedAt: now, purchasedBy: member.account_id });
       detail = `Guild Store: ${command.quantity} x ${def.id}`;
-    } else if (["place", "move", "rotate", "store"].includes(command.action)) {
+    } else if (["place", "move", "rotate", "store", "unfold", "fold"].includes(command.action)) {
       const item = next.furniture.find((f) => f.id === command.furnitureId);
       if (!item) return fail("GUILD_HALL_FURNITURE_NOT_FOUND");
       if (command.action === "store") {
         item.status = "stored";
-        for (const k of ["x", "y", "z", "rotation"]) delete item[k];
+        for (const k of ["x", "y", "z", "rotation", "unfolded"]) delete item[k];
+      } else if (command.action === "unfold" || command.action === "fold") {
+        /* Carpet: abrir vira cobertura de piso (NotMoveable no cliente
+         * Tibia — precisa recolher antes de mover ou guardar posição). */
+        const def = catalog.furniture.find((d) => d.id === item.catalogId);
+        if (item.status !== "placed" || !def || !def.unfoldsTo) return fail("GUILD_HALL_ITEM_UNAVAILABLE");
+        if (command.action === "unfold" ? item.unfolded : !item.unfolded) return fail("GUILD_HALL_INVALID_LAYOUT");
+        if (command.action === "unfold") item.unfolded = true; else delete item.unfolded;
+        /* Recolher devolve a ocupação: rejeita se houver móvel sobre o carpet. */
+        if (!validateLayout(template, next.furniture, catalog.furniture)) return fail("GUILD_HALL_INVALID_LAYOUT");
       } else {
         if (command.action !== "place" && item.status !== "placed") return fail("GUILD_HALL_NOT_PLACED");
+        if (item.unfolded) return fail("GUILD_HALL_ITEM_UNFOLDED");
         Object.assign(item, { status: "placed", x: command.x, y: command.y, z: command.z, rotation: command.rotation });
         if (!validateLayout(template, next.furniture, catalog.furniture)) return fail("GUILD_HALL_INVALID_LAYOUT");
       }

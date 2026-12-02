@@ -203,7 +203,9 @@
       "spriteIds": {
         "0": 23710
       },
-      "sprite": "assets/furniture/azure-carpet-0.png"
+      "sprite": "assets/furniture/azure-carpet-0.png",
+      "unfoldsTo": 23716,
+      "unfoldedSprite": "assets/furniture/azure-carpet-u.png"
     },
     {
       "id": "baby-bonelord",
@@ -403,7 +405,9 @@
       "spriteIds": {
         "0": 23433
       },
-      "sprite": "assets/furniture/bamboo-mat-0.png"
+      "sprite": "assets/furniture/bamboo-mat-0.png",
+      "unfoldsTo": 23455,
+      "unfoldedSprite": "assets/furniture/bamboo-mat-u.png"
     },
     {
       "id": "barrel",
@@ -838,7 +842,9 @@
       "spriteIds": {
         "0": 24417
       },
-      "sprite": "assets/furniture/colourful-carpet-0.png"
+      "sprite": "assets/furniture/colourful-carpet-0.png",
+      "unfoldsTo": 24424,
+      "unfoldedSprite": "assets/furniture/colourful-carpet-u.png"
     },
     {
       "id": "colourful-pom-pom-carpet",
@@ -863,7 +869,9 @@
       "spriteIds": {
         "0": 35889
       },
-      "sprite": "assets/furniture/colourful-pom-pom-carpet-0.png"
+      "sprite": "assets/furniture/colourful-pom-pom-carpet-0.png",
+      "unfoldsTo": 35890,
+      "unfoldedSprite": "assets/furniture/colourful-pom-pom-carpet-u.png"
     },
     {
       "id": "crested-carpet",
@@ -888,7 +896,9 @@
       "spriteIds": {
         "0": 26152
       },
-      "sprite": "assets/furniture/crested-carpet-0.png"
+      "sprite": "assets/furniture/crested-carpet-0.png",
+      "unfoldsTo": 26153,
+      "unfoldedSprite": "assets/furniture/crested-carpet-u.png"
     },
     {
       "id": "crimson-carpet",
@@ -913,7 +923,9 @@
       "spriteIds": {
         "0": 23707
       },
-      "sprite": "assets/furniture/crimson-carpet-0.png"
+      "sprite": "assets/furniture/crimson-carpet-0.png",
+      "unfoldsTo": 23715,
+      "unfoldedSprite": "assets/furniture/crimson-carpet-u.png"
     },
     {
       "id": "crystal-lamp",
@@ -988,7 +1000,9 @@
       "spriteIds": {
         "0": 23713
       },
-      "sprite": "assets/furniture/dark-parquet-0.png"
+      "sprite": "assets/furniture/dark-parquet-0.png",
+      "unfoldsTo": 23719,
+      "unfoldedSprite": "assets/furniture/dark-parquet-u.png"
     },
     {
       "id": "decorated-carpet",
@@ -1013,7 +1027,9 @@
       "spriteIds": {
         "0": 26154
       },
-      "sprite": "assets/furniture/decorated-carpet-0.png"
+      "sprite": "assets/furniture/decorated-carpet-0.png",
+      "unfoldsTo": 26155,
+      "unfoldedSprite": "assets/furniture/decorated-carpet-u.png"
     },
     {
       "id": "demon-baller",
@@ -1142,7 +1158,9 @@
       "spriteIds": {
         "0": 24420
       },
-      "sprite": "assets/furniture/diamond-carpet-0.png"
+      "sprite": "assets/furniture/diamond-carpet-0.png",
+      "unfoldsTo": 24428,
+      "unfoldedSprite": "assets/furniture/diamond-carpet-u.png"
     },
     {
       "id": "djinn-lamp",
@@ -1294,7 +1312,9 @@
       "spriteIds": {
         "0": 23711
       },
-      "sprite": "assets/furniture/emerald-carpet-0.png"
+      "sprite": "assets/furniture/emerald-carpet-0.png",
+      "unfoldsTo": 23717,
+      "unfoldedSprite": "assets/furniture/emerald-carpet-u.png"
     },
     {
       "id": "fennec",
@@ -1712,7 +1732,9 @@
       "spriteIds": {
         "0": 24416
       },
-      "sprite": "assets/furniture/flowery-carpet-0.png"
+      "sprite": "assets/furniture/flowery-carpet-0.png",
+      "unfoldsTo": 24425,
+      "unfoldedSprite": "assets/furniture/flowery-carpet-u.png"
     },
     {
       "id": "flowery-grass",
@@ -1737,7 +1759,9 @@
       "spriteIds": {
         "0": 39797
       },
-      "sprite": "assets/furniture/flowery-grass-0.png"
+      "sprite": "assets/furniture/flowery-grass-0.png",
+      "unfoldsTo": 39798,
+      "unfoldedSprite": "assets/furniture/flowery-grass-u.png"
     },
     {
       "id": "fluorescent-fungi",
@@ -1864,7 +1888,9 @@
       "spriteIds": {
         "0": 24419
       },
-      "sprite": "assets/furniture/fur-carpet-0.png"
+      "sprite": "assets/furniture/fur-carpet-0.png",
+      "unfoldsTo": 24427,
+      "unfoldedSprite": "assets/furniture/fur-carpet-u.png"
     },
     {
       "id": "gloomy-poisonous-fungi",
@@ -2118,7 +2144,9 @@
       "spriteIds": {
         "0": 37019
       },
-      "sprite": "assets/furniture/grass-0.png"
+      "sprite": "assets/furniture/grass-0.png",
+      "unfoldsTo": 37020,
+      "unfoldedSprite": "assets/furniture/grass-u.png"
     },
     {
       "id": "green-round-cushion",
@@ -2807,7 +2835,9 @@
       "spriteIds": {
         "0": 23712
       },
-      "sprite": "assets/furniture/light-parquet-0.png"
+      "sprite": "assets/furniture/light-parquet-0.png",
+      "unfoldsTo": 23718,
+      "unfoldedSprite": "assets/furniture/light-parquet-u.png"
     },
     {
       "id": "lit-predator-lamp",
@@ -2936,7 +2966,9 @@
       "spriteIds": {
         "0": 42338
       },
-      "sprite": "assets/furniture/loose-opulent-floor-intarsia-0.png"
+      "sprite": "assets/furniture/loose-opulent-floor-intarsia-0.png",
+      "unfoldsTo": 42339,
+      "unfoldedSprite": "assets/furniture/loose-opulent-floor-intarsia-u.png"
     },
     {
       "id": "lordly-tapestry",
@@ -3140,7 +3172,9 @@
       "spriteIds": {
         "0": 35895
       },
-      "sprite": "assets/furniture/midnight-panther-rug-0.png"
+      "sprite": "assets/furniture/midnight-panther-rug-0.png",
+      "unfoldsTo": 35896,
+      "unfoldedSprite": "assets/furniture/midnight-panther-rug-u.png"
     },
     {
       "id": "minotaur-skull",
@@ -3271,7 +3305,9 @@
       "spriteIds": {
         "0": 26118
       },
-      "sprite": "assets/furniture/mystic-carpet-0.png"
+      "sprite": "assets/furniture/mystic-carpet-0.png",
+      "unfoldsTo": 26119,
+      "unfoldedSprite": "assets/furniture/mystic-carpet-u.png"
     },
     {
       "id": "natural-pom-pom-carpet",
@@ -3296,7 +3332,9 @@
       "spriteIds": {
         "0": 35891
       },
-      "sprite": "assets/furniture/natural-pom-pom-carpet-0.png"
+      "sprite": "assets/furniture/natural-pom-pom-carpet-0.png",
+      "unfoldsTo": 35892,
+      "unfoldedSprite": "assets/furniture/natural-pom-pom-carpet-u.png"
     },
     {
       "id": "night-sky-carpet",
@@ -3321,7 +3359,9 @@
       "spriteIds": {
         "0": 24422
       },
-      "sprite": "assets/furniture/night-sky-carpet-0.png"
+      "sprite": "assets/furniture/night-sky-carpet-0.png",
+      "unfoldsTo": 24430,
+      "unfoldedSprite": "assets/furniture/night-sky-carpet-u.png"
     },
     {
       "id": "octoputz",
@@ -3471,7 +3511,9 @@
       "spriteIds": {
         "0": 42336
       },
-      "sprite": "assets/furniture/opulent-wood-floor-planks-0.png"
+      "sprite": "assets/furniture/opulent-wood-floor-planks-0.png",
+      "unfoldsTo": 42337,
+      "unfoldedSprite": "assets/furniture/opulent-wood-floor-planks-u.png"
     },
     {
       "id": "oven",
@@ -3521,7 +3563,9 @@
       "spriteIds": {
         "0": 35893
       },
-      "sprite": "assets/furniture/owin-rug-0.png"
+      "sprite": "assets/furniture/owin-rug-0.png",
+      "unfoldsTo": 35894,
+      "unfoldedSprite": "assets/furniture/owin-rug-u.png"
     },
     {
       "id": "painting-of-tibiasula",
@@ -3623,7 +3667,9 @@
       "spriteIds": {
         "0": 42340
       },
-      "sprite": "assets/furniture/rolled-up-opulent-carpet-0.png"
+      "sprite": "assets/furniture/rolled-up-opulent-carpet-0.png",
+      "unfoldsTo": 42341,
+      "unfoldedSprite": "assets/furniture/rolled-up-opulent-carpet-u.png"
     },
     {
       "id": "patterned-carpet",
@@ -3648,7 +3694,9 @@
       "spriteIds": {
         "0": 24421
       },
-      "sprite": "assets/furniture/patterned-carpet-0.png"
+      "sprite": "assets/furniture/patterned-carpet-0.png",
+      "unfoldsTo": 24429,
+      "unfoldedSprite": "assets/furniture/patterned-carpet-u.png"
     },
     {
       "id": "pile-of-alchemistic-books",
@@ -4085,7 +4133,9 @@
       "spriteIds": {
         "0": 35899
       },
-      "sprite": "assets/furniture/romantic-carpet-0.png"
+      "sprite": "assets/furniture/romantic-carpet-0.png",
+      "unfoldsTo": 35900,
+      "unfoldedSprite": "assets/furniture/romantic-carpet-u.png"
     },
     {
       "id": "sabertooth-skull",
@@ -4341,7 +4391,9 @@
       "spriteIds": {
         "0": 26116
       },
-      "sprite": "assets/furniture/shaggy-carpet-0.png"
+      "sprite": "assets/furniture/shaggy-carpet-0.png",
+      "unfoldsTo": 26117,
+      "unfoldedSprite": "assets/furniture/shaggy-carpet-u.png"
     },
     {
       "id": "ship-bell",
@@ -4441,7 +4493,9 @@
       "spriteIds": {
         "0": 24423
       },
-      "sprite": "assets/furniture/star-carpet-0.png"
+      "sprite": "assets/furniture/star-carpet-0.png",
+      "unfoldsTo": 24431,
+      "unfoldedSprite": "assets/furniture/star-carpet-u.png"
     },
     {
       "id": "stone-tiles",
@@ -4491,7 +4545,9 @@
       "spriteIds": {
         "0": 24418
       },
-      "sprite": "assets/furniture/striped-carpet-0.png"
+      "sprite": "assets/furniture/striped-carpet-0.png",
+      "unfoldsTo": 24426,
+      "unfoldedSprite": "assets/furniture/striped-carpet-u.png"
     },
     {
       "id": "stuffed-bear-display",
@@ -4874,7 +4930,9 @@
       "spriteIds": {
         "0": 26114
       },
-      "sprite": "assets/furniture/verdant-carpet-0.png"
+      "sprite": "assets/furniture/verdant-carpet-0.png",
+      "unfoldsTo": 26115,
+      "unfoldedSprite": "assets/furniture/verdant-carpet-u.png"
     },
     {
       "id": "violet-round-cushion",
@@ -5251,7 +5309,9 @@
       "spriteIds": {
         "0": 23432
       },
-      "sprite": "assets/furniture/white-fur-carpet-0.png"
+      "sprite": "assets/furniture/white-fur-carpet-0.png",
+      "unfoldsTo": 23454,
+      "unfoldedSprite": "assets/furniture/white-fur-carpet-u.png"
     },
     {
       "id": "white-shark-trophy",
@@ -5301,7 +5361,9 @@
       "spriteIds": {
         "0": 26123
       },
-      "sprite": "assets/furniture/wooden-planks-0.png"
+      "sprite": "assets/furniture/wooden-planks-0.png",
+      "unfoldsTo": 26122,
+      "unfoldedSprite": "assets/furniture/wooden-planks-u.png"
     },
     {
       "id": "wooden-sandals",
@@ -5353,7 +5415,9 @@
       "spriteIds": {
         "0": 23431
       },
-      "sprite": "assets/furniture/yalaharian-carpet-0.png"
+      "sprite": "assets/furniture/yalaharian-carpet-0.png",
+      "unfoldsTo": 23453,
+      "unfoldedSprite": "assets/furniture/yalaharian-carpet-u.png"
     },
     {
       "id": "yellow-roses",
@@ -5428,7 +5492,9 @@
       "spriteIds": {
         "0": 37763
       },
-      "sprite": "assets/furniture/zaoan-bamboo-tiles-1-0.png"
+      "sprite": "assets/furniture/zaoan-bamboo-tiles-1-0.png",
+      "unfoldsTo": 37764,
+      "unfoldedSprite": "assets/furniture/zaoan-bamboo-tiles-1-u.png"
     },
     {
       "id": "zaoan-bamboo-tiles-2",
@@ -5478,7 +5544,9 @@
       "spriteIds": {
         "0": 37765
       },
-      "sprite": "assets/furniture/zaoan-bamboo-tiles-3-0.png"
+      "sprite": "assets/furniture/zaoan-bamboo-tiles-3-0.png",
+      "unfoldsTo": 37766,
+      "unfoldedSprite": "assets/furniture/zaoan-bamboo-tiles-3-u.png"
     },
     {
       "id": "zaoan-bamboo-tiles-4",
@@ -5528,7 +5596,9 @@
       "spriteIds": {
         "0": 37767
       },
-      "sprite": "assets/furniture/zaoan-bamboo-tiles-5-0.png"
+      "sprite": "assets/furniture/zaoan-bamboo-tiles-5-0.png",
+      "unfoldsTo": 37768,
+      "unfoldedSprite": "assets/furniture/zaoan-bamboo-tiles-5-u.png"
     },
     {
       "id": "zaoan-bamboo-tiles-6",

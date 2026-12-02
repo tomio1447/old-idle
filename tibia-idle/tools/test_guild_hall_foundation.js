@@ -18,9 +18,10 @@ const template = { id: "small", name: "Small", published: true, version: 1, stag
 const chair = { id: "chair", published: true, price: 20, width: 1, height: 1,
   rotations: [0, 90, 180, 270], blocking: true, kind: "decoration" };
 const dummy = Object.assign({}, chair, { id: "dummy", kind: "dummy" });
+const carpet = Object.assign({}, chair, { id: "carpet", unfoldsTo: 99999, unfoldedSprite: "assets/furniture/carpet-u.png" });
 const catalog = { initialTemplate: "small", templates: [template,
   Object.assign({}, template, { id: "medium", stage: 2, price: 250,
-    decorable: points.filter((p) => p.x < 4) })], furniture: [chair, dummy] };
+    decorable: points.filter((p) => p.x < 4) })], furniture: [chair, dummy, carpet] };
 const cmd = (action, fields = {}) => Object.assign({ action, requestId: "test-request-0001", catalogVersion: 1, expectedPrice: 20 }, fields);
 const leader = { account_id: 1, guild_id: 1, rank: "leader" };
 const guild = { id: 1, coins: 1000, points: 10 };
@@ -65,6 +66,31 @@ try {
   assert.equal(Properties.validateLayout(template, wall.slice(1), [chair]), true);
   const overlapping = [Object.assign({}, wall[0]), Object.assign({}, wall[0], { id: "other" })];
   assert.equal(Properties.validateLayout(template, overlapping, [chair]), false);
+  /* Carpet unfold: abrir vira cobertura de piso — não ocupa célula, não
+   * move nem gira; recolher restaura o item rolado ocupante. */
+  const openLayout = [Object.assign({}, wall[0], { catalogId: "carpet", unfolded: true }),
+    Object.assign({}, wall[0], { id: "on-top" })];
+  assert.equal(Properties.validateLayout(template, openLayout, [chair, carpet]), true);
+  const carpetHall = Object.assign({}, hall, { revision: 900,
+    furniture: [{ id: "rug", catalogId: "carpet", status: "placed", x: 5, y: 5, z: 7, rotation: 0 },
+      { id: "seat", catalogId: "chair", status: "placed", x: 6, y: 6, z: 7, rotation: 0 }] });
+  let unfold = Properties.reduce(guild, leader, carpetHall, cmd("unfold", { furnitureId: "rug", expectedRevision: 900 }), catalog);
+  assert(unfold.ok); assert.equal(unfold.hall.furniture[0].unfolded, true);
+  assert.equal(Properties.reduce(guild, leader, unfold.hall, cmd("unfold", { furnitureId: "rug", expectedRevision: 901 }), catalog).error, "GUILD_HALL_INVALID_LAYOUT");
+  assert.equal(Properties.reduce(guild, leader, unfold.hall, cmd("move", { furnitureId: "rug", x: 0, y: 0, z: 7, rotation: 0, expectedRevision: 901 }), catalog).error, "GUILD_HALL_ITEM_UNFOLDED");
+  assert.equal(Properties.reduce(guild, leader, unfold.hall, cmd("rotate", { furnitureId: "rug", x: 5, y: 5, z: 7, rotation: 90, expectedRevision: 901 }), catalog).error, "GUILD_HALL_ITEM_UNFOLDED");
+  const over = Properties.reduce(guild, leader, unfold.hall, cmd("move", { furnitureId: "seat", x: 5, y: 5, z: 7, rotation: 0, expectedRevision: 901 }), catalog);
+  assert(over.ok);
+  /* Recolher com móvel em cima é rejeitado; libera depois de afastar. */
+  assert.equal(Properties.reduce(guild, leader, over.hall, cmd("fold", { furnitureId: "rug", expectedRevision: over.hall.revision }), catalog).error, "GUILD_HALL_INVALID_LAYOUT");
+  const back = Properties.reduce(guild, leader, over.hall, cmd("move", { furnitureId: "seat", x: 6, y: 6, z: 7, rotation: 0, expectedRevision: over.hall.revision }), catalog);
+  assert(back.ok);
+  let fold = Properties.reduce(guild, leader, back.hall, cmd("fold", { furnitureId: "rug", expectedRevision: back.hall.revision }), catalog);
+  assert(fold.ok); assert.equal(fold.hall.furniture[0].unfolded, undefined);
+  assert.equal(Properties.reduce(guild, leader, fold.hall, cmd("fold", { furnitureId: "rug", expectedRevision: fold.hall.revision }), catalog).error, "GUILD_HALL_INVALID_LAYOUT");
+  assert.equal(Properties.reduce(guild, leader, fold.hall, cmd("unfold", { furnitureId: "seat", expectedRevision: fold.hall.revision }), catalog).error, "GUILD_HALL_ITEM_UNAVAILABLE");
+  const stored = Properties.reduce(guild, leader, unfold.hall, cmd("store", { furnitureId: "rug", expectedRevision: 901 }), catalog);
+  assert(stored.ok); assert.equal(stored.hall.furniture[0].status, "stored"); assert.equal(stored.hall.furniture[0].unfolded, undefined);
   const db = new JsonStore();
   for (const field of Object.keys(db)) assert(typeof JsonStore.prototype[field] !== "function", `JsonStore field shadows method: ${field}`);
   assert.equal(typeof db.guildMembers, "function"); assert.equal(typeof db.guildRequests, "function");

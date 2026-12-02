@@ -45,12 +45,15 @@ function guildHallWorldVisibleCount(w) {
 /* Retorna o item de mobília posicionado que cobre a célula (x, y),
  * respeitando a pegada rotacionada — base para hover/click no mundo. */
 function guildHallFurnitureAt(w, x, y) {
-  return (w.data.hall.furniture || []).find((item) => {
+  const hits = (w.data.hall.furniture || []).filter((item) => {
     const def = w.definitions.find((d) => d.id === item.catalogId);
     if (item.status !== "placed" || !def) return false;
     const rotated = item.rotation === 90 || item.rotation === 270;
     return x >= item.x && y >= item.y && x < item.x + (rotated ? def.height : def.width) && y < item.y + (rotated ? def.width : def.height);
-  }) || null;
+  });
+  /* Carpet aberto é cobertura de piso: o clique prefere o móvel de verdade
+   * posicionado sobre ele; só devolve o carpet se nada mais cobrir a célula. */
+  return hits.find((item) => !item.unfolded) || hits[0] || null;
 }
 function guildHallWorldSetDeco(w, on) {
   if (!guildHallWorldCurrent(w) || w.preview) return;
@@ -158,7 +161,7 @@ function guildHallWorldDraw(w, now) {
     const def = w.definitions.find((d) => d.id === item.catalogId);
     if (!def) continue;
     const paint = () => {
-      const img = Sprites.get(`assets/furniture/${def.id}-${item.rotation}.png`);
+      const img = Sprites.get(item.unfolded && def.unfoldedSprite ? def.unfoldedSprite : `assets/furniture/${def.id}-${item.rotation}.png`);
       if (img && img.complete && img.naturalWidth) ctx.drawImage(img, (item.x + 1) * tile - img.naturalWidth * tile / 32,
         (item.y + 1) * tile - img.naturalHeight * tile / 32, img.naturalWidth * tile / 32, img.naturalHeight * tile / 32);
     };
