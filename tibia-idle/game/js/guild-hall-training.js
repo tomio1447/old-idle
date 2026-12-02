@@ -91,11 +91,11 @@ function guildHallDummyInteract(w, item) {
   const roster = w.data.roster || [{ characterId: w.characterId, name: G.p.name }];
   w.dummyIntent = intent;
   menu.className = "gh-dummy-menu"; menu.setAttribute("role", "group");
-  menu.innerHTML = `<strong>${guildEsc(def.name)}</strong><small>+${Math.round((Number(w.dummyBonus) || 0) * 100)} pp por dummy adquirido · atual ${Math.round(guildHallOwnedDummyBonus(w) * 100)} pp · usuários ilimitados</small>
+  menu.innerHTML = `<strong>${guildEsc(def.name)}</strong>
     <label class="gh-search">Configurar personagem<select data-gh-train-config>${roster.map((p) => `<option value="${p.characterId}">${guildEsc(p.name)}</option>`).join("")}</select></label>
     <div class="gh-train-roster">${roster.map((p) => `<label><input type="checkbox" data-gh-train-id value="${p.characterId}" checked>${guildEsc(p.name)}</label>`).join("")}</div>
     <small>Os marcados treinam juntos, cada um com sua modalidade e suas cargas. O modal altera o personagem selecionado.</small>
-    <button type="button" data-gh-attack>Atacar / Treinar</button><button type="button" data-gh-cancel-attack>Cancelar</button>`;
+    <button type="button" data-gh-attack>Iniciar Treino</button><button type="button" data-gh-cancel-attack>Cancelar</button>`;
   w.root.appendChild(menu); w.dummyMenu = menu;
   menu.querySelector("[data-gh-cancel-attack]").onclick = () => { menu.remove(); if (w.dummyIntent === intent) w.dummyIntent = null; if (w.dummyMenu === menu) w.dummyMenu = null; };
   menu.querySelector("[data-gh-attack]").onclick = async () => {
@@ -115,9 +115,8 @@ function guildHallDummyInteract(w, item) {
     const current = () => guildHallWorldCurrent(w) && w.dummyIntent === intent && w.trainingModalTicket === ticket && $("#training-apply") === modalApply && modal.classList.contains("show");
     w.trainingModalTicket = ticket;
     w.trainingModalClose = () => { if ($("#training-apply") === modalApply) modal.classList.remove("show"); cleanup(); };
-    openTrainingModal(configureId, { propertyDummy: true, characterCount: ids.length,
-      dummyBonus: guildHallOwnedDummyBonus(w), dummyBonusEach: Math.max(0, Number(w.dummyBonus) || 0),
-      isCurrent: current, onApply: () => startGuildHallDummyTraining(w, item, current, ids), onClose: cleanup });
+    openTrainingModal(configureId, { isCurrent: current,
+      onApply: () => startGuildHallDummyTraining(w, item, current, ids), onClose: cleanup });
     modalApply = $("#training-apply");
     modal.style.zIndex = "10002";
   };
