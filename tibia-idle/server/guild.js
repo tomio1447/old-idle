@@ -499,6 +499,8 @@ async function guildLeave(db, body) {
   const lock = await pvpLockError(db, member.guild_id, "sair da guild");
   if (lock) return lock;
   const r = await db.guildMemberRemove(member.guild_id, auth.account.id);
+  if (r && r.ok === false) return { code: 409, body: { ok: false, error: r.error,
+    msg: r.error === "GUILD_HALL_ASSETS_LOCKED" ? "A guild possui uma Guild Hall. Transfira a liderança; dissolução com patrimônio está bloqueada." : "Não foi possível sair da guild." } };
   return { code: 200, body: Object.assign({ ok: true }, r && r.disbanded
     ? { msg: `Guild ${r.guildName || ""} dissolvida.` } : { msg: "Você saiu da guild." }) };
 }

@@ -52,7 +52,7 @@ function trainingChargesLabel(n) {
   return n === Infinity ? "∞" : fmtFull(n || 0);
 }
 
-function openTrainingModal(charId) {
+function openTrainingModal(charId, options = {}) {
   const p = trainingCharacter(charId);
   if (!p || p.remoteTraining) {
     toast("Este personagem online configura o treino no próprio cliente.");
@@ -84,7 +84,7 @@ function openTrainingModal(charId) {
     return `<button class="tr-plan-card ${active ? "sel" : ""}" data-tr-plan="${row.id}" type="button">
       <img src="${icon}" class="tr-plan-icon" alt="">
       <span class="tr-plan-title">${row.name}</span>
-      <span class="tr-plan-bonus">${Math.round(row.bonus * 100)}% eficácia</span>
+      <span class="tr-plan-bonus">${Math.round(row.bonus * 100) + (options.propertyDummy ? 15 : 0)}% eficácia</span>
       <span class="tr-plan-meta">${trainingChargesLabel(have)} cargas · pacote ${charges}</span>
       <span class="tr-plan-price">${price}</span>
     </button>`;
@@ -97,6 +97,7 @@ function openTrainingModal(charId) {
     <button class="sm" id="training-close" type="button">✕</button>
   </div>`;
   const body = `<div class="panel-body training-modal-body">
+    ${options.propertyDummy ? `<div class="tiny dim">Dummy da Guild Hall · +15 pontos percentuais · ${Math.max(1, Math.min(4, Number(options.characterCount) || 1))} personagem(ns) marcados, cada um com suas cargas.</div>` : ""}
     <div class="tr-section-label">Skill</div>
     <div class="tr-skill-grid">${skillCells}</div>
     <div class="tr-section-label">Modalidade</div>
@@ -110,7 +111,9 @@ function openTrainingModal(charId) {
   modalBody.className = "modal panel training-modal-shell";
   $("#modal").classList.add("show");
 
-  $("#training-close").onclick = () => $("#modal").classList.remove("show");
+  const current = () => typeof options.isCurrent !== "function" || options.isCurrent();
+  const close = () => { $("#modal").classList.remove("show"); if (typeof options.onClose === "function") options.onClose(); };
+  $("#training-close").onclick = close;
 
   const skillLabel = (skill) => skill === "magic" ? "Magic Level" : (SKILL_NAMES[skill] || skill);
 
@@ -157,7 +160,12 @@ function openTrainingModal(charId) {
     updateBtn();
   });
 
-  $("#training-apply").onclick = async () => {
+  let applying = false;
+  const applyButton = $("#training-apply");
+  applyButton.onclick = async () => {
+    if (applying || !current()) return;
+    applying = true; applyButton.disabled = true;
+    try {
     const skill = TRAINING_MODAL.pending.skill || state.skill;
     const planId = TRAINING_MODAL.pending.plan || state.activePlan;
     const online = typeof partyOnlineMode === "function" && partyOnlineMode()
@@ -171,6 +179,7 @@ function openTrainingModal(charId) {
     } else {
       result = await buyTrainingPlan(p, planId);
     }
+    if (!current()) return;
     if (result.trainingExercise) Object.assign(state, result.trainingExercise);
     if (!result.ok) { toast(result.msg); return; }
 
@@ -182,17 +191,23 @@ function openTrainingModal(charId) {
      * qualquer char da conta, inclusive fora da party/instância. */
     if (online) {
       const r = await accountSetTrainingConfig(sessionToken(), p.id, skill, state.activePlan);
+      if (!current()) return;
       if (r && r.trainingExercise) Object.assign(state, r.trainingExercise);
       if (r && !r.ok) { toast(r.msg || "Treino salvo apenas localmente.", "bad"); return; }
     }
 
+    if (typeof options.onApply === "function" && await options.onApply(p, state) === false) return;
+    if (!current()) return;
     saveTrainingRosterChar(p);
     const member = G.training && G.training.members.find((m) => String(m.id) === String(p.id));
     if (member) { member.skill = state.skill; member.weapon = state.weapon; }
     toast(result.msg, "level");
-    $("#modal").classList.remove("show");
+    close();
     renderTrainingPanel();
     renderAll();
+    } catch (error) {
+      if (current()) toast("Não foi possível confirmar o treino.", "bad");
+    } finally { applying = false; applyButton.disabled = false; }
   };
 
   updateBtn();

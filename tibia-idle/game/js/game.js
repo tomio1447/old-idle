@@ -3272,6 +3272,7 @@ function openInstanceModal(id) {
 
 function startHunt(id, instanceMode, force, transitionGuard) {
   if (transitionGuard && !transitionGuard()) return;
+  if (G.guildHall) return;
   window.FORGE_DEBUG_COUNT = { fatal: 0, momentum: 0, ruse: 0, transcendence: 0 };
   const hu = GAMEDATA.hunts[id];
   if (!hu) return;
@@ -6512,6 +6513,8 @@ function loop(ts) {
   G.renderer.resize();
   if (G.training) {
     G.renderer.drawAcademy(G.training, G.p, dt);
+  } else if (G.guildHall) {
+    G.inCity = false;
   } else if (!G.combat) {
     // Durante o fetch OTBM ainda não há G.combat, mas a entrada já é válida.
     // Não reverta G.inCity nesse intervalo ou a finalização parecerá corrompida.
@@ -6839,6 +6842,7 @@ function bindControls() {
   if (typeof bindPreyButton === "function") bindPreyButton();
   if (typeof bindLoyaltyButton === "function") bindLoyaltyButton();
   if (typeof bindTrainingButton === "function") bindTrainingButton();
+  if (typeof bindGuildHallButton === "function") bindGuildHallButton();
   // Reward Chest: botão da topbar (badge = bosses com drops pendentes).
   if (typeof bindRewardButton === "function") bindRewardButton();
   const btnAdmin = $("#btn-admin");

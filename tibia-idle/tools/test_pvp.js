@@ -109,9 +109,9 @@ const { getDb } = require(path.join(ROOT, "server/db.js"));
     { id: 1, name: "Alpha", level: 3, exp: 0, balance: 1000, coins: 50, icon: 1 },
     { id: 2, name: "Beta", level: 2, exp: 0, balance: 2000, coins: 50, icon: 2 },
   ];
-  db.guildMembers = [];
-  for (let i = 0; i < 8; i++) db.guildMembers.push({ guild_id: 1, account_id: 100 + i, char_id: 1000 + i, rank: i === 0 ? "leader" : "member" });
-  for (let i = 0; i < 8; i++) db.guildMembers.push({ guild_id: 2, account_id: 200 + i, char_id: 2000 + i, rank: i === 0 ? "leader" : "member" });
+  db._guildMembers = [];
+  for (let i = 0; i < 8; i++) db._guildMembers.push({ guild_id: 1, account_id: 100 + i, char_id: 1000 + i, rank: i === 0 ? "leader" : "member" });
+  for (let i = 0; i < 8; i++) db._guildMembers.push({ guild_id: 2, account_id: 200 + i, char_id: 2000 + i, rank: i === 0 ? "leader" : "member" });
   db.accounts = [{ id: 100, login: "a", pvp_insignias: 0 }, { id: 200, login: "b", pvp_insignias: 0 }];
   db.guildLog = [];
 

@@ -1,0 +1,95 @@
+.gh-panel { color: #ded6c6; padding: 14px; background: linear-gradient(145deg, #191610, #0d0c0a); border: 1px solid #4c4028; border-radius: 5px; }
+.gh-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; }
+.gh-heading h3 { margin: 5px 0 0; color: #e5c879; font-size: 18px; }
+.gh-eyebrow { color: #b49b66; font-size: 10px; letter-spacing: 2px; }
+.gh-badge { padding: 6px 10px; border: 1px solid #756033; border-radius: 3px; color: #e5c879; font-size: 11px; white-space: nowrap; }
+.gh-overview { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
+.gh-property-preview { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 14px; min-height: 180px; padding: 20px; border: 1px solid #56472c; background: radial-gradient(ellipse at center, #30291b, #12100d); }
+.gh-property-preview > span { color: #9f8959; letter-spacing: 4px; font-size: 11px; }
+.gh-property-preview strong { color: #e5c879; font-size: 19px; }
+.gh-property-preview small, .gh-features small, .gh-model small { color: #ad9e83; line-height: 1.5; }
+.gh-summary > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #3d3424; font-size: 12px; }
+.gh-summary b { color: #e5c879; }
+.gh-summary p { font-size: 11px; line-height: 1.6; color: #bdb09b; }
+.gh-panel button:disabled { opacity: .5; cursor: not-allowed; }
+.gh-notice, .gh-status { margin: 12px 0 0; padding: 12px; border: 1px solid #51442b; background: #211d14; color: #cbbd9f; font-size: 11px; line-height: 1.7; }
+.gh-features, .gh-models { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.gh-features article, .gh-model { padding: 12px; background: #16130e; border: 1px solid #3c3323; }
+.gh-features h4, .gh-section-title { color: #d7bb77; margin: 0 0 8px; font-size: 13px; }
+.gh-features p { font-size: 11px; line-height: 1.7; margin: 0 0 9px; }
+.gh-features small, .gh-model small { font-size: 10px; }
+.gh-section-title { margin-top: 18px; }
+.gh-model { display: flex; flex-direction: column; gap: 8px; }
+.gh-model strong { color: #d7bb77; font-size: 12px; }
+.gh-model span { font-size: 10px; color: #c2b49a; }
+#btn-guild-hall[hidden] { display: none !important; }
+.gh-world { position: fixed; inset: 4vh 4vw; z-index: 10001; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #100f0d; border: 1px solid #8d7141; border-radius: 6px; box-shadow: 0 0 0 100vmax #000d, 0 16px 70px #000; color: #ded6c6; }
+.gh-world header { display: flex; align-items: center; gap: 18px; padding: 14px 20px; background: linear-gradient(90deg, #292115, #15120e); border-bottom: 1px solid #665333; }
+.gh-world h2 { font-size: 18px; color: #e5c879; margin: 4px 0 0; }
+.gh-world header small { font-size: 9px; letter-spacing: 2px; color: #b69d6b; }
+.gh-world [data-gh-visitors] { margin-left: auto; font-size: 11px; color: #bfb298; }
+.gh-world button { border: 1px solid #6e5935; background: #302719; padding: 8px 16px; color: #ead6a5; cursor: pointer; border-radius: 3px; }
+.gh-drawer { position: absolute; right: 0; top: 76px; bottom: 36px; width: min(380px, 94%); overflow: auto; padding: 14px; background: #15120ff5; border-left: 1px solid #79603a; box-shadow: -10px 0 35px #0009; z-index: 2; }
+.gh-drawer-title, .gh-drawer-tabs { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; font-size: 12px; color: #e5c879; }
+.gh-drawer-tabs button[aria-pressed="true"] { background: #5b4525; border-color: #c3a569; }
+.gh-search { display: grid; gap: 5px; margin: 10px 0; font-size: 10px; color: #c8b68d; }
+.gh-search input, .gh-search select { box-sizing: border-box; width: 100%; padding: 8px; border: 1px solid #5b4b30; background: #0d0c0a; color: #e5dcc7; }
+.gh-catalog article { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #3d3324; }
+.gh-catalog img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; flex-shrink: 0; }
+.gh-catalog article > div { display: grid; gap: 5px; flex: 1; }
+.gh-catalog strong { font-size: 11px; color: #e0c88e; }
+.gh-catalog small, .gh-catalog span { font-size: 10px; color: #b7a98c; }
+.gh-world .gh-catalog button { font-size: 10px; padding: 7px; }
+.gh-world button:disabled { opacity: .45; cursor: not-allowed; }
+.gh-selected { padding: 10px; border: 1px solid #9d7a39; font-size: 11px; color: #d9c697; }
+.gh-selected p { line-height: 1.5; }
+.gh-world-stage { min-height: 200px; overflow: hidden; background: #060806; }
+.gh-world canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; outline: none; }
+.gh-world canvas:focus-visible { box-shadow: inset 0 0 0 1px #c7aa62; }
+.gh-world [hidden] { display: none !important; }
+.gh-dummy-menu { position: absolute; bottom: 70px; left: 18px; display: grid; gap: 12px; padding: 16px; max-width: 320px; border: 1px solid #9f7e42; background: #18140ff5; color: #e0c88e; box-shadow: 0 8px 30px #000b; z-index: 3; }
+.gh-train-roster { display: grid; gap: 8px; font-size: 11px; color: #e5dcc7; }
+.gh-train-roster label { display: flex; align-items: center; gap: 8px; }
+.gh-train-roster input { width: auto; margin: 0; accent-color: #b28e4a; }
+.gh-dummy-menu strong { font-size: 13px; } .gh-dummy-menu small { color: #bead8b; font-size: 11px; }
+.gh-world footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 18px; font-size: 11px; line-height: 1.5; border-top: 1px solid #4d4029; background: #1c1811; }
+@media (max-width: 640px) { .gh-world { inset: 0; border-radius: 0; } .gh-world header { padding: 10px; gap: 8px; } .gh-world h2 { font-size: 14px; } }
+@media (max-width: 640px) {
+  .gh-overview, .gh-features, .gh-models { grid-template-columns: 1fr; }
+  .gh-heading { align-items: flex-start; }
+  .gh-property-preview { min-height: 120px; }
+}
+.gh-vault { position: absolute; inset: 76px 16px 48px; z-index: 6; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #8c7040; background: #14110cfb; color: #dfd4bd; box-shadow: 0 12px 40px #000b; }
+.gh-vault > header { flex-shrink: 0; padding: 12px 16px; border-bottom: 1px solid #514228; background: #211b12; }
+.gh-vault > header small { letter-spacing: 2px; color: #ac966a; font-size: 9px; }
+.gh-vault > header h2 { margin: 4px 0; color: #e5c879; }
+.gh-vault [data-gv-revision] { margin-left: auto; font-size: 10px; color: #b29c73; }
+.gh-vault > p { flex-shrink: 0; margin: 8px 16px; font-size: 11px; line-height: 1.5; }
+.gh-vault > nav { display: flex; flex-shrink: 0; flex-wrap: wrap; gap: 7px; padding: 0 16px; }
+.gh-vault input { box-sizing: border-box; border: 1px solid #655032; background: #0b0a08; color: #e4dbc8; padding: 7px; min-width: 0; }
+.gh-vault input[type=search] { flex: 1; min-width: 160px; }
+.gh-world .gh-vault button { padding: 7px 10px; font-size: 10px; }
+.gh-vault [data-gv-notice] { color: #dfc185; min-height: 16px; }
+.gv-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; flex: 1; padding: 0 16px 14px; overflow: hidden; }
+.gv-columns > section { min-width: 0; overflow: auto; border: 1px solid #443822; background: #0e0c09; }
+.gv-columns h3, .gv-history h3 { position: sticky; top: 0; z-index: 1; margin: 0; padding: 10px; background: #251e13; color: #d8be83; font-size: 12px; }
+.gv-item { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; padding: 10px; border-bottom: 1px solid #342b1c; }
+.gv-item-art { align-self: start; padding-top: 4px; }
+.gv-item-info { min-width: 0; font-size: 11px; line-height: 1.5; }
+.gv-item-info strong { color: #ead5a8; } .gv-quantity { margin-left: 8px; color: #d9b666; }
+.gv-item-info small { display: block; color: #a9997b; }
+.gv-item-action { grid-column: 2; display: flex; flex-wrap: wrap; gap: 5px; }
+.gv-item-action input { width: 80px; font-size: 11px; }
+.gh-vault details { margin-top: 6px; font-size: 10px; color: #b4a27f; }
+.gh-vault summary { cursor: pointer; }
+.gh-vault pre { max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 9px; background: #090806; color: #cbbd9f; border: 1px solid #3c3221; font-size: 10px; }
+.gv-empty { padding: 12px; font-size: 11px; color: #95856a; }
+.gv-history { flex: 1; overflow: auto; padding: 0 16px 14px; min-height: 0; }
+.gv-audit { padding: 10px; border-bottom: 1px solid #443822; font-size: 11px; }
+.gv-audit > div { display: flex; justify-content: space-between; color: #a5926d; font-size: 10px; }
+.gv-audit p { line-height: 1.6; margin: 7px 0; }
+.gv-confirm { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 16px; background: #000b; }
+.gv-confirm > div { box-sizing: border-box; width: min(480px, 100%); max-height: 100%; overflow: auto; padding: 20px; border: 1px solid #ad8846; background: #211a10; font-size: 12px; }
+.gv-confirm h3 { margin-top: 0; color: #e5c879; }
+.gv-confirm p { line-height: 1.6; } .gv-confirm > div > div { display: flex; justify-content: flex-end; gap: 10px; }
+@media (max-width: 740px) { .gh-vault { inset: 92px 4px 42px; } .gv-columns { grid-template-columns: 1fr; overflow: auto; } .gv-columns > section { overflow: visible; } .gh-world > header { flex-wrap: wrap; } }

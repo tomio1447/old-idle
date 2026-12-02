@@ -285,9 +285,23 @@ function mergeCharForgeResources(shared, characters) {
   return normalizeSharedInventory(shared);
 }
 
+function staleGuildVaultInventory(p, shared) {
+  return (Number(shared && shared.guildVaultEpoch) || 0) > (Number(p && p._guildVaultEpoch) || 0);
+}
+function discardExportedEquipment(p, shared) {
+  const ids = new Set((shared.guildVaultExports || []).map((e) => String(e.id))), slots = new Map();
+  p.itemInstances = (Array.isArray(p.itemInstances) ? p.itemInstances : []).filter((i) => {
+    if (!i || !String(i.loc || "").startsWith("equip:") || !ids.has(String(i.id))) return true;
+    slots.set(String(i.loc).slice(6), i.slug); return false;
+  });
+  for (const [slot, entry] of Object.entries(p.equip || {})) if (entry &&
+    (ids.has(String(entry.instId)) || !entry.instId && slots.get(slot) === entry.item)) delete p.equip[slot];
+}
 function applySharedToPlayer(p, shared) {
   shared = normalizeSharedInventory(shared);
   if (!p || typeof p !== "object") p = {};
+  if (staleGuildVaultInventory(p, shared)) discardExportedEquipment(p, shared);
+  p._guildVaultEpoch = Number(shared.guildVaultEpoch) || 0;
   p.bag = Object.assign({}, shared.bag);
   p.lootPouch = Object.assign({}, shared.lootPouch);
   p.supplyStash = Object.assign({}, shared.supplyStash);
@@ -588,6 +602,7 @@ function reconcileInstancedBagCounts(bag, insts, extraSlugs) {
 function extractSharedFromPlayer(p, shared) {
   shared = normalizeSharedInventory(shared);
   if (!p || typeof p !== "object") return shared;
+  if (staleGuildVaultInventory(p, shared)) applySharedToPlayer(p, shared);
   shared.bag = (p.bag && typeof p.bag === "object" && !Array.isArray(p.bag)) ? p.bag : {};
   shared.lootPouch = (p.lootPouch && typeof p.lootPouch === "object" && !Array.isArray(p.lootPouch)) ? p.lootPouch : {};
   shared.supplyStash = (p.supplyStash && typeof p.supplyStash === "object" && !Array.isArray(p.supplyStash)) ? p.supplyStash : {};
@@ -640,6 +655,7 @@ function extractSharedFromPlayer(p, shared) {
 function mergeSharedFromPlayer(p, shared, opts) {
   shared = normalizeSharedInventory(shared);
   if (!p || typeof p !== "object") return shared;
+  if (staleGuildVaultInventory(p, shared)) applySharedToPlayer(p, shared);
   // Loot Pouch: merge por DELTA contra a baseline (preserva mudanças
   // externas no shared). Uma vez por conta — as cópias são idênticas após
   // shareInstanceContainers unificar as referências.

@@ -35,7 +35,7 @@ must(accessories.includes('typeof depotRetrieve !== "function"') &&
   "branches de depot sem guard de typeof");
 must(uiSrc.includes('payload.source === "depot") return false;'),
   "Supply Stash deveria rejeitar payloads do depot");
-must(html.includes("forge-ui.js?v=depot-flow-v3") &&
+must(/forge-ui\.js\?v=[^"\s]+/.test(html) &&
   html.includes("accessories.js?v=") &&
   html.includes("ui.js?v="),
   "cache-busts do depot drag ausentes no index");

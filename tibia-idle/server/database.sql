@@ -303,3 +303,55 @@ CREATE TABLE IF NOT EXISTS party_invites (
   UNIQUE KEY uq_invite_pending (pending_invitee_id),
   INDEX idx_invites_party (party_id, status)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS guild_vaults (
+  guild_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  state JSON NOT NULL,
+  revision BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS guild_vault_operations (
+  guild_id INT UNSIGNED NOT NULL,
+  account_id INT UNSIGNED NOT NULL,
+  request_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  fingerprint CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  receipt JSON NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (guild_id, account_id, request_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS guild_vault_history (
+  guild_id INT UNSIGNED NOT NULL,
+  revision BIGINT UNSIGNED NOT NULL,
+  payload JSON NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (guild_id, revision)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS guild_vault_identities (
+  uid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  origin_account_id INT UNSIGNED NOT NULL,
+  origin_instance_id VARCHAR(160) NOT NULL,
+  account_id INT UNSIGNED NULL,
+  guild_id INT UNSIGNED NULL,
+  instance_id VARCHAR(160) NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS guild_halls (
+  guild_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  state JSON NOT NULL,
+  revision BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS guild_hall_operations (
+  guild_id INT UNSIGNED NOT NULL,
+  account_id INT UNSIGNED NOT NULL,
+  request_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  fingerprint CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  result JSON NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (guild_id, account_id, request_id)
+) ENGINE=InnoDB;

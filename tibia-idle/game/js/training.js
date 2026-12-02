@@ -252,6 +252,7 @@ function showTrainingLoading() {
 function hideTrainingLoading(){const el=document.getElementById("training-loading");if(el)el.style.display="none";}
 
 function startTrainingArea() {
+  if (G.guildHall) return {ok:false,msg:"Saia da Guild Hall antes de abrir o treino normal."};
   if (!G.p) return {ok:false,msg:"Crie um personagem primeiro."};
   // keepVitals: treino não é templo — ao sair de uma hunt direto pro
   // treino, HP/MP ficam como estavam (sem o checkpoint de cura). Também

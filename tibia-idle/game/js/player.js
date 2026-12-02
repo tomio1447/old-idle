@@ -946,6 +946,7 @@ function syncBagCountsFromInstances(p) {
   const rest = [];
   for (const inst of (p.itemInstances || [])) {
     if (!inst || inst.loc !== "bag") { rest.push(inst); continue; }
+    if (inst.guildVaultIdentity && !itemUsesInstances(inst.slug)) { rest.push(inst); continue; }
     if (isChargeStackableAccessory(inst.slug)) {
       if (accessoryChargesArePartial(inst.slug, inst.charges)) {
         rest.push(inst);
@@ -1674,6 +1675,10 @@ function carriedWeight(p) {
   addMap(p.bag);
   addMap(p.lootPouch);
   addMap(p.supplyStash);
+  for (const inst of p.itemInstances || []) if (inst && inst.loc === "bag" && !itemUsesInstances(inst.slug)) {
+    const it = GAMEDATA.items[inst.slug];
+    w += it && it.w != null ? it.w : 0.1;
+  }
   return w;
 }
 function freeCapacity(p) {

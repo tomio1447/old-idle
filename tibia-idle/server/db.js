@@ -13,6 +13,8 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const StateCodec = require("./state_codec");
+const GuildHallStore = require("./guild_hall_store");
+const GuildVaultStore = require("./guild_vault_store");
 
 /* guild.js é usado para dia de server save, defs das tasks e nível.
  * Lazy: ele não require db.js de volta, então não há ciclo. */
@@ -51,6 +53,8 @@ function ensureDataDir() {
  * data/accounts.json e data/characters.json */
 function JsonStore() {
   ensureDataDir();
+  GuildVaultStore.recover(DATA_DIR);
+  this._guildVaultData = GuildVaultStore.load(DATA_DIR);
   this.accounts = this._load("accounts.json", []);
   this.characters = this._load("characters.json", []);
   // Saves anteriores à versão otimista começam na versão 1.
@@ -98,11 +102,13 @@ function JsonStore() {
   // sobreviver a reinícios do servidor)
   const guildData = this._load("guilds.json", null);
   this.guilds = Array.isArray(guildData && guildData.guilds) ? guildData.guilds : [];
-  this.guildMembers = Array.isArray(guildData && guildData.members) ? guildData.members : [];
+  this._guildMembers = Array.isArray(guildData && guildData.members) ? guildData.members : [];
   this.guildInvites = Array.isArray(guildData && guildData.invites) ? guildData.invites : [];
   this.guildTasks = Array.isArray(guildData && guildData.tasks) ? guildData.tasks : [];
   this.guildLog = Array.isArray(guildData && guildData.log) ? guildData.log : [];
-  this.guildRequests = Array.isArray(guildData && guildData.requests) ? guildData.requests : [];
+  this._guildRequests = Array.isArray(guildData && guildData.requests) ? guildData.requests : [];
+  this.guildHalls = Array.isArray(guildData && guildData.halls) ? guildData.halls : [];
+  this.guildHallOperations = Array.isArray(guildData && guildData.hallOperations) ? guildData.hallOperations : [];
   // PvP guild-vs-guild: batalhas agendadas + roster sorteado (mesmo arquivo)
   this.pvpBattles = Array.isArray(guildData && guildData.pvpBattles) ? guildData.pvpBattles : [];
   this.pvpBattleRoster = Array.isArray(guildData && guildData.pvpRoster) ? guildData.pvpRoster : [];
@@ -151,10 +157,9 @@ JsonStore.prototype._load = function (file, dft) {
   } catch (e) { return dft; }
 };
 JsonStore.prototype._save = function () {
-  fs.writeFileSync(path.join(DATA_DIR, "accounts.json"),
-    JSON.stringify(this.accounts, null, 1));
-  fs.writeFileSync(path.join(DATA_DIR, "characters.json"),
-    JSON.stringify(this.characters, null, 1));
+  GuildVaultStore.recover(DATA_DIR);
+  GuildVaultStore.writeJson(path.join(DATA_DIR, "accounts.json"), this.accounts);
+  GuildVaultStore.writeJson(path.join(DATA_DIR, "characters.json"), this.characters);
   fs.writeFileSync(path.join(DATA_DIR, "sessions.json"),
     JSON.stringify(this.sessions || [], null, 1));
   fs.writeFileSync(path.join(DATA_DIR, "leases.json"),
@@ -2484,17 +2489,22 @@ JsonStore.prototype.invitesFor = function (inviteeId, status) {
 /* ------------------------------- GUILDS --------------------------------
  * Guild é por CONTA: guild_members.account_id é único (1 personagem
  * representa a conta inteira — bônus valem para a conta toda). */
-JsonStore.prototype._guildSave = function () {
+JsonStore.prototype._guildSave = function (strict) {
   try {
-    fs.writeFileSync(path.join(DATA_DIR, "guilds.json"),
-      JSON.stringify({
-        guilds: this.guilds || [], members: this.guildMembers || [],
-        invites: this.guildInvites || [], tasks: this.guildTasks || [],
-        log: this.guildLog || [], requests: this.guildRequests || [],
-        pvpBattles: this.pvpBattles || [], pvpRoster: this.pvpBattleRoster || [],
-      }, null, 1));
-  } catch (e) { /* não bloqueia o jogo */ }
+    const file = path.join(DATA_DIR, "guilds.json"), tmp = file + ".tmp";
+    const document = JSON.stringify({
+      guilds: this.guilds || [], members: this._guildMembers || [],
+      invites: this.guildInvites || [], tasks: this.guildTasks || [],
+      log: this.guildLog || [], requests: this._guildRequests || [],
+      pvpBattles: this.pvpBattles || [], pvpRoster: this.pvpBattleRoster || [],
+      halls: this.guildHalls || [], hallOperations: this.guildHallOperations || [],
+    }, null, 1);
+    fs.writeFileSync(tmp, document);
+    fs.renameSync(tmp, file);
+  } catch (e) { if (strict) throw e; /* não bloqueia o jogo */ }
 };
+GuildHallStore.installJson(JsonStore.prototype);
+GuildVaultStore.installJson(JsonStore.prototype, () => DATA_DIR);
 JsonStore.prototype._nextGuildId = function () {
   return (this.guilds || []).reduce((m, g) => Math.max(m, Number(g.id) || 0), 0) + 1;
 };
@@ -2509,7 +2519,7 @@ JsonStore.prototype._nextGuildLogId = function () {
 };
 JsonStore.prototype.guildList = function () {
   return (this.guilds || []).map((g) => Object.assign({}, g, {
-    members: (this.guildMembers || []).filter((m) => Number(m.guild_id) === Number(g.id)).length,
+    members: (this._guildMembers || []).filter((m) => Number(m.guild_id) === Number(g.id)).length,
   })).sort((a, b) => (Number(b.level) - Number(a.level)) || (Number(b.exp) - Number(a.exp)) ||
     (Number(a.id) - Number(b.id)));
 };
@@ -2521,14 +2531,14 @@ JsonStore.prototype.guildByName = function (name) {
   return (this.guilds || []).find((g) => String(g.name || "").toLowerCase() === n) || null;
 };
 JsonStore.prototype.guildMemberByAccount = function (accountId) {
-  return (this.guildMembers || []).find((m) => Number(m.account_id) === Number(accountId)) || null;
+  return (this._guildMembers || []).find((m) => Number(m.account_id) === Number(accountId)) || null;
 };
 JsonStore.prototype.guildMemberByChar = function (charId) {
-  return (this.guildMembers || []).find((m) => Number(m.character_id) === Number(charId)) || null;
+  return (this._guildMembers || []).find((m) => Number(m.character_id) === Number(charId)) || null;
 };
 JsonStore.prototype.guildMembers = function (guildId) {
   const rankOrder = { leader: 0, vice: 1, member: 2 };
-  return (this.guildMembers || [])
+  return (this._guildMembers || [])
     .filter((m) => Number(m.guild_id) === Number(guildId))
     .map((m) => {
       const c = this.findCharacter(m.character_id);
@@ -2554,7 +2564,7 @@ JsonStore.prototype.guildCreate = function (opts) {
     icon: Math.max(1, Math.floor(Number(opts.icon) || 1)), icon_at: 0,
     coins: 0, created_at: now };
   this.guilds.push(guild);
-  this.guildMembers.push({ guild_id: guild.id, account_id: Number(opts.leader_account_id),
+  this._guildMembers.push({ guild_id: guild.id, account_id: Number(opts.leader_account_id),
     character_id: Number(opts.leader_character_id), rank: "leader",
     contribution: 0, joined_at: now });
   // espelha o novo saldo no data.gold dos chars (mesma regra do wallet sync)
@@ -2600,7 +2610,7 @@ JsonStore.prototype.guildInvitesForAccount = function (accountId) {
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 };
 JsonStore.prototype.guildMemberAdd = function (guildId, accountId, charId, rank) {
-  this.guildMembers.push({ guild_id: Number(guildId), account_id: Number(accountId),
+  this._guildMembers.push({ guild_id: Number(guildId), account_id: Number(accountId),
     character_id: Number(charId), rank: String(rank || "member"),
     contribution: 0, joined_at: new Date().toISOString() });
   this._guildSave();
@@ -2609,24 +2619,25 @@ JsonStore.prototype.guildMemberAdd = function (guildId, accountId, charId, rank)
  * ninguém → guild dissolvida. */
 JsonStore.prototype.guildMemberRemove = function (guildId, accountId) {
   const id = Number(guildId), aid = Number(accountId);
-  const me = (this.guildMembers || []).find((m) =>
+  const me = (this._guildMembers || []).find((m) =>
     Number(m.guild_id) === id && Number(m.account_id) === aid);
   if (!me) return { ok: false, error: "NOT_MEMBER" };
-  const rest = (this.guildMembers || []).filter((m) =>
+  const rest = (this._guildMembers || []).filter((m) =>
     Number(m.guild_id) === id && Number(m.account_id) !== aid);
   let disbanded = false, guildName = null;
   if (!rest.length) {
+    if (this.guildHallGet(id)) return { ok: false, error: "GUILD_HALL_ASSETS_LOCKED" };
     const g = this.guildById(id); guildName = g ? g.name : null;
     this.guildInvites = (this.guildInvites || []).filter((i) => Number(i.guild_id) !== id);
     this.guildTasks = (this.guildTasks || []).filter((t) => Number(t.guild_id) !== id);
     this.guildLog = (this.guildLog || []).filter((t) => Number(t.guild_id) !== id);
-    this.guildMembers = rest;
+    this._guildMembers = rest;
     this.guilds = (this.guilds || []).filter((g) => Number(g.id) !== id);
     // dissolveu → limpa data.guildBonus da conta do último membro
     for (const c of this.charactersOf(aid)) this._charSetGuildBonus(c, null);
     disbanded = true;
   } else {
-    this.guildMembers = (this.guildMembers || []).filter((m) =>
+    this._guildMembers = (this._guildMembers || []).filter((m) =>
       !(Number(m.guild_id) === id && Number(m.account_id) === aid));
     for (const c of this.charactersOf(aid)) this._charSetGuildBonus(c, null);
     if (me.rank === "leader") {
@@ -2634,7 +2645,7 @@ JsonStore.prototype.guildMemberRemove = function (guildId, accountId) {
       if (!remainingLeaders.length) {
         const successor = rest.find((m) => m.rank === "vice") ||
           rest.slice().sort((a, b) => new Date(a.joined_at) - new Date(b.joined_at))[0];
-        this.guildMembers.forEach((m) => {
+        this._guildMembers.forEach((m) => {
           if (Number(m.guild_id) === id && Number(m.account_id) === Number(successor.account_id))
             m.rank = "leader";
         });
@@ -2656,7 +2667,7 @@ JsonStore.prototype._charSetGuildBonus = function (char, bonuses, tempBonuses) {
 };
 JsonStore.prototype.guildMemberSetRank = function (guildId, accountId, rank) {
   const id = Number(guildId);
-  const m = (this.guildMembers || []).find((x) =>
+  const m = (this._guildMembers || []).find((x) =>
     Number(x.guild_id) === id && Number(x.account_id) === Number(accountId));
   if (m) { m.rank = String(rank); this._guildSave(); }
 };
@@ -2798,7 +2809,7 @@ JsonStore.prototype.guildApplyBonuses = function (guildId) {
     : (guild && guild.bonuses) || {};
   const tempBonuses = Guild ? Guild.guildTempBonusUntil(guild && guild.temp_bonuses)
     : (guild && guild.temp_bonuses) || {};
-  for (const m of this.guildMembers || []) {
+  for (const m of this._guildMembers || []) {
     if (Number(m.guild_id) !== Number(guildId)) continue;
     for (const c of this.charactersOf(m.account_id))
       this._charSetGuildBonus(c, bonuses, tempBonuses);
@@ -2872,24 +2883,24 @@ JsonStore.prototype.guildSetIcon = function (guildId, icon, now, logEntry) {
 };
 /* Solicitações de entrada (jogador → guild) — espelha o MySQL. */
 JsonStore.prototype.guildRequestAdd = function (guildId, accountId, characterId) {
-  this.guildRequests = this.guildRequests || [];
-  if (this.guildRequests.find((r) => Number(r.guild_id) === Number(guildId) &&
+  this._guildRequests = this._guildRequests || [];
+  if (this._guildRequests.find((r) => Number(r.guild_id) === Number(guildId) &&
     Number(r.account_id) === Number(accountId))) return { ok: false, error: "REQUEST_PENDING" };
-  const id = this.guildRequests.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1;
-  this.guildRequests.push({ id, guild_id: Number(guildId), account_id: Number(accountId),
+  const id = this._guildRequests.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1;
+  this._guildRequests.push({ id, guild_id: Number(guildId), account_id: Number(accountId),
     character_id: Number(characterId), created_at: new Date().toISOString() });
   this._guildSave();
   return { ok: true };
 };
 JsonStore.prototype.guildRequestFind = function (id) {
-  return (this.guildRequests || []).find((r) => Number(r.id) === Number(id)) || null;
+  return (this._guildRequests || []).find((r) => Number(r.id) === Number(id)) || null;
 };
 JsonStore.prototype.guildRequestByAccount = function (accountId, guildId) {
-  return (this.guildRequests || []).find((r) => Number(r.account_id) === Number(accountId) &&
+  return (this._guildRequests || []).find((r) => Number(r.account_id) === Number(accountId) &&
     Number(r.guild_id) === Number(guildId)) || null;
 };
 JsonStore.prototype.guildRequests = function (guildId) {
-  return (this.guildRequests || [])
+  return (this._guildRequests || [])
     .filter((r) => Number(r.guild_id) === Number(guildId))
     .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
     .map((r) => {
@@ -2899,11 +2910,11 @@ JsonStore.prototype.guildRequests = function (guildId) {
     });
 };
 JsonStore.prototype.guildRequestDelete = function (id) {
-  this.guildRequests = (this.guildRequests || []).filter((r) => Number(r.id) !== Number(id));
+  this._guildRequests = (this._guildRequests || []).filter((r) => Number(r.id) !== Number(id));
   this._guildSave();
 };
 JsonStore.prototype.guildRequestsClearAccount = function (accountId) {
-  this.guildRequests = (this.guildRequests || []).filter((r) =>
+  this._guildRequests = (this._guildRequests || []).filter((r) =>
     Number(r.account_id) !== Number(accountId));
   this._guildSave();
 };
@@ -5418,6 +5429,8 @@ async function MysqlStore() {
         const rest = rows.filter((m) => Number(m.account_id) !== Number(accountId));
         let disbanded = false, guildName = null;
         if (!rest.length) {
+          const [halls] = await conn.query("SELECT guild_id FROM guild_halls WHERE guild_id=? FOR UPDATE", [Number(guildId)]);
+          if (halls.length) { await conn.rollback(); return { ok: false, error: "GUILD_HALL_ASSETS_LOCKED" }; }
           const [g] = await conn.query("SELECT name FROM guilds WHERE id=?", [Number(guildId)]);
           guildName = g[0] ? g[0].name : null;
           await conn.query("DELETE FROM guild_invites WHERE guild_id=?", [Number(guildId)]);
@@ -6472,10 +6485,14 @@ async function MysqlStore() {
       return out;
     },
   };
+  GuildHallStore.installMysql(db, pool, lockValidLease);
+  GuildVaultStore.installMysql(db, pool, lockValidLease);
   return db;
 }
 
 async function ensureSchema(pool) {
+  for (const sql of GuildHallStore.schema) await pool.query(sql);
+  for (const sql of GuildVaultStore.schema) await pool.query(sql);
   await pool.query(`CREATE TABLE IF NOT EXISTS accounts (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     login VARCHAR(32) NOT NULL UNIQUE,

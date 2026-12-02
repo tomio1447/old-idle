@@ -26,7 +26,8 @@ async function start() {
 }
 (async () => {
   await start();
-  await request("/api/register", { login: "training-api", password: "test" });
+  const registered = await request("/api/register", { login: "training-api", password: "test", displayName: "Training Tester" });
+  assert.equal(registered.status, 201, JSON.stringify(registered.data));
   const login = await request("/api/login", { login: "training-api", password: "test" });
   const token = login.data.token; assert(token);
   const acquired = await request("/api/lease/acquire", { token, holder_id: "training-api-holder" });
@@ -34,8 +35,14 @@ async function start() {
   const created = await request("/api/characters", { token, name: "Training API", voc: "druid", data: JSON.stringify({ name: "Training API", voc: "druid" }) });
   assert.equal(created.status, 201);
   const id = created.data.character.id;
+  for (let i = 0; i < 3; i++) {
+    const extra = await request("/api/characters", { token, name: "Training Extra " + i, voc: "knight", data: JSON.stringify({ name: "Training Extra " + i, voc: "knight" }) });
+    assert.equal(extra.status, 201, JSON.stringify(extra.data));
+  }
+  const ready = await request("/api/characters/" + id, null, "GET", token);
+  assert.equal(ready.status, 200, JSON.stringify(ready.data));
   const forgedClock = await request("/api/characters/" + id, Object.assign({}, lease, {
-    expected_version: created.data.character.saveVersion,
+    expected_version: ready.data.character.saveVersion,
     data: JSON.stringify({ trainingClock: { at: Date.now() - 3600000, sessionId: "training-test-session", holderId: lease.holder_id }, ml: 999 })
   }), "PUT");
   assert.equal(forgedClock.status, 200);

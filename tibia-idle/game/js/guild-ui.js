@@ -518,6 +518,7 @@ async function loadGuildDetail() {
   if (isMember) tabs.push(
     { id: "tasks", label: "TASK GUILD" },
     { id: "shop", label: "GUILD SHOP" },
+    { id: "hall", label: "GUILD HALL" },
     { id: "balance", label: "GUILD BALANCE" },
     { id: "history", label: "HISTÓRICO" },
     { id: "pvp", label: "PVP" });
@@ -552,6 +553,8 @@ async function loadGuildDetail() {
       3 tasks por server save · cada task completada dá <b>+1 EXP</b> e <b>+1 GUILD POINT</b> à guild.</div>
       <div class="guild-task-list">${tasks.map(guildTaskCard).join("") ||
         `<div class="hunt-section-empty">Sem tasks hoje.</div>`}</div>`;
+  } else if (GUILD_UI.tab === "hall" && isMember) {
+    contentHtml = '<div id="guild-hall-panel"></div>';
   } else if (GUILD_UI.tab === "shop" && isMember) {
     contentHtml = guildShopHtml(g, shop, isLeader, tempShop, insignias);
   } else if (GUILD_UI.tab === "pvp" && isMember) {
@@ -658,6 +661,10 @@ async function loadGuildDetail() {
     ${contentHtml}
     ${joinBox}
     ${inviteBox}${leaveBtn}`;
+
+  const hallPanel = $("#guild-hall-panel");
+  if (hallPanel && typeof renderGuildHallPanel === "function") renderGuildHallPanel(hallPanel, g.id);
+  if (typeof refreshGuildHallButton === "function") refreshGuildHallButton();
 
   $$("#guild-manage-icons [data-guild-icon]").forEach((btn) => {
     btn.addEventListener("click", async () => {

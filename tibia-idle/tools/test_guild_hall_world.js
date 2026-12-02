@@ -1,0 +1,70 @@
+"use strict";
+
+const assert = require("assert"), fs = require("fs"), path = require("path"), vm = require("vm");
+const stored = new Map(), calls = [];
+let identity = "session:1", failRequest = true;
+const node = { textContent: "" };
+const w = { identity, generation: 7, characterId: 1, canManage: true, preview: false, actors: new Map(),
+  root: { querySelector: () => node }, data: { ok: true, streamId: "one", sequence: 3, nextMoveSequence: 2,
+    template: { id: "small" }, hall: { guildId: 1, revision: 1, furniture: [] } } };
+const ctx = { fixture: w, G: { p: { id: 1 } }, performance: { now: () => 100 }, crypto: require("crypto").webcrypto,
+  guildHallIdentity: () => identity, accountLeaseAccountId: () => "account-1", accountLeaseFields: () => ({ holder_id: "holder" }),
+  sessionStorage: { getItem: (k) => stored.get(k), setItem: (k, v) => stored.set(k, v), removeItem: (k) => stored.delete(k) },
+  guildApi: async (method, route, body) => { calls.push(JSON.parse(JSON.stringify(body))); if (failRequest) throw new Error("network"); return { status: 200, data: { ok: true } }; },
+};
+vm.createContext(ctx);
+for (const file of ["guild-hall-world.js", "guild-hall-editor.js", "guild-hall-training.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "../game/js", file), "utf8"), ctx);
+vm.runInContext("GUILD_HALL_WORLD = fixture; GUILD_HALL_WORLD_GENERATION = 7;", ctx);
+const template = { floor: 7, walkable: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 1 }] };
+const def = { id: "a", width: 1, height: 1, blocking: true };
+let route = ctx.guildHallPath(template, { furniture: [] }, [def], { x: 0, y: 0 }, { x: 2, y: 0 });
+assert.equal(route.length, 2);
+route = ctx.guildHallPath(template, { furniture: [{ catalogId: "a", x: 1, y: 0, status: "placed", rotation: 0 }] }, [def], { x: 0, y: 0 }, { x: 2, y: 0 });
+assert.equal(route.length, 4); assert(route.every((p) => p.x !== 1 || p.y !== 0));
+assert.equal(ctx.guildHallPath(template, { furniture: [] }, [], { x: 0, y: 0 }, { x: 99, y: 99 }).length, 0);
+assert(ctx.guildHallWorldCurrent(w));
+identity = "other:1"; assert(!ctx.guildHallWorldCurrent(w)); identity = w.identity;
+ctx.guildHallWorldApply(w, { ok: true, streamId: "one", sequence: 2, nextMoveSequence: 4, actors: [], hall: { guildId: 1, revision: 1 } });
+assert.equal(w.data.sequence, 3); assert.equal(w.data.nextMoveSequence, 4);
+ctx.guildHallWorldApply(w, { ok: true, streamId: "one", sequence: 4, nextMoveSequence: 4, canManage: false,
+  template: { id: "small" }, actors: [{ characterId: 1, x: 2, y: 1 }], hall: { guildId: 1, revision: 2, furniture: [] } });
+assert.equal(w.data.sequence, 4); assert.equal(w.actors.size, 1); assert.equal(w.canManage, false);
+ctx.guildHallWorldCall = async () => w.data;
+(async () => {
+  w.canManage = true;
+  await ctx.guildHallEditorCommand(w, "buy", { catalog_id: "dummy", quantity: 1 });
+  assert.equal(calls.length, 1); assert.equal(stored.size, 1); const id = calls[0].request_id;
+  await ctx.guildHallEditorCommand(w, "buy", { catalog_id: "dummy", quantity: 1 });
+  assert.equal(calls.length, 1);
+  failRequest = false;
+  await ctx.guildHallEditorCommand(w, "retry");
+  assert.equal(calls.length, 2); assert.equal(calls[1].request_id, id); assert.equal(stored.size, 0);
+  assert.equal(calls[1].expected_revision, 2);
+  w.preview = true; await ctx.guildHallEditorCommand(w, "buy", { catalog_id: "dummy", quantity: 1 }); assert.equal(calls.length, 2);
+  w.preview = false; w.canManage = false; await ctx.guildHallEditorCommand(w, "buy", { catalog_id: "dummy", quantity: 1 }); assert.equal(calls.length, 2);
+  w.canManage = true;
+  assert.equal(ctx.guildHallPendingKey(w), ctx.guildHallPendingKey(Object.assign({}, w, { characterId: 4 })), "pending purchase belongs to the account, not the pilot");
+  for (const code of [0, 429, 500]) {
+    ctx.guildApi = async () => ({ code, data: { ok: false, error: "UNCONFIRMED" } });
+    await ctx.guildHallEditorCommand(w, "buy", { catalog_id: "dummy", quantity: 1 });
+    assert.equal(stored.size, 1, `uncertain HTTP ${code} must preserve the request id`);
+    const pending = ctx.guildHallPending(w);
+    ctx.guildApi = async (method, route, body) => { assert.equal(body.request_id, pending.request_id); return { code: 200, data: { ok: true } }; };
+    await ctx.guildHallEditorCommand(w, "retry"); assert.equal(stored.size, 0);
+  }
+  let unsafeSends = 0;
+  ctx.guildApi = async () => { unsafeSends++; return { code: 200, data: { ok: true } }; };
+  const store = ctx.sessionStorage.setItem;
+  ctx.sessionStorage.setItem = () => { throw new Error("storage unavailable"); };
+  await ctx.guildHallEditorCommand(w, "buy", { catalog_id: "dummy", quantity: 1 });
+  assert.equal(unsafeSends, 0, "never send a purchase before the journal is durable");
+  ctx.sessionStorage.setItem = store;
+  const game = fs.readFileSync(path.join(__dirname, "../game/js/game.js"), "utf8");
+  const branch = game.indexOf("} else if (G.guildHall) {");
+  assert(branch > 0 && branch < game.indexOf("regenInCity(G.p, dt)", branch));
+  const sync = fs.readFileSync(path.join(__dirname, "../game/js/account-client.js"), "utf8");
+  assert(sync.includes('if(type==="guild-hall-live")'));
+  const html = fs.readFileSync(path.join(__dirname, "../game/index.html"), "utf8");
+  assert(html.includes("guild-hall-world.js?v=") && html.includes("guild-hall-editor.js?v="));
+  console.log("OK: Guild Hall client: collision-aware paths, stale-session/snapshot guards, rank updates, preview read-only, persistent same-key mutation retries and social/city integration.");
+})().catch((error) => { console.error(error); process.exitCode = 1; });

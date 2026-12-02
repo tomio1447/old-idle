@@ -1,6 +1,7 @@
 /* Combate online autoritativo e determinístico (browser + worker). */
 "use strict";
 const fs=require("fs"),path=require("path"),crypto=require("crypto"),vm=require("vm");
+const PROPERTY_DUMMY_BONUS=require("./property_catalog").dummyBonus;
 const DATA=path.join(__dirname,"..","game","data");
 const ANNIHILATOR_DATA=require("../game/js/annihilator-data");
 let WAND_SHOOT={};
@@ -1628,6 +1629,7 @@ function carriedWeight(p){
   w+=containerWeight(p.bag);
   w+=containerWeight(p.lootPouch);
   w+=containerWeight(p.supplyStash);
+  for(const inst of p.itemInstances||[])if(inst&&inst.loc==="bag"&&!authItemNeedsBagInstance(inst.slug))w+=itemUnitWeight(inst.slug);
   return w;
 }
 function freeCapacity(p){
@@ -1773,6 +1775,7 @@ function authSyncBagCountsFromInstances(p){
     if(inst.loc!=="bag"){rest.push(inst);continue;}
     const slug=String(inst.slug||"");
     if(!slug)continue;
+    if(inst.guildVaultIdentity&&!authItemNeedsBagInstance(slug)){rest.push(inst);continue;}
     // Acessórios com carga parcial ficam só como instância (não entram no stack).
     const it=ITEMS[slug];
     const chargeable=!!(it&&it.charges&&(it.s==="ring"||it.s==="amulet"||it.s==="boots")&&!it.imbSlots);
@@ -2669,18 +2672,22 @@ function addManaSpent(p,mana,auth){
   while(p.manaSpent>=need){p.manaSpent-=need;p.ml=(Number(p.ml)||0)+1;up=true;need=mlTriesNeeded(p);}
   return up;
 }
-function advanceTrainingPlayer(p, now, sessionId, vip, holderId, stop) {
+function advanceTrainingPlayer(p, now, sessionId, vip, holderId, stop, context) {
   p.ml = Math.max(0, Math.floor(Number(p.ml) || 0));
   p.manaSpent = Math.max(0, Number(p.manaSpent) || 0);
   p.skills = p.skills || {};
   p.skillTries = p.skillTries || {};
   for (const skill of ["fist", "sword", "axe", "club", "dist", "shield"])
     p.skills[skill] = Math.max(10, Math.floor(Number(p.skills[skill]) || 10));
+  const contextId = context && context.kind === "property-dummy" && typeof context.id === "string" &&
+    /^[a-zA-Z0-9-]{8,80}$/.test(context.id) && Number.isFinite(context.since) && context.since <= now ? context.id : null;
   const previous = p.trainingClock;
-  const same = previous && previous.sessionId === sessionId && previous.holderId === holderId;
+  const same = previous && previous.sessionId === sessionId && previous.holderId === holderId &&
+    (previous.contextId || null) === contextId && (!contextId || Number(previous.at) >= context.since);
   const elapsed = same ? Math.max(0, now - Number(previous.at || now)) : 0;
   const clock = { sessionId, holderId, at: same ? Math.max(now, Number(previous.at) || now) : now,
     carry: same && elapsed <= 15000 ? Number(previous.carry) || 0 : 0 };
+  if (contextId) clock.contextId = contextId;
   p.trainingClock = stop ? null : clock;
   // Stamina: sessão ativa regenera 1s/s (1:1); gap, pausa ou stop contam
   // como tempo ocioso (0,5s/s). Aplica antes dos early-returns.
@@ -2715,7 +2722,7 @@ function advanceTrainingPlayer(p, now, sessionId, vip, holderId, stop) {
     if (plan !== "free" && balances[plan] <= 0) plan = "free";
     state.activePlan = plan;
     if (plan !== "free") balances[plan]--;
-    const bonus = plan === "lasting" ? 1.5 : plan === "exercise" ? 1.25 : 1;
+    const bonus = ((plan === "lasting" ? 150 : plan === "exercise" ? 125 : 100) + (contextId ? PROPERTY_DUMMY_BONUS * 100 : 0)) / 100;
     const boostMul=i<boostedHits?Math.max(1,Number(p.skillBoost.mul)||1):1;
     if (skill === "magic") addManaSpent(p, Math.floor(600 * bonus * boostMul));
     else addSkillTries(p, skill, 7 * bonus * boostMul);

@@ -207,7 +207,7 @@
         return;
       case 3: case 12: case 16: case 22: case 23: // u32
         this.u32(); return;
-      case 4: case 5: case 9:                     // u16 (aid/uid/item)
+      case 4: case 5: case 9: case 10:            // u16 (aid/uid/item)
         var v = this.u16();
         if (id === 9) ctx.inlineItem = v;
         return;
@@ -260,7 +260,7 @@
         if (id === 1 && !desc) desc = bytesToStr(a);
       } else if (id === 3 || id === 12 || id === 16 || id === 22) r.u32();
       else if (id === 23 || id === 24) { var pathLen = r.u16(); for (var p = 0; p < pathLen; p++) r.u8(); }
-      else if (id === 4 || id === 5) r.u16();
+      else if (id === 4 || id === 5 || id === 10) r.u16();
       else if (id === 9) { var ground = r.u16(); if (ctx && !ctx.g) ctx.g = ground; }
       else if (id === 8) { r.u16(); r.u16(); r.u8(); }
       else if (id === 14 || id === 15) r.u8();

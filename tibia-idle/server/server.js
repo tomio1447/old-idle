@@ -40,6 +40,10 @@ const StateCodec = require("./state_codec");
 const { YANA_CATALOG, applyYanaPurchase } = require("./yana_catalog");
 const party = require("./party");   // lógica de PARTY multiplayer
 const guild = require("./guild");   // lógica de GUILDS (por conta)
+const GuildHall = require("./guild_hall");
+const GuildVault = require("./guild_vault_api");
+const GUILD_HALL_LIVE = require("./guild_hall_live").create({ publish: publishSync, assetReady: GuildHall.assetReady, endTraining: settleGuildHallTraining,
+  busy: async (db, account, character) => { const r = await resolveInstanceRow(db, account, character.id); return r.row; } });
 const { startInstanceWorker } = require("./instance_worker");
 const { SyncBus } = require("./sync_bus");
 const {
@@ -1699,7 +1703,7 @@ async function loadCharacter(db, token, id) {
 // preferências/visual; XP, skills, gold, kills, bless e cooldowns vêm das
 // transações autoritativas (ou das ferramentas Admin explícitas).
 const PROTECTED_SAVE_KEYS=["_autoHuntSupplyFailure","exp","skills","skillTries","ml","manaSpent","gold","kills","totalKills",
-  "bosses","missions","wardrobe","_accountCosmetics","lootPouch","supplyStash","rewardChest","rewardChestBundles","blessed","deathLog","trainingExercise","trainingClock","dailyRewardDay","quests","_pouchBase","_walletSynced","expBoost","skillBoost"];
+  "bosses","missions","wardrobe","_accountCosmetics","lootPouch","supplyStash","rewardChest","rewardChestBundles","blessed","deathLog","trainingExercise","trainingClock","dailyRewardDay","quests","_pouchBase","_walletSynced","expBoost","skillBoost","_guildVaultEpoch"];
 function prepareCharacterSave(c,body,opts){
   opts=opts||{};
   let payload=body.data;
@@ -1737,6 +1741,9 @@ function prepareCharacterSave(c,body,opts){
       else delete payload[key];
     }
     payload.level=level;
+    if (Number(current._guildVaultEpoch) > 0) for (const key of ["bag", "itemInstances", "depot", "equip", "_itemInstSeq"]) {
+      if (current[key] !== undefined) payload[key] = cloneJson(current[key]); else delete payload[key];
+    }
     // Escalares são SEMPRE número — blobs legados com valor {} (objeto)
     // sanitizam pra 0 em vez de propagar o tipo errado no data salvo.
     // ("kills" fica fora: é mapa slug→count legítimo.)
@@ -1744,6 +1751,7 @@ function prepareCharacterSave(c,body,opts){
       if(payload[numKey]!==undefined)
         payload[numKey]=Math.max(0,Math.floor(Number(payload[numKey])||0));
   }
+  if (current._guildVaultEpoch !== undefined) payload._guildVaultEpoch = current._guildVaultEpoch; else delete payload._guildVaultEpoch;
   return {save:{
     id:Number(c.id),expectedVersion:Number(body.expected_version),voc,level,
     data:JSON.stringify(payload),extra:{
@@ -1921,6 +1929,8 @@ async function splitSharedInventory(db, acc, p, authoritative, opts) {
   if (!SharedInv || typeof db.accountSharedInventory !== "function") return null;
   const removal = opts && opts.chestRemoval || null;
   const doSplit = (shared) => {
+    const fenced = !authoritative && Number(shared.guildVaultEpoch) > 0
+      ? { bag: cloneJson(shared.bag), depot: cloneJson(shared.depot), itemInstances: cloneJson(shared.itemInstances) } : null;
     /* rewardChest é SEMPRE server-owned (muda só via /api/reward/claim e o
      * merge terminal): preserva o do shared VIVO nos DOIS caminhos — a cópia
      * do personagem pode estar atrasada e "ressuscitar" o baú coletado. */
@@ -1933,6 +1943,7 @@ async function splitSharedInventory(db, acc, p, authoritative, opts) {
     const mergedPouch = authoritative && SharedInv.pouchDelta
       ? SharedInv.pouchDelta(keep.lootPouch, p) : null;
     SharedInv.extractSharedFromPlayer(p, shared);
+    if (fenced) Object.assign(shared, fenced);
     shared.lootPouch = authoritative && mergedPouch ? mergedPouch
       : authoritative ? shared.lootPouch : keep.lootPouch;
     if (!authoritative) shared.supplyStash = keep.supplyStash;
@@ -2352,9 +2363,6 @@ async function instancePumpPublish(db,result,row){
     if(accounts&&hot)hot.audience={at:now,accounts};
   }
   if(!accounts||!accounts.size)return;
-  const batch={id:String(result.instance.instance_id||""),version:Number(result.instance.version)||0,
-    seq:Number(st&&st.eventSeq)||0,terminalReason:result.terminalReason||null,
-    state:slimLiveInstanceState(st,descriptor)};
   for(const accountId of accounts)publishSync(accountId,"instance-live",batch);
 }
 /* Avanço do pump: igual ao do tick, mas o visual vem da fila de intents (em
@@ -3112,6 +3120,20 @@ function applyTrainingConfig(p,skill,planId){
   p.trainingExercise={skill,weapon,activePlan:planId,balances,active:true};
   return {ok:true,trainingExercise:p.trainingExercise};
 }
+async function settleGuildHallTraining(db, actor, context, now) {
+  if (!context.trainingSessionId) return;
+  const account = await db.findAccountByToken(actor.authToken);
+  if (!account || Number(account.id) !== actor.accountId) return;
+  const member = await db.guildMemberByAccount(actor.accountId);
+  if (!member || Number(member.guild_id) !== actor.guildId) return;
+  const resolved = await resolveInstanceRow(db, { id: actor.accountId }, actor.characterId);
+  if (resolved.error || resolved.row && ["active", "checkpointed"].includes(resolved.row.status)) return;
+  const lease = { holderId: actor.holderId, secretHash: actor.secretHash, now: Date.now() };
+  const result = await db.trainingCheckpoint(actor.accountId, context.characterIds, context.trainingSessionId, now, lease,
+    (p, at, sessionId, vip, holderId, stop) => p.trainingClock && p.trainingClock.contextId === context.id
+      ? advanceTrainingPlayer(p, at, sessionId, vip, holderId, stop, context) : { hits: 0, advances: [] }, true);
+  if (result.ok) publishSync(actor.accountId, "character", { ids: context.characterIds, source: "guild-hall-training-stop" });
+}
 async function checkpointTraining(db, body) {
   const acc = await db.findAccountByToken(body.token);
   if (!acc) return { code: 401, body: { ok: false, msg: "Sessão inválida" } };
@@ -3133,7 +3155,12 @@ async function checkpointTraining(db, body) {
   }
   const now = Date.now();
   const lease = { holderId: String(body.holder_id), secretHash: leaseHash(body.lease_token), now };
-  const result = await db.trainingCheckpoint(acc.id, ids.sort((a, b) => a - b), sessionId, now, lease, advanceTrainingPlayer, body.stop === true);
+  const result = await GUILD_HALL_LIVE.checkpoint(db, { accountId: Number(acc.id), ids: ids.sort((a, b) => a - b),
+    contextId: body.property_context_id, authToken: body.token, sessionId, lease }, (context) => {
+      const at = Date.now(), activeLease = Object.assign({}, lease, { now: at });
+      return db.trainingCheckpoint(acc.id, ids, sessionId, at, activeLease,
+        (p, timestamp, sid, vip, holderId, stop) => advanceTrainingPlayer(p, timestamp, sid, vip, holderId, stop, context), body.stop === true);
+    });
   if (!result.ok) return { code: result.error === "LEASE_REQUIRED" ? 423 : 409,
     body: { ok: false, error: result.error, msg: "Treino não confirmado. Atualize a sessão antes de continuar." } };
   if (result.advances.length)
@@ -8622,6 +8649,46 @@ async function main() {
         const token = (req.headers.authorization || "").replace("Bearer ", "");
         const q = new URL(req.url, "http://x").searchParams;
         const r = await guild.guildState(db, token, q.get("char_id"));
+        return send(res, r.code, r.body);
+      }
+      if (req.method === "GET" && url === "/api/guild/hall") {
+        const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+        const q = new URL(req.url, "http://x").searchParams;
+        const r = await GuildHall.state(db, token, q.get("char_id"));
+        return send(res, r.code, r.body);
+      }
+      if (req.method === "POST" && url === "/api/guild/hall") {
+        const limited = rateLimit(req, "guild-hall", 30, 60000);
+        if (limited) return send(res, limited.code, limited.body);
+        const body = await readBody(req);
+        const account = await db.findAccountByToken(body.token);
+        if (!account) return send(res, 401, { ok: false, msg: "Sessão inválida" });
+        const denied = await requireLease(db, account, body);
+        if (denied) return send(res, denied.code, denied.body);
+        const lease = { holderId: String(body.holder_id), secretHash: leaseHash(body.lease_token), now: Date.now() };
+        const r = await GUILD_HALL_LIVE.serial(() => GuildHall.mutate(db, body, lease));
+        if (r.body.ok && r.body.hall && !r.body.replayed) await GUILD_HALL_LIVE.layoutChanged(db, r.body.hall.guildId, r.body.hall.revision);
+        return send(res, r.code, r.body);
+      }
+      if (req.method === "POST" && url === "/api/guild/hall/vault") {
+        const limited = rateLimit(req, "guild-vault", 90, 60000);
+        if (limited) return send(res, limited.code, limited.body);
+        const body = await readBody(req);
+        const lease = { holderId: String(body && body.holder_id || ""), secretHash: leaseHash(body && body.lease_token), now: Date.now() };
+        const r = await GuildVault.handle(db, body, lease, { live: GUILD_HALL_LIVE, publish: publishSync,
+          formatCharacters: async (rows, scope) => {
+            const account = await db.findAccountById(scope.accountId);
+            return rows.map((row) => accountCharacterSummary(row, account.gold));
+          } });
+        return send(res, r.code, r.body);
+      }
+      if (req.method === "POST" && url === "/api/guild/hall/live") {
+        const limited = rateLimit(req, "guild-hall-live", 500, 60000);
+        if (limited) return send(res, limited.code, limited.body);
+        const body = await readBody(req);
+        if (!body || typeof body !== "object" || Array.isArray(body)) return send(res, 400, { ok: false, error: "GUILD_HALL_INVALID_REQUEST" });
+        const lease = { holderId: String(body.holder_id || ""), secretHash: leaseHash(body.lease_token), now: Date.now() };
+        const r = await GUILD_HALL_LIVE.request(db, body, lease);
         return send(res, r.code, r.body);
       }
       if (req.method === "GET" && url === "/api/guild/detail") {

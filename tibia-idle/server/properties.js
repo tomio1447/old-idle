@@ -1,0 +1,161 @@
+"use strict";
+
+const crypto = require("crypto");
+const Catalog = require("./property_catalog");
+const clone = (value) => JSON.parse(JSON.stringify(value));
+const integer = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
+const key = (p) => `${p.x},${p.y}`;
+const fail = (error) => ({ ok: false, error });
+const manages = (rank) => rank === "leader" || rank === "vice";
+
+function validPoint(p, template) {
+  return !!p && integer(p.x, 0, template.width - 1) && integer(p.y, 0, template.height - 1) && p.z === template.floor;
+}
+function templateReady(template) {
+  if (!template || template.published !== true || !integer(template.version, 1, 1000000) ||
+      !integer(template.stage, 1, 100) || !integer(template.width, 1, 256) || !integer(template.height, 1, 256) ||
+      !integer(template.floor, 0, 15) || !/^[a-z0-9_-]+$/.test(template.otbm || "") ||
+      !/^[a-f0-9]{64}$/.test(template.sha256 || "") || !Array.isArray(template.walkable) ||
+      !Array.isArray(template.decorable) || !Array.isArray(template.services) || !template.services.length) return false;
+  const walkable = new Set();
+  for (const p of template.walkable) {
+    if (!validPoint(p, template) || walkable.has(key(p))) return false;
+    walkable.add(key(p));
+  }
+  if (!validPoint(template.spawn, template) || !validPoint(template.exit, template) ||
+      !walkable.has(key(template.spawn)) || !walkable.has(key(template.exit))) return false;
+  if (template.decorable.some((p) => !validPoint(p, template) || !walkable.has(key(p)))) return false;
+  if (template.services.some((p) => !validPoint(p, template) || !walkable.has(key(p)))) return false;
+  return accessible(template, [], []);
+}
+function furnitureReady(def) {
+  return !!def && def.published === true && integer(def.price, 1, 1000000) &&
+    integer(def.width, 1, 8) && integer(def.height, 1, 8) &&
+    Array.isArray(def.rotations) && def.rotations.length > 0 &&
+    def.rotations.every((r) => [0, 90, 180, 270].includes(r)) && typeof def.blocking === "boolean" &&
+    ["decoration", "dummy"].includes(def.kind) && /^[a-z0-9_-]+$/.test(def.id || "");
+}
+function footprint(item, def) {
+  const rotated = item.rotation === 90 || item.rotation === 270;
+  const width = rotated ? def.height : def.width, height = rotated ? def.width : def.height;
+  const cells = [];
+  for (let y = item.y; y < item.y + height; y++)
+    for (let x = item.x; x < item.x + width; x++) cells.push({ x, y, z: item.z });
+  return cells;
+}
+function accessible(template, blockedCells, dummies) {
+  const blocked = new Set(blockedCells.map(key));
+  const walkable = new Set(template.walkable.map(key));
+  const start = template.spawn;
+  if (blocked.has(key(start))) return false;
+  const reached = new Set([key(start)]), queue = [start];
+  for (let i = 0; i < queue.length; i++) {
+    const p = queue[i];
+    for (const n of [{ x: p.x + 1, y: p.y }, { x: p.x - 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x, y: p.y - 1 }]) {
+      const k = key(n);
+      if (!walkable.has(k) || blocked.has(k) || reached.has(k)) continue;
+      reached.add(k); queue.push(n);
+    }
+  }
+  if (![template.exit, ...template.services].every((p) => reached.has(key(p)))) return false;
+  return dummies.every((cells) => cells.some((p) =>
+    [{ x: p.x + 1, y: p.y }, { x: p.x - 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x, y: p.y - 1 }]
+      .some((n) => reached.has(key(n)))));
+}
+function validateLayout(template, items, definitions) {
+  const decorable = new Set(template.decorable.map(key));
+  const wallSlots = new Set((template.wallSlots || []).map(key));
+  const protectedCells = new Set([template.spawn, template.exit, ...template.services].map(key));
+  const occupied = new Set(), blocked = [], dummies = [];
+  for (const item of items) {
+    if (item.status !== "placed") continue;
+    const def = definitions.find((d) => d.id === item.catalogId);
+    if (!furnitureReady(def) || !validPoint(item, template) || !def.rotations.includes(item.rotation)) return false;
+    const cells = footprint(item, def);
+    for (const p of cells) {
+      const k = key(p);
+      const wall = def.placement === "wall", layerKey = (wall ? "wall:" : "floor:") + k;
+      if (!(wall ? wallSlots : decorable).has(k) || protectedCells.has(k) || occupied.has(layerKey)) return false;
+      occupied.add(layerKey);
+    }
+    if (def.blocking && def.placement !== "wall") blocked.push(...cells);
+    if (def.kind === "dummy") dummies.push(cells);
+  }
+  return accessible(template, blocked, dummies);
+}
+function fingerprint(command) {
+  return crypto.createHash("sha256").update(JSON.stringify([
+    command.action, command.templateId, command.catalogId, command.quantity, command.furnitureId,
+    command.x, command.y, command.z, command.rotation, command.expectedRevision, command.expectedPrice, command.catalogVersion,
+  ])).digest("hex");
+}
+function publicHall(hall) {
+  if (!hall) return null;
+  return { ownerType: "guild", guildId: hall.guildId, templateId: hall.templateId,
+    templateVersion: hall.templateVersion, stage: hall.stage, revision: hall.revision,
+    furniture: clone(hall.furniture), createdAt: hall.createdAt };
+}
+function reduce(guild, member, hall, command, catalog = Catalog, now = Date.now()) {
+  if (!member || member.guild_id !== guild.id || !manages(member.rank)) return fail("GUILD_HALL_FORBIDDEN");
+  if (!command || typeof command.requestId !== "string" || !/^[a-zA-Z0-9_-]{16,80}$/.test(command.requestId)) return fail("GUILD_HALL_INVALID_REQUEST");
+  const coins = Number(guild.coins), points = Number(guild.points || 0);
+  if (!integer(coins, 0, Number.MAX_SAFE_INTEGER) || !integer(points, 0, Number.MAX_SAFE_INTEGER)) return fail("GUILD_HALL_INVALID_BALANCE");
+  let next = hall ? clone(hall) : null, cost = 0, gained = 0, detail = "";
+  if (command.action === "acquire") {
+    if (hall) return fail("GUILD_HALL_ALREADY_OWNED");
+    const template = catalog.templates.find((t) => t.id === catalog.initialTemplate);
+    if (!templateReady(template)) return fail("GUILD_HALL_MAP_UNAVAILABLE");
+    cost = Catalog.acquisitionCoins;
+    next = { guildId: guild.id, templateId: template.id, templateVersion: template.version,
+      stage: template.stage, revision: 1, furniture: [], createdAt: now };
+    detail = "Aquisição de Guild Hall";
+  } else {
+    if (!next) return fail("GUILD_HALL_NOT_OWNED");
+    const template = catalog.templates.find((t) => t.id === next.templateId && t.version === next.templateVersion);
+    if (!templateReady(template)) return fail("GUILD_HALL_MAP_UNAVAILABLE");
+    if (command.expectedRevision !== next.revision) return fail("GUILD_HALL_VERSION_CONFLICT");
+    if (command.action === "buy") {
+      const def = catalog.furniture.find((d) => d.id === command.catalogId);
+      if (!furnitureReady(def)) return fail("GUILD_HALL_ITEM_UNAVAILABLE");
+      if (command.expectedPrice !== def.price || command.catalogVersion !== (catalog.version || 1)) return fail("GUILD_HALL_CATALOG_CONFLICT");
+      if (!integer(command.quantity, 1, 100) || next.furniture.length + command.quantity > 2000) return fail("GUILD_HALL_INVALID_QUANTITY");
+      cost = def.price * command.quantity; gained = command.quantity;
+      for (let i = 0; i < command.quantity; i++) next.furniture.push({ id: crypto.randomUUID(), catalogId: def.id,
+        status: "stored", purchasedAt: now, purchasedBy: member.account_id });
+      detail = `Guild Store: ${command.quantity} x ${def.id}`;
+    } else if (["place", "move", "rotate", "store"].includes(command.action)) {
+      const item = next.furniture.find((f) => f.id === command.furnitureId);
+      if (!item) return fail("GUILD_HALL_FURNITURE_NOT_FOUND");
+      if (command.action === "store") {
+        item.status = "stored";
+        for (const k of ["x", "y", "z", "rotation"]) delete item[k];
+      } else {
+        if (command.action !== "place" && item.status !== "placed") return fail("GUILD_HALL_NOT_PLACED");
+        Object.assign(item, { status: "placed", x: command.x, y: command.y, z: command.z, rotation: command.rotation });
+        if (!validateLayout(template, next.furniture, catalog.furniture)) return fail("GUILD_HALL_INVALID_LAYOUT");
+      }
+      detail = `Guild Hall: ${command.action} ${item.catalogId}`;
+    } else if (command.action === "upgrade") {
+      const target = catalog.templates.find((t) => t.id === command.templateId);
+      if (!templateReady(target) || target.stage !== next.stage + 1 || !integer(target.price, 1, 1000000)) return fail("GUILD_HALL_UPGRADE_UNAVAILABLE");
+      cost = target.price;
+      const retained = [];
+      for (const item of next.furniture) {
+        if (item.status === "placed" && !validateLayout(target, [...retained, item], catalog.furniture)) {
+          item.status = "stored";
+          for (const k of ["x", "y", "z", "rotation"]) delete item[k];
+        }
+        retained.push(item);
+      }
+      Object.assign(next, { templateId: target.id, templateVersion: target.version, stage: target.stage });
+      detail = `Ampliação de Guild Hall: ${target.id}`;
+    } else return fail("GUILD_HALL_INVALID_ACTION");
+    next.revision++;
+  }
+  if (coins < cost) return fail("GUILD_HALL_COINS_LOW");
+  if (!integer(points + gained, 0, 4294967295)) return fail("GUILD_HALL_POINTS_LIMIT");
+  return { ok: true, hall: next, coins: coins - cost, points: points + gained,
+    cost, gained, detail, fingerprint: fingerprint(command) };
+}
+
+module.exports = { templateReady, furnitureReady, footprint, validateLayout, fingerprint, publicHall, reduce, manages };

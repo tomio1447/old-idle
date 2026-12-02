@@ -1237,6 +1237,27 @@ function accountBuyTrainingPlan(token,charId,plan){
 /* Configura skill + modalidade de treino de qualquer char da conta, sem
  * trocar o personagem ativo — o servidor aplica no save (ou no snapshot
  * da instância, se o alvo estiver dentro dela). */
+function accountGuildVault(token,charId,hallSession,command,isCurrent){
+  const current=()=>token===sessionToken()&&(typeof isCurrent!=="function"||isCurrent());
+  return accountQueueSave(async()=>{
+    if(!current()||!accountLeaseAllowsSimulation())return {code:0,data:{ok:false,stale:true,msg:"Contexto da Guild Hall indisponível."}};
+    const body=Object.assign({},command,{token,char_id:Number(charId),session_id:hallSession},accountLeaseFields());
+    const r=await _api("POST","/api/guild/hall/vault",body);
+    if(!current())return {code:r.code,data:{ok:false,stale:true}};
+    if(r.data.ok){
+      const cache=accountCharacterCacheRead();
+      const fresh=(r.data.characters||[]).filter((c)=>{
+        const previous=cache.find((p)=>String(p.id)===String(c.id));
+        return !previous||(Number(c.saveVersion)||0)>=(Number(previous.saveVersion)||0);
+      });
+      accountMergeCharacterCache(fresh);
+      if(r.data.sharedInventory)accountApplySharedInventory(r.data.sharedInventory);
+      if(typeof renderInventory==="function")renderInventory(G.p);
+    }else if(r.code===423)accountLeaseMarkLost(r.data.msg);
+    return r;
+  });
+}
+
 function accountSetTrainingConfig(token,charId,skill,plan){
   return accountQueueSave(async()=>{
     if(!accountLeaseAllowsSimulation())return {ok:false,msg:"Controle da conta indisponível."};
@@ -1255,7 +1276,9 @@ function accountSetTrainingConfig(token,charId,skill,plan){
   });
 }
 
-function accountTrainingCheckpoint(training, stop) {
+function accountTrainingCheckpoint(training, stop, isCurrent) {
+  const checkpointToken = sessionToken();
+  const currentCheckpoint = () => checkpointToken === sessionToken() && (typeof isCurrent !== "function" || isCurrent());
   return (async () => {
     // A espera da fila de instância fica FORA da fila de save: enfileirado,
     // o await do rabo oposto fecha espera circular e congela as duas filas.
@@ -1267,13 +1290,15 @@ function accountTrainingCheckpoint(training, stop) {
      * (stop) continua tentando: é o servidor quem decide. */
     if (!stop && typeof accountInstanceActive === "function" && accountInstanceActive())
       return false;
+    if (!currentCheckpoint()) return false;
     return accountQueueSave(async () => {
-    if (!accountLeaseAllowsSimulation()) return false;
+    if (!currentCheckpoint() || !accountLeaseAllowsSimulation()) return false;
     const owned = new Set(accountCharacterCacheRead().map((c) => String(c.id)));
     const ids = ((training && training.members) || []).filter((m) => m.p && !m.p.remoteTraining && owned.has(String(m.id))).map((m) => Number(m.id));
     if (!ids.length) return false;
     const r = await _api("POST", "/api/training/checkpoint", Object.assign({ token: sessionToken(),
-      char_ids: ids, session_id: training.checkpointSession, stop: !!stop }, accountLeaseFields()));
+      char_ids: ids, session_id: training.checkpointSession, property_context_id: training.propertyContextId, stop: !!stop }, accountLeaseFields()));
+    if (!currentCheckpoint()) return false;
     if (!r.data || !r.data.ok) {
       if (r.code === 423) accountLeaseMarkLost(r.data && r.data.msg);
       return false;
@@ -2117,6 +2142,8 @@ async function accountStartSyncNow(token,generation){
     /* Lote vivo do pump: eventos/entidades da instância em ~300ms — chegam
      * prontos no payload (sem GET extra como o tipo "instance"). */
     if(type==="instance-live"){accountSyncDispatch("instance-live",data);return;}
+    if(type==="guild-hall-live"){accountSyncDispatch("guild-hall-live",data);return;}
+    if(type==="guild-hall-vault"){accountSyncDispatch("guild-hall-vault",data);return;}
     if(type==="character"){accountSyncRefreshCharacters(token);return;}
     if(type==="party"||type==="party-inbox"){accountSyncDispatch("party",data);return;}
     if(type==="mega-lobby"){accountSyncDispatch("mega-lobby",data);return;}
@@ -2142,7 +2169,7 @@ async function accountStartSyncNow(token,generation){
       return;
     }
   };
-  for(const type of ["lease","instance","instance-live","character","party","party-inbox","mega-lobby","pale-lobby","snapshot-required","sync-expired","maintenance","world-boss","quest","announce","pvp","rmt"])
+  for(const type of ["lease","instance","instance-live","guild-hall-live","guild-hall-vault","character","party","party-inbox","mega-lobby","pale-lobby","snapshot-required","sync-expired","maintenance","world-boss","quest","announce","pvp","rmt"])
     source.addEventListener(type,(event)=>receive(type,event));
   const connected=(event)=>{if(event&&event.lastEventId)accountSyncCursor(event.lastEventId);
     ACCOUNT_SYNC.errors=0;ACCOUNT_SYNC.totalFailures=0;accountSyncStopFallback();accountSyncDispatch("connected",{});};
@@ -2606,10 +2633,12 @@ function accountStaminaSync(p,perSec){
  * atual. Espelha o applySharedToPlayer do servidor: instâncias equipadas
  * (loc "equip:*") continuam por personagem. */
 function accountApplySharedInventory(shared) {
+  if (shared && typeof G !== "undefined" && G.p && (Number(shared.guildVaultEpoch) || 0) < (Number(G.p._guildVaultEpoch) || 0)) return;
   if (shared && (shared.v === 1 || Object.prototype.hasOwnProperty.call(shared, "autoHunt")) &&
       typeof AutoHunt !== "undefined") AutoHunt.apply(shared.autoHunt);
   if (!shared || typeof shared !== "object" || typeof G === "undefined" || !G.p) return;
   const p = G.p;
+  p._guildVaultEpoch = Number(shared.guildVaultEpoch) || 0;
   if (shared.bag && typeof shared.bag === "object" && !Array.isArray(shared.bag)) p.bag = Object.assign({}, shared.bag);
   if (shared.lootPouch && typeof shared.lootPouch === "object" && !Array.isArray(shared.lootPouch)) p.lootPouch = Object.assign({}, shared.lootPouch);
   if (shared.supplyStash && typeof shared.supplyStash === "object" && !Array.isArray(shared.supplyStash)) p.supplyStash = Object.assign({}, shared.supplyStash);
