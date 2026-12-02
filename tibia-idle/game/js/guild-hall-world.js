@@ -97,6 +97,18 @@ async function guildHallWorldWalk(w) {
   } finally { w.moving = false; }
   if (guildHallWorldCurrent(w) && w.path.length) w.walkTimer = setTimeout(() => guildHallWorldWalk(w), 220);
 }
+function guildHallWorldWalkPreview(w) {
+  if (!guildHallWorldCurrent(w) || !w.preview || w.moving || !w.path.length) return;
+  w.moving = true;
+  const step = w.path.shift(), now = performance.now(), actor = w.actors.get(w.characterId);
+  const pos = actor ? guildHallWorldPosition(actor, now) : { x: w.data.self.x, y: w.data.self.y };
+  const dx = step.x - w.data.self.x, dy = step.y - w.data.self.y;
+  Object.assign(w.data.self, { x: step.x, y: step.y,
+    facing: Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "e" : "w") : (dy > 0 ? "s" : "n") });
+  if (actor) w.actors.set(w.characterId, Object.assign({}, w.data.self, { fromX: pos.x, fromY: pos.y, at: now }));
+  w.moving = false;
+  if (guildHallWorldCurrent(w) && w.path.length) w.walkTimer = setTimeout(() => guildHallWorldWalkPreview(w), 220);
+}
 function guildHallWorldDraw(w, now) {
   if (!guildHallWorldCurrent(w)) { if (GUILD_HALL_WORLD === w) closeGuildHallWorld(); return; }
   const canvas = w.canvas, rect = canvas.getBoundingClientRect(), ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -173,12 +185,15 @@ async function closeGuildHallWorld() {
   }
 }
 async function openGuildHallWorld(templateId) {
-  if (GUILD_HALL_WORLD || !G.p || G.combat || G.training) { toast("Finalize o combate ou treino antes de entrar na Guild Hall."); return; }
+  const isPreview = !!templateId;
+  if (GUILD_HALL_WORLD || !G.p) return;
+  if (!isPreview && (G.combat || G.training)) { toast("Finalize o combate ou treino antes de entrar na Guild Hall."); return; }
   const generation = ++GUILD_HALL_WORLD_GENERATION, identity = guildHallIdentity(), characterId = Number(sessionCharId());
-  const current = () => generation === GUILD_HALL_WORLD_GENERATION && identity === guildHallIdentity() && !G.combat && !G.training;
+  const current = () => generation === GUILD_HALL_WORLD_GENERATION && identity === guildHallIdentity() && (isPreview || (!G.combat && !G.training));
   try {
     const status = await guildApi("GET", `/api/guild/hall?char_id=${encodeURIComponent(characterId)}`);
-    if (!current() || !status.data || !status.data.ok) return;
+    if (!current()) return;
+    if (!status.data || !status.data.ok) { toast("Não foi possível carregar a Guild Hall."); return; }
     let data;
     if (templateId) {
       const response = await fetch("data/guild-halls.json?v=2");
@@ -201,28 +216,29 @@ async function openGuildHallWorld(templateId) {
     if (map.rows.length !== data.template.height || map.rows[0].length !== data.template.width) throw new Error("MAP_BOUNDS_MISMATCH");
     const root = document.createElement("section"); root.className = "gh-world"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true");
     root.innerHTML = `<header><div><small>${templateId ? "PRÉVIA SEM COMPRAS OU PROGRESSÃO" : "INSTÂNCIA PRIVADA DA GUILD"}</small><h2>${guildEsc(status.data.guildName)}</h2></div>
-      <span data-gh-visitors></span><button type="button" data-gh-vault ${templateId ? "disabled" : ""}>Guild Depot</button><button type="button" data-gh-editor>Store / Decorar</button><button type="button" data-gh-exit>Sair</button></header>
+      <span data-gh-visitors></span><button type="button" data-gh-vault ${templateId ? "disabled" : ""}>Guild Depot</button><button type="button" data-gh-editor ${templateId ? "disabled" : ""}>Store / Decorar</button><button type="button" data-gh-exit>Sair</button></header>
       <div class="gh-world-stage"><canvas tabindex="0" aria-label="Mapa da Guild Hall"></canvas></div>
-      <footer><span data-gh-status>${templateId ? "Prévia visual do modelo. Nenhum TC será debitado." : "Clique no chão para caminhar. Setas ou WASD para mover."}</span><button type="button" data-gh-stop-training hidden>Parar treino</button></footer>`;
+      <footer><span data-gh-status>${templateId ? "Prévia visual do modelo — clique no chão para caminhar. Nenhum TC será debitado." : "Clique no chão para caminhar. Setas ou WASD para mover."}</span><button type="button" data-gh-stop-training hidden>Parar treino</button></footer>`;
     const w = { root, canvas: root.querySelector("canvas"), map, data, definitions: status.data.furniture,
       generation, identity, characterId, catalogVersion: status.data.catalogVersion, dummyBonus: Number(status.data.dummyBonus) || 0,
       templates: status.data.templates || [], preview: !!templateId, canManage: !!status.data.canManage, wasPaused: G.paused, actors: new Map(), path: [], listeners: [] };
     w.ownedPlayers = new Map((typeof trainingAccountCharacters === "function" ? trainingAccountCharacters() : [G.p]).map((p) => [Number(p.id), p]));
-    GUILD_HALL_WORLD = w; G.guildHall = w; G.paused = true;
+    GUILD_HALL_WORLD = w;
+    if (!w.preview) { G.guildHall = w; G.paused = true; }
     document.body.appendChild(root); guildHallWorldApply(w, data);
     root.querySelector("[data-gh-exit]").onclick = closeGuildHallWorld;
     root.querySelector("[data-gh-vault]").onclick = () => openGuildHallVault(w);
     root.querySelector("[data-gh-editor]").onclick = () => { closeGuildHallVault(w); openGuildHallEditor(w); };
     root.querySelector("[data-gh-stop-training]").onclick = () => stopGuildHallDummyTraining(w);
     const step = (x, y) => {
-      if (w.preview) return;
       w.path = guildHallPath(w.data.template, w.data.hall, w.definitions, w.data.self, { x, y });
-      guildHallWorldWalk(w);
+      if (w.preview) guildHallWorldWalkPreview(w); else guildHallWorldWalk(w);
     };
     w.canvas.onclick = (event) => {
-      if (!w.view || w.preview) return;
+      if (!w.view) return;
       const r = w.canvas.getBoundingClientRect(), v = w.view;
       const x = Math.floor((event.clientX - r.left - v.cameraX) / v.tile), y = Math.floor((event.clientY - r.top - v.cameraY) / v.tile);
+      if (w.preview) { step(x, y); return; }
       if (guildHallEditorPlace(w, x, y)) return;
       const dummy = guildHallDummyAt(w, x, y);
       if (dummy) guildHallDummyInteract(w, dummy); else step(x, y);
