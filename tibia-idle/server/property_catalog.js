@@ -11,5 +11,5 @@ function freeze(value) {
   return value;
 }
 
-module.exports = freeze({ version: 1, releaseReady: false, acquisitionCoins: 500,
-  dummyBonus: 0.15, initialTemplate: "guild-hall-small", templates: maps.templates, furniture: furniture.items });
+module.exports = freeze({ version: 2, releaseReady: false, acquisitionCoins: 500,
+  dummyBonus: 0.02, initialTemplate: "guild-hall-small", templates: maps.templates, furniture: furniture.items });

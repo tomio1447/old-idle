@@ -1,6 +1,7 @@
 "use strict";
 
 const crypto = require("crypto");
+const Catalog = require("./property_catalog");
 const { footprint } = require("./properties");
 
 function target(property, template, definitions, position, furnitureId) {
@@ -13,9 +14,17 @@ function target(property, template, definitions, position, furnitureId) {
   return { ownerType, ownerId, revision: property.revision, furnitureId: item.id, stamp: JSON.stringify([ownerType, ownerId, property.revision,
     template.id, template.version, item.id, item.catalogId, item.x, item.y, item.z, item.rotation]) };
 }
-function begin(property, template, definitions, position, furnitureId, now) {
+function acquiredDummyBonus(property, definitions, perDummy) {
+  const ids = new Set(definitions.filter((d) => d.kind === "dummy" && d.published === true).map((d) => d.id));
+  const count = property.furniture.filter((item) => ids.has(item.catalogId)).length;
+  return { count, bonus: Math.max(0, count * (Number(perDummy) || 0)) };
+}
+function begin(property, template, definitions, position, furnitureId, now, perDummy = Catalog.dummyBonus) {
   const resolved = target(property, template, definitions, position, furnitureId);
-  return resolved ? Object.assign({ kind: "property-dummy", id: crypto.randomUUID(), since: now }, resolved) : null;
+  if (!resolved) return null;
+  const acquired = acquiredDummyBonus(property, definitions, perDummy);
+  return Object.assign({ kind: "property-dummy", id: crypto.randomUUID(), since: now,
+    dummyCount: acquired.count, bonus: acquired.bonus }, resolved);
 }
 function valid(context, property, template, definitions, position) {
   if (!context || context.kind !== "property-dummy") return false;
@@ -23,4 +32,4 @@ function valid(context, property, template, definitions, position) {
   return !!resolved && resolved.stamp === context.stamp;
 }
 
-module.exports = { begin, valid };
+module.exports = { begin, valid, acquiredDummyBonus };

@@ -7,7 +7,7 @@ const points = [];
 for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) points.push({ x, y, z: 7 });
 const template = { id: "small", version: 1, published: true, stage: 1, otbm: "fixture", sha256: "0".repeat(64),
   width: 5, height: 5, floor: 7, spawn: points[0], exit: points[0], services: [points[0]], walkable: points, decorable: points };
-const dummy = { id: "dummy", published: true, price: 900, width: 1, height: 1, blocking: true, kind: "dummy", rotations: [0] };
+const dummy = { id: "dummy", published: true, price: 300, width: 1, height: 1, blocking: true, kind: "dummy", rotations: [0] };
 const halls = { 1: { guildId: 1, templateId: "small", templateVersion: 1, revision: 1, stage: 1, furniture: [] },
   2: { guildId: 2, templateId: "small", templateVersion: 1, revision: 1, stage: 1, furniture: [] } };
 const members = [{ guild_id: 1, account_id: 1, rank: "leader" }, { guild_id: 1, account_id: 2, rank: "member" }, { guild_id: 2, account_id: 3, rank: "leader" }];
@@ -21,7 +21,7 @@ const db = {
   async guildHallGet(id) { return halls[id]; },
   async instanceGet() { return combat; },
 };
-const events = [], catalog = { releaseReady: true, templates: [template], furniture: [dummy] };
+const events = [], catalog = { releaseReady: true, dummyBonus: 0.02, templates: [template], furniture: [dummy] };
 const live = create({ catalog, clock: () => now, publish: (id, type, data) => events.push({ id, type, data }) });
 const lease = (id) => ({ holderId: "holder" + id, secretHash: "hash" + id });
 const send = (id, action, fields = {}) => live.request(db, Object.assign({ token: String(id), char_id: id, action }, fields), lease(id));
@@ -55,7 +55,8 @@ const send = (id, action, fields = {}) => live.request(db, Object.assign({ token
   assert.notEqual(t1.body.trainingContext.id, t2.body.trainingContext.id);
   const checkpoint = { accountId: 1, ids: [1], contextId: t1.body.trainingContext.id, sessionId: "train-session", lease: lease(1) };
   let advanced = 0;
-  assert((await live.checkpoint(db, checkpoint, (context) => { advanced++; assert.equal(context.kind, "property-dummy"); return { ok: true }; })).ok);
+  assert((await live.checkpoint(db, checkpoint, (context) => { advanced++; assert.equal(context.kind, "property-dummy");
+    assert.equal(context.dummyCount, 1); assert.equal(context.bonus, 0.02); return { ok: true }; })).ok);
   assert.equal((await live.checkpoint(db, Object.assign({}, checkpoint, { contextId: null }), () => { advanced++; })).ok, false);
   assert.equal((await live.checkpoint(db, Object.assign({}, checkpoint, { ids: [1, 2] }), () => { advanced++; })).ok, false);
   assert.equal(advanced, 1);

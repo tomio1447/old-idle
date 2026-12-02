@@ -49,7 +49,8 @@ async function start() {
   assert.equal(r.data.guildId, 1); assert.equal(r.data.hall, null);
   assert.equal(r.data.acquisitionCoins, 500); assert.equal(r.data.available, false);
   assert.equal(r.data.templates.length, 3); assert(r.data.templates.every((t) => t.published));
-  assert(r.data.furniture.length > 250); assert(r.data.furniture.some((d) => d.kind === "dummy" && d.price === 900));
+  assert(r.data.furniture.length > 250); assert(r.data.furniture.some((d) => d.kind === "dummy" && d.price === 300));
+  assert(r.data.furniture.every((d) => d.kind === "dummy" ? d.price === 300 : d.price === 100));
   assert.equal(r.data.coins, 1000); assert.equal(r.data.myRank, "leader");
   let body = { token, char_id: 1, action: "acquire", request_id: "hall-acquisition-0001" };
   r = await request("/api/guild/hall", body); assert.equal(r.code, 423);

@@ -1,7 +1,6 @@
 /* Combate online autoritativo e determinístico (browser + worker). */
 "use strict";
 const fs=require("fs"),path=require("path"),crypto=require("crypto"),vm=require("vm");
-const PROPERTY_DUMMY_BONUS=require("./property_catalog").dummyBonus;
 const DATA=path.join(__dirname,"..","game","data");
 const ANNIHILATOR_DATA=require("../game/js/annihilator-data");
 let WAND_SHOOT={};
@@ -2648,14 +2647,15 @@ function mlTriesNeeded(p){
   return Math.max(1,Math.floor(1600*Math.pow(factor,ml)));
 }
 /* Canary Vocation::getReqSkillTries + stages do idle (rate multiplica tries). */
-function addSkillTries(p,which,tries){
+function addSkillTries(p,which,tries,keepFraction){
   if(!p||!which||which==="magic")return false;
   p.skills=p.skills||{};p.skillTries=p.skillTries||{};
   p.skills[which]=Math.max(10,Number(p.skills[which])||10);
   const rate=serverSkillRate(p.skills[which])*(1+guildBonusLevel(p,"skill")*0.01)
     *(guildTempBonusOn(p,"skill")?1.25:1)
     *(Number(p.skillBoostUntil)>Date.now()?1.5:1);
-  p.skillTries[which]=(Number(p.skillTries[which])||0)+Math.max(0,Math.floor((Number(tries)||0)*rate));
+  const amount=Math.max(0,(Number(tries)||0)*rate);
+  p.skillTries[which]=(Number(p.skillTries[which])||0)+(keepFraction?amount:Math.floor(amount));
   let up=false,need=skillTriesNeeded(p,which);
   while(p.skillTries[which]>=need){p.skillTries[which]-=need;p.skills[which]++;up=true;need=skillTriesNeeded(p,which);}
   return up;
@@ -2722,11 +2722,13 @@ function advanceTrainingPlayer(p, now, sessionId, vip, holderId, stop, context) 
     if (plan !== "free" && balances[plan] <= 0) plan = "free";
     state.activePlan = plan;
     if (plan !== "free") balances[plan]--;
-    const bonus = ((plan === "lasting" ? 150 : plan === "exercise" ? 125 : 100) + (contextId ? PROPERTY_DUMMY_BONUS * 100 : 0)) / 100;
+    const dummyBonus = contextId ? Math.max(0, Number(context.bonus) || 0) : 0;
+    const bonus = ((plan === "lasting" ? 150 : plan === "exercise" ? 125 : 100) + dummyBonus * 100) / 100;
     const boostMul=i<boostedHits?Math.max(1,Number(p.skillBoost.mul)||1):1;
+    const keepFraction=dummyBonus>0;
     if (skill === "magic") addManaSpent(p, Math.floor(600 * bonus * boostMul));
-    else addSkillTries(p, skill, 7 * bonus * boostMul);
-    if (skill !== "shield") addSkillTries(p, "shield", 7 * bonus * boostMul);
+    else addSkillTries(p, skill, 7 * bonus * boostMul, keepFraction);
+    if (skill !== "shield") addSkillTries(p, "shield", 7 * bonus * boostMul, keepFraction);
   }
   const advances = [];
   if ((Number(p.ml) || 0) > before.ml) advances.push({ type: "magic", from: before.ml, to: p.ml });

@@ -34,9 +34,10 @@ for (let i = 0; i < expected.length; i++) {
   assert.equal(template.price, null);
 }
 const source = require("../game/data/guild-furniture.json");
+assert.equal(source.version, 2); assert.equal(Catalog.version, 2); assert.equal(Catalog.dummyBonus, 0.02);
 assert.equal(source.items.length, 369); assert.equal(new Set(source.items.map((d) => d.id)).size, 369);
 for (const def of source.items) {
-  assert(Number.isSafeInteger(def.price) && def.price > 0); assert.equal(def.count, 1);
+  assert.equal(def.price, def.kind === "dummy" ? 300 : 100); assert.equal(def.count, 1);
   assert(def.sourceItemId > 0); assert(def.componentIds.includes(def.sourceItemId));
   if (def.published) {
     assert(Properties.furnitureReady(def));
@@ -45,7 +46,7 @@ for (const def of source.items) {
 }
 for (const name of ["demon-exercise-dummy", "ferumbras-exercise-dummy", "monk-exercise-dummy"]) {
   const def = source.items.find((d) => d.id === name);
-  assert(def.published && def.kind === "dummy"); assert.equal(def.price, 900);
+  assert(def.published && def.kind === "dummy"); assert.equal(def.price, 300);
 }
 assert(Object.isFrozen(Catalog.furniture)); assert(Object.isFrozen(Catalog.templates[0].spawn));
 console.log("OK: three real Guild Hall maps: source hashes, floor, exact spawns, connected walkable areas, sprites, safe empty layouts and sourced 369-offer catalog.");

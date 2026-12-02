@@ -98,7 +98,7 @@ async function stream(id) {
   assert(memberStream.text.includes("event: guild-hall-live")); assert(memberStream.text.includes('"guildId":1'));
   assert(!foreignStream.text.includes('"guildId":1'));
   const saved = JSON.parse(fs.readFileSync(path.join(root, "guilds.json"), "utf8"));
-  assert.equal(saved.guilds.find((g) => g.id === 1).coins, 600); assert.equal(saved.guilds.find((g) => g.id === 1).points, 1);
+  assert.equal(saved.guilds.find((g) => g.id === 1).coins, 1200); assert.equal(saved.guilds.find((g) => g.id === 1).points, 1);
   assert.equal(saved.halls.find((h) => h.guildId === 1).furniture.length, 1);
   const chars = JSON.parse(fs.readFileSync(path.join(root, "characters.json"), "utf8"));
   assert(chars.every((c) => JSON.parse(c.data).hp === 37 && JSON.parse(c.data).mp === 12));

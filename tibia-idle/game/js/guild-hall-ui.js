@@ -67,7 +67,7 @@ async function renderGuildHallPanel(host, guildId) {
         </div></div>
       ${!data.available ? `<div class="gh-notice" role="status">${guildEsc(data.unavailableReason)} Nenhum TC será debitado nesta etapa.</div>` : ""}
       <div class="gh-features"><article><h4>Guild Store</h4><p>Compras em TC do Guild Bank. Cada unidade de móvel concede 1 Guild Point.</p><small>${data.furniture.length ? `${data.furniture.length} móveis no catálogo` : "Aguardando catálogo e preços aprovados."}</small></article>
-        <article><h4>Training Dummies</h4><p>Usuários ilimitados por dummy, com +15 pontos percentuais de eficácia.</p><small>Free 115% · Exercise 140% · Lasting 165%. Mantém os demais bônus.</small></article>
+        <article><h4>Training Dummies</h4><p>Usuários ilimitados por dummy. Cada dummy adquirido soma +${Math.round((Number(data.dummyBonus) || 0) * 100)} pontos percentuais de eficácia.</p><small>Free 100% · Exercise 125% · Lasting 150%, mais o bônus acumulado.</small></article>
         <article><h4>Guild Depot</h4><p>Cofre compartilhado: todos depositam; líderes e vices sacam.</p><small>Transferências indisponíveis até a validação transacional do cofre.</small></article></div>
       <h4 class="gh-section-title">Modelos de expansão</h4><div class="gh-models">${data.templates.map((t) => `<article class="gh-model"><strong>${guildEsc(t.name)}</strong>
         <span>${t.published ? "Mapa publicado" : "Aguardando mapa aprovado"}</span><small>${t.stage === 1 ? `${fmtFull(cost)} TC na aquisição` : t.price == null ? "Preço ainda não definido" : `${fmtFull(t.price)} TC`}</small>

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "source": "crystalserver/data/modules/scripts/gamestore/gamestore.lua",
   "sourceSha256": "9bc2ed4567dfff7465c11e3e167d1477859ab45756aacb41172fa3de1587541b",
   "items": [
@@ -33,7 +33,7 @@
     {
       "id": "alchemistic-cupboard",
       "name": "Alchemistic Cupboard",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 27689,
       "componentIds": [
@@ -58,7 +58,7 @@
     {
       "id": "alchemistic-scales",
       "name": "Alchemistic Scales",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 27683,
       "componentIds": [
@@ -83,7 +83,7 @@
     {
       "id": "all-seeing-tapestry",
       "name": "All-Seeing Tapestry",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23450,
       "componentIds": [
@@ -108,7 +108,7 @@
     {
       "id": "anglerfish-lamp",
       "name": "Anglerfish Lamp",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28675,
       "componentIds": [
@@ -133,7 +133,7 @@
     {
       "id": "anvil",
       "name": "Anvil",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35185,
       "componentIds": [
@@ -158,7 +158,7 @@
     {
       "id": "arrival-the-thais-paint",
       "name": "Arrival The Thais Paint",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 27698,
       "componentIds": [
@@ -183,7 +183,7 @@
     {
       "id": "azure-carpet",
       "name": "Azure Carpet",
-      "price": 35,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23710,
       "componentIds": [
@@ -208,7 +208,7 @@
     {
       "id": "baby-bonelord",
       "name": "Baby Bonelord",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34026,
       "componentIds": [
@@ -233,7 +233,7 @@
     {
       "id": "baby-dragon",
       "name": "Baby Dragon",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23442,
       "componentIds": [
@@ -258,7 +258,7 @@
     {
       "id": "baby-elephant",
       "name": "Baby Elephant",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35153,
       "componentIds": [
@@ -283,7 +283,7 @@
     {
       "id": "baby-polar-bear",
       "name": "Baby Polar Bear",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 32790,
       "componentIds": [
@@ -308,7 +308,7 @@
     {
       "id": "baby-rotworm",
       "name": "Baby Rotworm",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28690,
       "componentIds": [
@@ -333,7 +333,7 @@
     {
       "id": "baby-seal",
       "name": "Baby Seal",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 32788,
       "componentIds": [
@@ -358,7 +358,7 @@
     {
       "id": "baby-unicorn",
       "name": "Baby Unicorn",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31703,
       "componentIds": [
@@ -383,7 +383,7 @@
     {
       "id": "bamboo-mat",
       "name": "Bamboo Mat",
-      "price": 25,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23433,
       "componentIds": [
@@ -408,7 +408,7 @@
     {
       "id": "barrel",
       "name": "Barrel",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34300,
       "componentIds": [
@@ -437,7 +437,7 @@
     {
       "id": "barrel-anchor-lamp",
       "name": "Barrel & Anchor Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31937,
       "componentIds": [
@@ -464,7 +464,7 @@
     {
       "id": "bat",
       "name": "Bat",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 33040,
       "componentIds": [
@@ -489,7 +489,7 @@
     {
       "id": "bath-tub",
       "name": "Bath Tub",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26076,
       "componentIds": [
@@ -514,7 +514,7 @@
     {
       "id": "bellflower",
       "name": "Bellflower",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28697,
       "componentIds": [
@@ -539,7 +539,7 @@
     {
       "id": "bitter-smack-leaf",
       "name": "Bitter-Smack Leaf",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25217,
       "componentIds": [
@@ -564,7 +564,7 @@
     {
       "id": "blank-zaoan-panel",
       "name": "Blank Zaoan Panel",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37777,
       "componentIds": [
@@ -589,7 +589,7 @@
     {
       "id": "blooming-cactus",
       "name": "Blooming Cactus",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25216,
       "componentIds": [
@@ -614,7 +614,7 @@
     {
       "id": "blue-round-cushion",
       "name": "Blue Round Cushion",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31222,
       "componentIds": [
@@ -639,7 +639,7 @@
     {
       "id": "blue-square-cushion",
       "name": "Blue Square Cushion",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31219,
       "componentIds": [
@@ -664,7 +664,7 @@
     {
       "id": "brocade-tapestry",
       "name": "Brocade Tapestry",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23725,
       "componentIds": [
@@ -689,7 +689,7 @@
     {
       "id": "captain-crab",
       "name": "Captain Crab",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42308,
       "componentIds": [
@@ -714,7 +714,7 @@
     {
       "id": "carnivorous-plant",
       "name": "Carnivorous Plant",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28689,
       "componentIds": [
@@ -741,7 +741,7 @@
     {
       "id": "cat-in-a-basket",
       "name": "Cat in a Basket",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23451,
       "componentIds": [
@@ -766,7 +766,7 @@
     {
       "id": "chameleon",
       "name": "Chameleon",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25213,
       "componentIds": [
@@ -791,7 +791,7 @@
     {
       "id": "chest-of-abundance",
       "name": "Chest of Abundance",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28945,
       "componentIds": [
@@ -818,7 +818,7 @@
     {
       "id": "colourful-carpet",
       "name": "Colourful Carpet",
-      "price": 35,
+      "price": 100,
       "count": 1,
       "sourceItemId": 24417,
       "componentIds": [
@@ -843,7 +843,7 @@
     {
       "id": "colourful-pom-pom-carpet",
       "name": "Colourful Pom-Pom Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35889,
       "componentIds": [
@@ -868,7 +868,7 @@
     {
       "id": "crested-carpet",
       "name": "Crested Carpet",
-      "price": 25,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26152,
       "componentIds": [
@@ -893,7 +893,7 @@
     {
       "id": "crimson-carpet",
       "name": "Crimson Carpet",
-      "price": 35,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23707,
       "componentIds": [
@@ -918,7 +918,7 @@
     {
       "id": "crystal-lamp",
       "name": "Crystal Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31196,
       "componentIds": [
@@ -943,7 +943,7 @@
     {
       "id": "curly-hortensis-lamp",
       "name": "Curly Hortensis Lamp",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31695,
       "componentIds": [
@@ -968,7 +968,7 @@
     {
       "id": "dark-parquet",
       "name": "Dark Parquet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23713,
       "componentIds": [
@@ -993,7 +993,7 @@
     {
       "id": "decorated-carpet",
       "name": "Decorated Carpet",
-      "price": 35,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26154,
       "componentIds": [
@@ -1018,7 +1018,7 @@
     {
       "id": "demon-baller",
       "name": "Demon Baller",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 36646,
       "componentIds": [
@@ -1043,7 +1043,7 @@
     {
       "id": "demon-pet",
       "name": "Demon Pet",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26173,
       "componentIds": [
@@ -1070,7 +1070,7 @@
     {
       "id": "demon-skull",
       "name": "Demon Skull",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31212,
       "componentIds": [
@@ -1097,7 +1097,7 @@
     {
       "id": "demon-statue",
       "name": "Demon Statue",
-      "price": 25,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34058,
       "componentIds": [
@@ -1122,7 +1122,7 @@
     {
       "id": "diamond-carpet",
       "name": "Diamond Carpet",
-      "price": 25,
+      "price": 100,
       "count": 1,
       "sourceItemId": 24420,
       "componentIds": [
@@ -1147,7 +1147,7 @@
     {
       "id": "djinn-lamp",
       "name": "Djinn Lamp",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42363,
       "componentIds": [
@@ -1172,7 +1172,7 @@
     {
       "id": "dog-house",
       "name": "Dog House",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23697,
       "componentIds": [
@@ -1197,7 +1197,7 @@
     {
       "id": "dragon-plant",
       "name": "Dragon Plant",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37021,
       "componentIds": [
@@ -1274,7 +1274,7 @@
     {
       "id": "emerald-carpet",
       "name": "Emerald Carpet",
-      "price": 35,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23711,
       "componentIds": [
@@ -1299,7 +1299,7 @@
     {
       "id": "fennec",
       "name": "Fennec",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28694,
       "componentIds": [
@@ -1324,7 +1324,7 @@
     {
       "id": "ferumbras-dust",
       "name": "Ferumbras Dust",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 27692,
       "componentIds": [
@@ -1403,7 +1403,7 @@
     {
       "id": "festive-filled-shoes",
       "name": "Festive Filled Shoes",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 30227,
       "componentIds": [
@@ -1430,7 +1430,7 @@
     {
       "id": "festive-fireplace",
       "name": "Festive Fireplace",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 30233,
       "componentIds": [
@@ -1457,7 +1457,7 @@
     {
       "id": "festive-pile-of-presents",
       "name": "Festive Pile of Presents",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 30245,
       "componentIds": [
@@ -1484,7 +1484,7 @@
     {
       "id": "festive-pyramid",
       "name": "Festive Pyramid",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 30248,
       "componentIds": [
@@ -1509,7 +1509,7 @@
     {
       "id": "festive-rocking-chair",
       "name": "Festive Rocking Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 30241,
       "componentIds": [
@@ -1540,7 +1540,7 @@
     {
       "id": "festive-sack-of-presents",
       "name": "Festive Sack of Presents",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 30247,
       "componentIds": [
@@ -1565,7 +1565,7 @@
     {
       "id": "festive-sleigh",
       "name": "Festive Sleigh",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 30244,
       "componentIds": [
@@ -1617,7 +1617,7 @@
     {
       "id": "festive-tree",
       "name": "Festive Tree",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 30237,
       "componentIds": [
@@ -1642,7 +1642,7 @@
     {
       "id": "fish-hook-board",
       "name": "Fish Hook Board",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42304,
       "componentIds": [
@@ -1667,7 +1667,7 @@
     {
       "id": "fish-tank",
       "name": "Fish Tank",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23691,
       "componentIds": [
@@ -1692,7 +1692,7 @@
     {
       "id": "flowery-carpet",
       "name": "Flowery Carpet",
-      "price": 35,
+      "price": 100,
       "count": 1,
       "sourceItemId": 24416,
       "componentIds": [
@@ -1717,7 +1717,7 @@
     {
       "id": "flowery-grass",
       "name": "Flowery Grass",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39797,
       "componentIds": [
@@ -1742,7 +1742,7 @@
     {
       "id": "fluorescent-fungi",
       "name": "Fluorescent Fungi",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28920,
       "componentIds": [
@@ -1767,7 +1767,7 @@
     {
       "id": "forge",
       "name": "Forge",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35155,
       "componentIds": [
@@ -1794,7 +1794,7 @@
     {
       "id": "forget-me-not",
       "name": "Forget-Me-Not",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28698,
       "componentIds": [
@@ -1819,7 +1819,7 @@
     {
       "id": "four-hearts-lamp",
       "name": "Four Hearts Lamp",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 33028,
       "componentIds": [
@@ -1844,7 +1844,7 @@
     {
       "id": "fur-carpet",
       "name": "Fur Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 24419,
       "componentIds": [
@@ -1869,7 +1869,7 @@
     {
       "id": "gloomy-poisonous-fungi",
       "name": "Gloomy Poisonous Fungi",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28926,
       "componentIds": [
@@ -1894,7 +1894,7 @@
     {
       "id": "glowing-sulphur-fungi",
       "name": "Glowing Sulphur Fungi",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28924,
       "componentIds": [
@@ -1919,7 +1919,7 @@
     {
       "id": "glowworms",
       "name": "Glowworms",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34270,
       "componentIds": [
@@ -1944,7 +1944,7 @@
     {
       "id": "golden-demon-skull",
       "name": "Golden Demon Skull",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31211,
       "componentIds": [
@@ -1971,7 +1971,7 @@
     {
       "id": "golden-dragon-tapestry",
       "name": "Golden Dragon Tapestry",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23723,
       "componentIds": [
@@ -2023,7 +2023,7 @@
     {
       "id": "grandiose-carpet",
       "name": "Grandiose Carpet",
-      "price": 35,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35942,
       "componentIds": [
@@ -2048,7 +2048,7 @@
     {
       "id": "grandiose-lamp",
       "name": "Grandiose Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35943,
       "componentIds": [
@@ -2073,7 +2073,7 @@
     {
       "id": "grandiose-painting",
       "name": "Grandiose Painting",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35940,
       "componentIds": [
@@ -2098,7 +2098,7 @@
     {
       "id": "grass",
       "name": "Grass",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37019,
       "componentIds": [
@@ -2123,7 +2123,7 @@
     {
       "id": "green-round-cushion",
       "name": "Green Round Cushion",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31221,
       "componentIds": [
@@ -2148,7 +2148,7 @@
     {
       "id": "green-square-cushion",
       "name": "Green Square Cushion",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31218,
       "componentIds": [
@@ -2173,7 +2173,7 @@
     {
       "id": "grinding-wheel",
       "name": "Grinding Wheel",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35177,
       "componentIds": [
@@ -2200,7 +2200,7 @@
     {
       "id": "hamster-in-a-wheel",
       "name": "Hamster in a Wheel",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23444,
       "componentIds": [
@@ -2225,7 +2225,7 @@
     {
       "id": "heart-lamp",
       "name": "Heart Lamp",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 33026,
       "componentIds": [
@@ -2250,7 +2250,7 @@
     {
       "id": "hedgehog",
       "name": "Hedgehog",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31680,
       "componentIds": [
@@ -2275,7 +2275,7 @@
     {
       "id": "hrodmir-weapons-rack",
       "name": "Hrodmir Weapons Rack",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26081,
       "componentIds": [
@@ -2302,7 +2302,7 @@
     {
       "id": "ice-chandelier",
       "name": "Ice_Chandelier",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 32784,
       "componentIds": [
@@ -2327,7 +2327,7 @@
     {
       "id": "idol-lamp",
       "name": "Idol Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31214,
       "componentIds": [
@@ -2358,7 +2358,7 @@
     {
       "id": "incomprehensible-riches",
       "name": "Incomprehensible Riches",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28944,
       "componentIds": [
@@ -2383,7 +2383,7 @@
     {
       "id": "king-tibianus-bust",
       "name": "King Tibianus Bust",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 27702,
       "componentIds": [
@@ -2410,7 +2410,7 @@
     {
       "id": "kitchen-clock",
       "name": "Kitchen Clock",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34309,
       "componentIds": [
@@ -2435,7 +2435,7 @@
     {
       "id": "kitchen-lamp",
       "name": "Kitchen Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34304,
       "componentIds": [
@@ -2460,7 +2460,7 @@
     {
       "id": "kitchen-shelf",
       "name": "Kitchen Shelf",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34282,
       "componentIds": [
@@ -2485,7 +2485,7 @@
     {
       "id": "knightly-candelabra",
       "name": "Knightly Candelabra",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39498,
       "componentIds": [
@@ -2510,7 +2510,7 @@
     {
       "id": "knightly-candle-holder",
       "name": "Knightly Candle Holder",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39500,
       "componentIds": [
@@ -2535,7 +2535,7 @@
     {
       "id": "knightly-fire-bowl",
       "name": "Knightly Fire Bowl",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39443,
       "componentIds": [
@@ -2560,7 +2560,7 @@
     {
       "id": "knightly-guard",
       "name": "Knightly Guard",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39508,
       "componentIds": [
@@ -2585,7 +2585,7 @@
     {
       "id": "knightly-sword-lamp",
       "name": "Knightly Sword Lamp",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39496,
       "componentIds": [
@@ -2610,7 +2610,7 @@
     {
       "id": "knightly-wall-lamp",
       "name": "Knightly Wall Lamp",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39446,
       "componentIds": [
@@ -2635,7 +2635,7 @@
     {
       "id": "kraken-buoy-lamp",
       "name": "Kraken Buoy Lamp",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37187,
       "componentIds": [
@@ -2687,7 +2687,7 @@
     {
       "id": "kraken-tentacle-lamp",
       "name": "Kraken Tentacle Lamp",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37520,
       "componentIds": [
@@ -2712,7 +2712,7 @@
     {
       "id": "kraken-watcher-lamp",
       "name": "Kraken Watcher Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37700,
       "componentIds": [
@@ -2737,7 +2737,7 @@
     {
       "id": "life-buoy",
       "name": "Life Buoy",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42305,
       "componentIds": [
@@ -2762,7 +2762,7 @@
     {
       "id": "light-of-change",
       "name": "Light of Change",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 27667,
       "componentIds": [
@@ -2787,7 +2787,7 @@
     {
       "id": "light-parquet",
       "name": "Light Parquet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23712,
       "componentIds": [
@@ -2812,7 +2812,7 @@
     {
       "id": "lit-predator-lamp",
       "name": "Lit Predator Lamp",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23436,
       "componentIds": [
@@ -2839,7 +2839,7 @@
     {
       "id": "lit-protectress-lamp",
       "name": "Lit Protectress Lamp",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23440,
       "componentIds": [
@@ -2866,7 +2866,7 @@
     {
       "id": "lit-skull-lamp",
       "name": "Lit Skull Lamp",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 24435,
       "componentIds": [
@@ -2891,7 +2891,7 @@
     {
       "id": "little-big-flower-lamp",
       "name": "Little Big Flower Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31697,
       "componentIds": [
@@ -2916,7 +2916,7 @@
     {
       "id": "loose-opulent-floor-intarsia",
       "name": "Loose Opulent Floor Intarsia",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42338,
       "componentIds": [
@@ -2941,7 +2941,7 @@
     {
       "id": "lordly-tapestry",
       "name": "Lordly Tapestry",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23448,
       "componentIds": [
@@ -2966,7 +2966,7 @@
     {
       "id": "luminescent-fungi",
       "name": "Luminescent Fungi",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28922,
       "componentIds": [
@@ -2991,7 +2991,7 @@
     {
       "id": "marble-floor",
       "name": "Marble Floor",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23720,
       "componentIds": [
@@ -3016,7 +3016,7 @@
     {
       "id": "menacing-tapestry",
       "name": "Menacing Tapestry",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23449,
       "componentIds": [
@@ -3066,7 +3066,7 @@
     {
       "id": "mermaid-figure-head",
       "name": "Mermaid Figure Head",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23449,
       "componentIds": [
@@ -3091,7 +3091,7 @@
     {
       "id": "metal-wall-lamp",
       "name": "Metal Wall Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35161,
       "componentIds": [
@@ -3120,7 +3120,7 @@
     {
       "id": "midnight-panther-rug",
       "name": "Midnight Panther Rug",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35895,
       "componentIds": [
@@ -3145,7 +3145,7 @@
     {
       "id": "minotaur-skull",
       "name": "Minotaur Skull",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31210,
       "componentIds": [
@@ -3172,7 +3172,7 @@
     {
       "id": "model-ship-lamp",
       "name": "Model Ship Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31942,
       "componentIds": [
@@ -3199,7 +3199,7 @@
     {
       "id": "monkey",
       "name": "Monkey",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31955,
       "componentIds": [
@@ -3226,7 +3226,7 @@
     {
       "id": "moon-carpet",
       "name": "Moon Carpet",
-      "price": 35,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35898,
       "componentIds": [
@@ -3251,7 +3251,7 @@
     {
       "id": "mystic-carpet",
       "name": "Mystic Carpet",
-      "price": 35,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26118,
       "componentIds": [
@@ -3276,7 +3276,7 @@
     {
       "id": "natural-pom-pom-carpet",
       "name": "Natural Pom-Pom Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35891,
       "componentIds": [
@@ -3301,7 +3301,7 @@
     {
       "id": "night-sky-carpet",
       "name": "Night Sky Carpet",
-      "price": 25,
+      "price": 100,
       "count": 1,
       "sourceItemId": 24422,
       "componentIds": [
@@ -3326,7 +3326,7 @@
     {
       "id": "octoputz",
       "name": "Octoputz",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37211,
       "componentIds": [
@@ -3351,7 +3351,7 @@
     {
       "id": "opulent-carpet",
       "name": "Opulent Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42341,
       "componentIds": [
@@ -3376,7 +3376,7 @@
     {
       "id": "opulent-floor-intarsia",
       "name": "Opulent Floor Intarsia",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42339,
       "componentIds": [
@@ -3401,7 +3401,7 @@
     {
       "id": "opulent-floor-lamp",
       "name": "Opulent Floor Lamp",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42348,
       "componentIds": [
@@ -3426,7 +3426,7 @@
     {
       "id": "opulent-wooden-floor",
       "name": "Opulent Wooden Floor",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42337,
       "componentIds": [
@@ -3451,7 +3451,7 @@
     {
       "id": "opulent-wood-floor-planks",
       "name": "Opulent Wood Floor Planks",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42336,
       "componentIds": [
@@ -3476,7 +3476,7 @@
     {
       "id": "oven",
       "name": "Oven",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37272,
       "componentIds": [
@@ -3501,7 +3501,7 @@
     {
       "id": "owin-rug",
       "name": "Owin Rug",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35893,
       "componentIds": [
@@ -3526,7 +3526,7 @@
     {
       "id": "painting-of-tibiasula",
       "name": "Painting of Tibiasula",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28947,
       "componentIds": [
@@ -3551,7 +3551,7 @@
     {
       "id": "pair-of-bellows",
       "name": "Pair of Bellows",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35181,
       "componentIds": [
@@ -3578,7 +3578,7 @@
     {
       "id": "parrot",
       "name": "Parrot",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 24432,
       "componentIds": [
@@ -3603,7 +3603,7 @@
     {
       "id": "rolled-up-opulent-carpet",
       "name": "Rolled-Up Opulent Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42340,
       "componentIds": [
@@ -3628,7 +3628,7 @@
     {
       "id": "patterned-carpet",
       "name": "Patterned Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 24421,
       "componentIds": [
@@ -3653,7 +3653,7 @@
     {
       "id": "pile-of-alchemistic-books",
       "name": "Pile of Alchemistic Books",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 27687,
       "componentIds": [
@@ -3678,7 +3678,7 @@
     {
       "id": "pile-of-riches",
       "name": "Pile of Riches",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42342,
       "componentIds": [
@@ -3703,7 +3703,7 @@
     {
       "id": "pink-roses",
       "name": "Pink Roses",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25218,
       "componentIds": [
@@ -3728,7 +3728,7 @@
     {
       "id": "pink-shroom-lamp",
       "name": "Pink Shroom Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37018,
       "componentIds": [
@@ -3753,7 +3753,7 @@
     {
       "id": "pirate-flag",
       "name": "Pirate Flag",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31945,
       "componentIds": [
@@ -3778,7 +3778,7 @@
     {
       "id": "pirate-ship-ballista",
       "name": "Pirate Ship Ballista",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31933,
       "componentIds": [
@@ -3809,7 +3809,7 @@
     {
       "id": "pirate-skeleton-cage",
       "name": "Pirate Skeleton Cage",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31947,
       "componentIds": [
@@ -3834,7 +3834,7 @@
     {
       "id": "pirate-treasure-chest",
       "name": "Pirate Treasure Chest",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31936,
       "componentIds": [
@@ -3861,7 +3861,7 @@
     {
       "id": "pirate-treasure-map",
       "name": "Pirate Treasure Map",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31946,
       "componentIds": [
@@ -3886,7 +3886,7 @@
     {
       "id": "podium-of-renown",
       "name": "Podium of Renown",
-      "price": 500,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35973,
       "componentIds": [
@@ -3911,7 +3911,7 @@
     {
       "id": "podium-of-tenacity",
       "name": "Podium of Tenacity",
-      "price": 375,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42367,
       "componentIds": [
@@ -3936,7 +3936,7 @@
     {
       "id": "portable-aqueduct",
       "name": "Portable Aqueduct",
-      "price": 250,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35949,
       "componentIds": [
@@ -3963,7 +3963,7 @@
     {
       "id": "purple-flower-lamp",
       "name": "Purple Flower Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39795,
       "componentIds": [
@@ -3988,7 +3988,7 @@
     {
       "id": "queen-eloise-bust",
       "name": "Queen Eloise Bust",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 27695,
       "componentIds": [
@@ -4015,7 +4015,7 @@
     {
       "id": "red-geranium",
       "name": "Red Geranium",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28699,
       "componentIds": [
@@ -4040,7 +4040,7 @@
     {
       "id": "red-roses",
       "name": "Red Roses",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25219,
       "componentIds": [
@@ -4065,7 +4065,7 @@
     {
       "id": "romantic-carpet",
       "name": "Romantic Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35899,
       "componentIds": [
@@ -4117,7 +4117,7 @@
     {
       "id": "sarcophagus",
       "name": "Sarcophagus",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31683,
       "componentIds": [
@@ -4142,7 +4142,7 @@
     {
       "id": "scales-wall-lamp",
       "name": "Scales Wall Lamp",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42345,
       "componentIds": [
@@ -4167,7 +4167,7 @@
     {
       "id": "sculpture-of-a-fox",
       "name": "Sculpture of a Fox",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37811,
       "componentIds": [
@@ -4192,7 +4192,7 @@
     {
       "id": "sculpture-of-a-noblewoman",
       "name": "Sculpture of a Noblewoman",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34064,
       "componentIds": [
@@ -4219,7 +4219,7 @@
     {
       "id": "sculpture-of-an-octoputz",
       "name": "Sculpture of an Octoputz",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37205,
       "componentIds": [
@@ -4246,7 +4246,7 @@
     {
       "id": "sea-devil-wall-lamp",
       "name": "Sea-devil Wall Lamp",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42300,
       "componentIds": [
@@ -4271,7 +4271,7 @@
     {
       "id": "seafood-bucket",
       "name": "Seafood Bucket",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42301,
       "componentIds": [
@@ -4296,7 +4296,7 @@
     {
       "id": "seashell-lamp",
       "name": "Seashell Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42292,
       "componentIds": [
@@ -4321,7 +4321,7 @@
     {
       "id": "shaggy-carpet",
       "name": "Shaggy Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26116,
       "componentIds": [
@@ -4346,7 +4346,7 @@
     {
       "id": "ship-bell",
       "name": "Ship Bell",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42303,
       "componentIds": [
@@ -4371,7 +4371,7 @@
     {
       "id": "ship-s-wheel",
       "name": "Ship's Wheel",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31948,
       "componentIds": [
@@ -4396,7 +4396,7 @@
     {
       "id": "small-hearts-lamp",
       "name": "Small Hearts Lamp",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31948,
       "componentIds": [
@@ -4421,7 +4421,7 @@
     {
       "id": "star-carpet",
       "name": "Star Carpet",
-      "price": 25,
+      "price": 100,
       "count": 1,
       "sourceItemId": 24423,
       "componentIds": [
@@ -4446,7 +4446,7 @@
     {
       "id": "stone-tiles",
       "name": "Stone Tiles",
-      "price": 25,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26121,
       "componentIds": [
@@ -4471,7 +4471,7 @@
     {
       "id": "striped-carpet",
       "name": "Striped Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 24418,
       "componentIds": [
@@ -4496,7 +4496,7 @@
     {
       "id": "stuffed-bear-display",
       "name": "Stuffed Bear Display",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28928,
       "componentIds": [
@@ -4523,7 +4523,7 @@
     {
       "id": "stuffed-teddy-display",
       "name": "Stuffed Teddy Display",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28930,
       "componentIds": [
@@ -4550,7 +4550,7 @@
     {
       "id": "sulphur-blossom-lamp",
       "name": "Sulphur Blossom Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31723,
       "componentIds": [
@@ -4575,7 +4575,7 @@
     {
       "id": "sword-tapestry",
       "name": "Sword Tapestry",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23724,
       "componentIds": [
@@ -4600,7 +4600,7 @@
     {
       "id": "tendrils",
       "name": "Tendrils",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39803,
       "componentIds": [
@@ -4625,7 +4625,7 @@
     {
       "id": "tentacle-lamp",
       "name": "Tentacle Lamp",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42298,
       "componentIds": [
@@ -4650,7 +4650,7 @@
     {
       "id": "terrarium-snake",
       "name": "Terrarium Snake",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26171,
       "componentIds": [
@@ -4675,7 +4675,7 @@
     {
       "id": "terrarium-spider",
       "name": "Terrarium Spider",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26078,
       "componentIds": [
@@ -4725,7 +4725,7 @@
     {
       "id": "torch-of-change",
       "name": "Torch of Change",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 27673,
       "componentIds": [
@@ -4750,7 +4750,7 @@
     {
       "id": "turquoise-flower-lamp",
       "name": "Turquoise Flower Lamp",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39793,
       "componentIds": [
@@ -4775,7 +4775,7 @@
     {
       "id": "vegetable-basket",
       "name": "Vegetable Basket",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34302,
       "componentIds": [
@@ -4802,7 +4802,7 @@
     {
       "id": "vengothic-lamp",
       "name": "Vengothic Lamp",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25210,
       "componentIds": [
@@ -4827,7 +4827,7 @@
     {
       "id": "venorean-table-clock",
       "name": "Venorean Table Clock",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26112,
       "componentIds": [
@@ -4854,7 +4854,7 @@
     {
       "id": "verdant-carpet",
       "name": "Verdant Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26114,
       "componentIds": [
@@ -4879,7 +4879,7 @@
     {
       "id": "violet-round-cushion",
       "name": "Violet Round Cushion",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31220,
       "componentIds": [
@@ -4904,7 +4904,7 @@
     {
       "id": "violet-square-cushion",
       "name": "Violet Square Cushion",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31217,
       "componentIds": [
@@ -4929,7 +4929,7 @@
     {
       "id": "volcanic-basin",
       "name": "Volcanic Basin",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 36618,
       "componentIds": [
@@ -4954,7 +4954,7 @@
     {
       "id": "volcanic-bulb",
       "name": "Volcanic Bulb",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 36624,
       "componentIds": [
@@ -4979,7 +4979,7 @@
     {
       "id": "volcanic-mirror",
       "name": "Volcanic Mirror",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 36626,
       "componentIds": [
@@ -5006,7 +5006,7 @@
     {
       "id": "volcanic-sphere",
       "name": "Volcanic Sphere",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 36620,
       "componentIds": [
@@ -5031,7 +5031,7 @@
     {
       "id": "volcanic-spire",
       "name": "Volcanic Spire",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 36620,
       "componentIds": [
@@ -5056,7 +5056,7 @@
     {
       "id": "wall-fern",
       "name": "Wall Fern",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39800,
       "componentIds": [
@@ -5081,7 +5081,7 @@
     {
       "id": "wall-flowers",
       "name": "Wall Flowers",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39799,
       "componentIds": [
@@ -5106,7 +5106,7 @@
     {
       "id": "wall-leaves",
       "name": "Wall Leaves",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39801,
       "componentIds": [
@@ -5131,7 +5131,7 @@
     {
       "id": "wallcupboard",
       "name": "Wallcupboard",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34280,
       "componentIds": [
@@ -5156,7 +5156,7 @@
     {
       "id": "water-bucket",
       "name": "Water Bucket",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34280,
       "componentIds": [
@@ -5181,7 +5181,7 @@
     {
       "id": "water-nymph",
       "name": "Water Nymph",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39805,
       "componentIds": [
@@ -5206,7 +5206,7 @@
     {
       "id": "wheat-carpet",
       "name": "Wheat Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26151,
       "componentIds": [
@@ -5231,7 +5231,7 @@
     {
       "id": "white-fur-carpet",
       "name": "White Fur Carpet",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23432,
       "componentIds": [
@@ -5256,7 +5256,7 @@
     {
       "id": "white-shark-trophy",
       "name": "White Shark Trophy",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31951,
       "componentIds": [
@@ -5281,7 +5281,7 @@
     {
       "id": "wooden-planks",
       "name": "Wooden Planks",
-      "price": 25,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26123,
       "componentIds": [
@@ -5306,7 +5306,7 @@
     {
       "id": "wooden-sandals",
       "name": "Wooden Sandals",
-      "price": 40,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37801,
       "componentIds": [
@@ -5333,7 +5333,7 @@
     {
       "id": "yalaharian-carpet",
       "name": "Yalaharian Carpet",
-      "price": 35,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23431,
       "componentIds": [
@@ -5358,7 +5358,7 @@
     {
       "id": "yellow-roses",
       "name": "Yellow Roses",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25220,
       "componentIds": [
@@ -5383,7 +5383,7 @@
     {
       "id": "yellow-shroom-lamp",
       "name": "Yellow Shroom Lamp",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37015,
       "componentIds": [
@@ -5408,7 +5408,7 @@
     {
       "id": "zaoan-bamboo-tiles-1",
       "name": "Zaoan Bamboo Tiles 1",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37763,
       "componentIds": [
@@ -5433,7 +5433,7 @@
     {
       "id": "zaoan-bamboo-tiles-2",
       "name": "Zaoan Bamboo Tiles 2",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37764,
       "componentIds": [
@@ -5458,7 +5458,7 @@
     {
       "id": "zaoan-bamboo-tiles-3",
       "name": "Zaoan Bamboo Tiles 3",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37765,
       "componentIds": [
@@ -5483,7 +5483,7 @@
     {
       "id": "zaoan-bamboo-tiles-4",
       "name": "Zaoan Bamboo Tiles 4",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37766,
       "componentIds": [
@@ -5508,7 +5508,7 @@
     {
       "id": "zaoan-bamboo-tiles-5",
       "name": "Zaoan Bamboo Tiles 5",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37767,
       "componentIds": [
@@ -5533,7 +5533,7 @@
     {
       "id": "zaoan-bamboo-tiles-6",
       "name": "Zaoan Bamboo Tiles 6",
-      "price": 30,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37768,
       "componentIds": [
@@ -5558,7 +5558,7 @@
     {
       "id": "zaoan-bonsai",
       "name": "Zaoan Bonsai",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37798,
       "componentIds": [
@@ -5583,7 +5583,7 @@
     {
       "id": "zaoan-divider",
       "name": "Zaoan Divider",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37815,
       "componentIds": [
@@ -5610,7 +5610,7 @@
     {
       "id": "zaoan-drawing",
       "name": "Zaoan Drawing",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37800,
       "componentIds": [
@@ -5635,7 +5635,7 @@
     {
       "id": "zaoan-panel",
       "name": "Zaoan Panel",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37776,
       "componentIds": [
@@ -5660,7 +5660,7 @@
     {
       "id": "zaoan-panel-base",
       "name": "Zaoan Panel Base",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37775,
       "componentIds": [
@@ -5685,7 +5685,7 @@
     {
       "id": "zaoan-paravent",
       "name": "Zaoan Paravent",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37784,
       "componentIds": [
@@ -5712,7 +5712,7 @@
     {
       "id": "zaoan-pot-bamboo",
       "name": "Zaoan Pot Bamboo",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37799,
       "componentIds": [
@@ -5737,7 +5737,7 @@
     {
       "id": "zaoan-wall-lamp",
       "name": "Zaoan Wall Lamp",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37806,
       "componentIds": [
@@ -5762,7 +5762,7 @@
     {
       "id": "zaoan-wall-lamps",
       "name": "Zaoan Wall Lamps",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37808,
       "componentIds": [
@@ -5814,7 +5814,7 @@
     {
       "id": "alchemistic-chair",
       "name": "Alchemistic Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 27662,
       "componentIds": [
@@ -5841,7 +5841,7 @@
     {
       "id": "alchemistic-table",
       "name": "Alchemistic Table",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 27665,
       "componentIds": [
@@ -5868,7 +5868,7 @@
     {
       "id": "artist-chair",
       "name": "Artist Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34036,
       "componentIds": [
@@ -5899,7 +5899,7 @@
     {
       "id": "artist-chest",
       "name": "Artist Chest",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34040,
       "componentIds": [
@@ -5930,7 +5930,7 @@
     {
       "id": "artist-shelf",
       "name": "Artist Shelf",
-      "price": 110,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34030,
       "componentIds": [
@@ -5957,7 +5957,7 @@
     {
       "id": "artist-table",
       "name": "Artist Table",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34034,
       "componentIds": [
@@ -6009,7 +6009,7 @@
     {
       "id": "comfy-chair",
       "name": "Comfy Chair",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28934,
       "componentIds": [
@@ -6040,7 +6040,7 @@
     {
       "id": "comfy-chest",
       "name": "Comfy Chest",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28938,
       "componentIds": [
@@ -6071,7 +6071,7 @@
     {
       "id": "comfy-table",
       "name": "Comfy Table",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28936,
       "componentIds": [
@@ -6098,7 +6098,7 @@
     {
       "id": "cupboard",
       "name": "Cupboard",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34276,
       "componentIds": [
@@ -6150,7 +6150,7 @@
     {
       "id": "dwarven-stone-chair",
       "name": "Dwarven Stone Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31185,
       "componentIds": [
@@ -6181,7 +6181,7 @@
     {
       "id": "dwarven-stone-chest",
       "name": "Dwarven Stone Chest",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31187,
       "componentIds": [
@@ -6212,7 +6212,7 @@
     {
       "id": "dwarven-stone-table",
       "name": "Dwarven Stone Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31191,
       "componentIds": [
@@ -6237,7 +6237,7 @@
     {
       "id": "ferocious-cabinet",
       "name": "Ferocious Cabinet",
-      "price": 110,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23421,
       "componentIds": [
@@ -6264,7 +6264,7 @@
     {
       "id": "ferocious-chair",
       "name": "Ferocious Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23409,
       "componentIds": [
@@ -6295,7 +6295,7 @@
     {
       "id": "ferocious-table",
       "name": "Ferocious Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23414,
       "componentIds": [
@@ -6322,7 +6322,7 @@
     {
       "id": "ferocious-trunk",
       "name": "Ferocious Trunk",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23423,
       "componentIds": [
@@ -6353,7 +6353,7 @@
     {
       "id": "flower-cabinet",
       "name": "Flower Cabinet",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39775,
       "componentIds": [
@@ -6380,7 +6380,7 @@
     {
       "id": "flower-chair",
       "name": "Flower Chair",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39768,
       "componentIds": [
@@ -6411,7 +6411,7 @@
     {
       "id": "flower-chest",
       "name": "Flower Chest",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39777,
       "componentIds": [
@@ -6442,7 +6442,7 @@
     {
       "id": "flower-table",
       "name": "Flower Table",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39777,
       "componentIds": [
@@ -6473,7 +6473,7 @@
     {
       "id": "grandiose-chair",
       "name": "Grandiose Chair",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35915,
       "componentIds": [
@@ -6504,7 +6504,7 @@
     {
       "id": "grandiose-couch-left",
       "name": "Grandiose Couch Left",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35959,
       "componentIds": [
@@ -6535,7 +6535,7 @@
     {
       "id": "grandiose-couch-middle",
       "name": "Grandiose Couch Middle",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35960,
       "componentIds": [
@@ -6566,7 +6566,7 @@
     {
       "id": "grandiose-couch-right",
       "name": "Grandiose Couch Right",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35961,
       "componentIds": [
@@ -6624,7 +6624,7 @@
     {
       "id": "grandiose-gilded-chest",
       "name": "Grandiose Gilded Chest",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35923,
       "componentIds": [
@@ -6655,7 +6655,7 @@
     {
       "id": "grandiose-refined-chest",
       "name": "Grandiose Refined Chest",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35919,
       "componentIds": [
@@ -6686,7 +6686,7 @@
     {
       "id": "grandiose-table",
       "name": "Grandiose Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35913,
       "componentIds": [
@@ -6744,7 +6744,7 @@
     {
       "id": "heart-chair",
       "name": "Heart Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 33036,
       "componentIds": [
@@ -6775,7 +6775,7 @@
     {
       "id": "heart-chest",
       "name": "Heart Chest",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 33043,
       "componentIds": [
@@ -6806,7 +6806,7 @@
     {
       "id": "heart-table",
       "name": "Heart Table",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 33043,
       "componentIds": [
@@ -6837,7 +6837,7 @@
     {
       "id": "hrodmir-chair",
       "name": "Hrodmir Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31693,
       "componentIds": [
@@ -6868,7 +6868,7 @@
     {
       "id": "hrodmir-chest",
       "name": "Hrodmir Chest",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31687,
       "componentIds": [
@@ -6926,7 +6926,7 @@
     {
       "id": "hrodmir-table",
       "name": "Hrodmir Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31679,
       "componentIds": [
@@ -6978,7 +6978,7 @@
     {
       "id": "ice-chest",
       "name": "Ice Chest",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 32780,
       "componentIds": [
@@ -7009,7 +7009,7 @@
     {
       "id": "ice-stool",
       "name": "Ice Stool",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 32778,
       "componentIds": [
@@ -7036,7 +7036,7 @@
     {
       "id": "ice-table",
       "name": "Ice Table",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 32777,
       "componentIds": [
@@ -7061,7 +7061,7 @@
     {
       "id": "katana-display",
       "name": "Katana Display",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37804,
       "componentIds": [
@@ -7088,7 +7088,7 @@
     {
       "id": "kitchen-chair",
       "name": "Kitchen Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34292,
       "componentIds": [
@@ -7119,7 +7119,7 @@
     {
       "id": "kitchen-chest",
       "name": "Kitchen Chest",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34296,
       "componentIds": [
@@ -7177,7 +7177,7 @@
     {
       "id": "knightly-bench-large-left",
       "name": "Knightly Bench Large Left",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39518,
       "componentIds": [
@@ -7204,7 +7204,7 @@
     {
       "id": "knightly-bench-large-right",
       "name": "Knightly Bench Large Right",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39520,
       "componentIds": [
@@ -7231,7 +7231,7 @@
     {
       "id": "knightly-bench-left",
       "name": "Knightly Bench Left",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39517,
       "componentIds": [
@@ -7258,7 +7258,7 @@
     {
       "id": "knightly-bench-middle",
       "name": "Knightly Bench Middle",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39519,
       "componentIds": [
@@ -7285,7 +7285,7 @@
     {
       "id": "knightly-bench-right",
       "name": "Knightly Bench Right",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39521,
       "componentIds": [
@@ -7339,7 +7339,7 @@
     {
       "id": "knightly-chair",
       "name": "Knightly Chair",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39419,
       "componentIds": [
@@ -7370,7 +7370,7 @@
     {
       "id": "knightly-chess-table",
       "name": "Knightly Chess Table",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39427,
       "componentIds": [
@@ -7395,7 +7395,7 @@
     {
       "id": "knightly-chest",
       "name": "Knightly Chest",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39504,
       "componentIds": [
@@ -7426,7 +7426,7 @@
     {
       "id": "knightly-decorative-shield",
       "name": "Knightly Decorative Shield",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39502,
       "componentIds": [
@@ -7451,7 +7451,7 @@
     {
       "id": "knightly-table",
       "name": "Knightly Table",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39423,
       "componentIds": [
@@ -7505,7 +7505,7 @@
     {
       "id": "kraken-chair",
       "name": "Kraken Chair",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37174,
       "componentIds": [
@@ -7536,7 +7536,7 @@
     {
       "id": "kraken-chest",
       "name": "Kraken Chest",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37181,
       "componentIds": [
@@ -7567,7 +7567,7 @@
     {
       "id": "kraken-table",
       "name": "Kraken Table",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37178,
       "componentIds": [
@@ -7592,7 +7592,7 @@
     {
       "id": "leaf-chair",
       "name": "Leaf Chair",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37004,
       "componentIds": [
@@ -7623,7 +7623,7 @@
     {
       "id": "log-chest",
       "name": "Log Chest",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37011,
       "componentIds": [
@@ -7681,7 +7681,7 @@
     {
       "id": "magnificent-chair",
       "name": "Magnificent Chair",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23405,
       "componentIds": [
@@ -7712,7 +7712,7 @@
     {
       "id": "magnificent-table",
       "name": "Magnificent Table",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23418,
       "componentIds": [
@@ -7739,7 +7739,7 @@
     {
       "id": "magnificent-trunk",
       "name": "Magnificent Trunk",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23427,
       "componentIds": [
@@ -7795,7 +7795,7 @@
     {
       "id": "opulent-chair",
       "name": "Opulent Chair",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42320,
       "componentIds": [
@@ -7820,7 +7820,7 @@
     {
       "id": "opulent-chest",
       "name": "Opulent Chest",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42328,
       "componentIds": [
@@ -7845,7 +7845,7 @@
     {
       "id": "opulent-item-stand",
       "name": "Opulent Item Stand",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42350,
       "componentIds": [
@@ -7895,7 +7895,7 @@
     {
       "id": "opulent-table",
       "name": "Opulent Table",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42324,
       "componentIds": [
@@ -7947,7 +7947,7 @@
     {
       "id": "ornate-chair",
       "name": "Ornate Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26158,
       "componentIds": [
@@ -7978,7 +7978,7 @@
     {
       "id": "ornate-chest",
       "name": "Ornate Chest",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26165,
       "componentIds": [
@@ -8009,7 +8009,7 @@
     {
       "id": "ornate-table",
       "name": "Ornate Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26161,
       "componentIds": [
@@ -8036,7 +8036,7 @@
     {
       "id": "round-side-table",
       "name": "Round Side Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31208,
       "componentIds": [
@@ -8088,7 +8088,7 @@
     {
       "id": "rustic-chair",
       "name": "Rustic Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23695,
       "componentIds": [
@@ -8119,7 +8119,7 @@
     {
       "id": "rustic-table",
       "name": "Rustic Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23698,
       "componentIds": [
@@ -8146,7 +8146,7 @@
     {
       "id": "rustic-trunk",
       "name": "Rustic Trunk",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23702,
       "componentIds": [
@@ -8177,7 +8177,7 @@
     {
       "id": "sculptor-chair",
       "name": "Sculptor Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34050,
       "componentIds": [
@@ -8208,7 +8208,7 @@
     {
       "id": "sculptor-chest",
       "name": "Sculptor Chest",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34054,
       "componentIds": [
@@ -8239,7 +8239,7 @@
     {
       "id": "sculptor-shelf",
       "name": "Sculptor Shelf",
-      "price": 110,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34044,
       "componentIds": [
@@ -8266,7 +8266,7 @@
     {
       "id": "sculptor-table",
       "name": "Sculptor Table",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34048,
       "componentIds": [
@@ -8316,7 +8316,7 @@
     {
       "id": "seafarer-chair",
       "name": "Seafarer Chair",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42267,
       "componentIds": [
@@ -8341,7 +8341,7 @@
     {
       "id": "seafarer-chest",
       "name": "Seafarer Chest",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42275,
       "componentIds": [
@@ -8366,7 +8366,7 @@
     {
       "id": "seafarer-table",
       "name": "Seafarer Table",
-      "price": 70,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42271,
       "componentIds": [
@@ -8391,7 +8391,7 @@
     {
       "id": "shroom-cupboard",
       "name": "Shroom Cupboard",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37009,
       "componentIds": [
@@ -8445,7 +8445,7 @@
     {
       "id": "skeletal-chair",
       "name": "Skeletal Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28676,
       "componentIds": [
@@ -8476,7 +8476,7 @@
     {
       "id": "skeletal-chest",
       "name": "Skeletal Chest",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28682,
       "componentIds": [
@@ -8507,7 +8507,7 @@
     {
       "id": "skeletal-table",
       "name": "Skeletal Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 28680,
       "componentIds": [
@@ -8534,7 +8534,7 @@
     {
       "id": "square-side-table",
       "name": "Square Side Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26161,
       "componentIds": [
@@ -8561,7 +8561,7 @@
     {
       "id": "stump-table",
       "name": "Stump Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37008,
       "componentIds": [
@@ -8586,7 +8586,7 @@
     {
       "id": "toolbox",
       "name": "Toolbox",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35171,
       "componentIds": [
@@ -8644,7 +8644,7 @@
     {
       "id": "vengothic-chair",
       "name": "Vengothic Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25223,
       "componentIds": [
@@ -8675,7 +8675,7 @@
     {
       "id": "vengothic-chest",
       "name": "Vengothic Chest",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25229,
       "componentIds": [
@@ -8706,7 +8706,7 @@
     {
       "id": "vengothic-table",
       "name": "Vengothic Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25225,
       "componentIds": [
@@ -8760,7 +8760,7 @@
     {
       "id": "verdant-chair",
       "name": "Verdant Chair",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26103,
       "componentIds": [
@@ -8791,7 +8791,7 @@
     {
       "id": "verdant-table",
       "name": "Verdant Table",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26111,
       "componentIds": [
@@ -8816,7 +8816,7 @@
     {
       "id": "verdant-trunk",
       "name": "Verdant Trunk",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26107,
       "componentIds": [
@@ -8843,7 +8843,7 @@
     {
       "id": "volcanic-chair",
       "name": "Volcanic Chair",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 36634,
       "componentIds": [
@@ -8874,7 +8874,7 @@
     {
       "id": "volcanic-chest",
       "name": "Volcanic Chest",
-      "price": 80,
+      "price": 100,
       "count": 1,
       "sourceItemId": 36630,
       "componentIds": [
@@ -8932,7 +8932,7 @@
     {
       "id": "volcanic-table",
       "name": "Volcanic Table",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 36638,
       "componentIds": [
@@ -8957,7 +8957,7 @@
     {
       "id": "wooden-bookcase",
       "name": "Wooden Bookcase",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 31194,
       "componentIds": [
@@ -8984,7 +8984,7 @@
     {
       "id": "wooden-cabinet",
       "name": "Wooden Cabinet",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35175,
       "componentIds": [
@@ -9011,7 +9011,7 @@
     {
       "id": "wooden-stool",
       "name": "Wooden Stool",
-      "price": 50,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35167,
       "componentIds": [
@@ -9042,7 +9042,7 @@
     {
       "id": "workbench",
       "name": "Workbench",
-      "price": 90,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35163,
       "componentIds": [
@@ -9094,7 +9094,7 @@
     {
       "id": "zaoan-hassock",
       "name": "Zaoan Hassock",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37778,
       "componentIds": [
@@ -9125,7 +9125,7 @@
     {
       "id": "zaoan-side-table",
       "name": "Zaoan Side Table",
-      "price": 60,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37803,
       "componentIds": [
@@ -9150,7 +9150,7 @@
     {
       "id": "flower-bed",
       "name": "Flower Bed",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39788,
       "componentIds": [
@@ -9176,7 +9176,7 @@
     {
       "id": "grandiose-bed",
       "name": "Grandiose Bed",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35936,
       "componentIds": [
@@ -9202,7 +9202,7 @@
     {
       "id": "homely-bed",
       "name": "Homely Bed",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 34320,
       "componentIds": [
@@ -9228,7 +9228,7 @@
     {
       "id": "knightly-bed",
       "name": "Knightly Bed",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 39437,
       "componentIds": [
@@ -9254,7 +9254,7 @@
     {
       "id": "kraken-bed",
       "name": "Kraken Bed",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37201,
       "componentIds": [
@@ -9280,7 +9280,7 @@
     {
       "id": "log-bed",
       "name": "Log Bed",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37031,
       "componentIds": [
@@ -9306,7 +9306,7 @@
     {
       "id": "magnificent-bed",
       "name": "Magnificent Bed",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35859,
       "componentIds": [
@@ -9332,7 +9332,7 @@
     {
       "id": "opulent-kline",
       "name": "Opulent Kline",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42359,
       "componentIds": [
@@ -9358,7 +9358,7 @@
     {
       "id": "ornate-bed",
       "name": "Ornate Bed",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35871,
       "componentIds": [
@@ -9384,7 +9384,7 @@
     {
       "id": "seafarer-bed",
       "name": "Seafarer Bed",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 42287,
       "componentIds": [
@@ -9410,7 +9410,7 @@
     {
       "id": "sleeping-mat",
       "name": "Sleeping Mat",
-      "price": 120,
+      "price": 100,
       "count": 1,
       "sourceItemId": 37793,
       "componentIds": [
@@ -9436,7 +9436,7 @@
     {
       "id": "vengothic-bed",
       "name": "Vengothic Bed",
-      "price": 180,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35883,
       "componentIds": [
@@ -9462,7 +9462,7 @@
     {
       "id": "verdant-bed",
       "name": "Verdant Bed",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 26096,
       "componentIds": [
@@ -9488,7 +9488,7 @@
     {
       "id": "wrought-iron-bed",
       "name": "Wrought-Iron Bed",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 35206,
       "componentIds": [
@@ -9514,7 +9514,7 @@
     {
       "id": "daily-reward-shrine",
       "name": "Daily Reward Shrine",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25721,
       "componentIds": [
@@ -9541,7 +9541,7 @@
     {
       "id": "demon-exercise-dummy",
       "name": "Demon Exercise Dummy",
-      "price": 900,
+      "price": 300,
       "count": 1,
       "sourceItemId": 28561,
       "componentIds": [
@@ -9568,7 +9568,7 @@
     {
       "id": "ferumbras-exercise-dummy",
       "name": "Ferumbras Exercise Dummy",
-      "price": 900,
+      "price": 300,
       "count": 1,
       "sourceItemId": 28559,
       "componentIds": [
@@ -9595,7 +9595,7 @@
     {
       "id": "gilded-imbuing-shrine",
       "name": "Gilded Imbuing Shrine",
-      "price": 200,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25183,
       "componentIds": [
@@ -9622,7 +9622,7 @@
     {
       "id": "imbuing-shrine",
       "name": "Imbuing Shrine",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25175,
       "componentIds": [
@@ -9649,7 +9649,7 @@
     {
       "id": "mailbox",
       "name": "Mailbox",
-      "price": 150,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23399,
       "componentIds": [
@@ -9676,7 +9676,7 @@
     {
       "id": "monk-exercise-dummy",
       "name": "Monk Exercise Dummy",
-      "price": 900,
+      "price": 300,
       "count": 1,
       "sourceItemId": 28563,
       "componentIds": [
@@ -9703,7 +9703,7 @@
     {
       "id": "ornate-mailbox",
       "name": "Ornate Mailbox",
-      "price": 200,
+      "price": 100,
       "count": 1,
       "sourceItemId": 23401,
       "componentIds": [
@@ -9730,7 +9730,7 @@
     {
       "id": "shiny-daily-reward-shrine",
       "name": "Shiny Daily Reward Shrine",
-      "price": 200,
+      "price": 100,
       "count": 1,
       "sourceItemId": 25723,
       "componentIds": [
@@ -9754,5 +9754,6 @@
       },
       "sprite": "assets/furniture/shiny-daily-reward-shrine-0.png"
     }
-  ]
+  ],
+  "pricing": "custom: decoration=100 TC; dummy=300 TC"
 }

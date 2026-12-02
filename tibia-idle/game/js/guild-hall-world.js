@@ -205,7 +205,8 @@ async function openGuildHallWorld(templateId) {
       <div class="gh-world-stage"><canvas tabindex="0" aria-label="Mapa da Guild Hall"></canvas></div>
       <footer><span data-gh-status>${templateId ? "Prévia visual do modelo. Nenhum TC será debitado." : "Clique no chão para caminhar. Setas ou WASD para mover."}</span><button type="button" data-gh-stop-training hidden>Parar treino</button></footer>`;
     const w = { root, canvas: root.querySelector("canvas"), map, data, definitions: status.data.furniture,
-      generation, identity, characterId, catalogVersion: status.data.catalogVersion, preview: !!templateId, canManage: !!status.data.canManage, wasPaused: G.paused, actors: new Map(), path: [], listeners: [] };
+      generation, identity, characterId, catalogVersion: status.data.catalogVersion, dummyBonus: Number(status.data.dummyBonus) || 0,
+      preview: !!templateId, canManage: !!status.data.canManage, wasPaused: G.paused, actors: new Map(), path: [], listeners: [] };
     w.ownedPlayers = new Map((typeof trainingAccountCharacters === "function" ? trainingAccountCharacters() : [G.p]).map((p) => [Number(p.id), p]));
     GUILD_HALL_WORLD = w; G.guildHall = w; G.paused = true;
     document.body.appendChild(root); guildHallWorldApply(w, data);

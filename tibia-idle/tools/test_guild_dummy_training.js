@@ -9,6 +9,10 @@ const definitions = [{ id: "offer", kind: "dummy", published: true, width: 1, he
 const adjacent = { x: 1, y: 2, z: 7 };
 const validated = PropertyTraining.begin(property, model, definitions, adjacent, "dummy", 1000000);
 assert(validated && PropertyTraining.valid(validated, property, model, definitions, adjacent));
+assert.equal(validated.dummyCount, 1); assert.equal(validated.bonus, 0.02);
+const stacked = PropertyTraining.begin(Object.assign({}, property, { furniture: property.furniture.concat({
+  id: "stored-dummy", catalogId: "offer", status: "stored" }) }), model, definitions, adjacent, "dummy", 1000000);
+assert.equal(stacked.dummyCount, 2); assert.equal(stacked.bonus, 0.04);
 assert.equal(PropertyTraining.begin(property, model, definitions, { x: 0, y: 0, z: 7 }, "dummy", 1000000), null);
 assert.equal(PropertyTraining.begin(property, model, definitions, { x: 1, y: 2, z: 6 }, "dummy", 1000000), null);
 assert.equal(PropertyTraining.valid(validated, Object.assign({}, property, { revision: 2 }), model, definitions, adjacent), false);
@@ -16,7 +20,7 @@ assert.equal(PropertyTraining.valid(validated, Object.assign({}, property, { gui
 assert.equal(PropertyTraining.valid(validated, property, Object.assign({}, model, { version: 2 }), definitions, adjacent), false);
 assert.equal(PropertyTraining.begin(property, model, [Object.assign({}, definitions[0], { published: false })], adjacent, "dummy", 1000000), null);
 const clone = (p) => JSON.parse(JSON.stringify(p));
-const context = { kind: "property-dummy", id: "trusted-context-01", since: 1000000 };
+const context = { kind: "property-dummy", id: "trusted-context-01", since: 1000000, bonus: 0.02 };
 function player(plan, skill = "magic") {
   return { voc: "sorcerer", level: 100, hp: 123, mp: 45, ml: 100, manaSpent: 0,
     skills: { sword: 100, shield: 100 }, skillTries: {},
@@ -30,7 +34,7 @@ function run(plan, trusted, skill = "magic", boosted = false) {
   assert.equal(result.hits, 1); assert.equal(p.hp, 123); assert.equal(p.mp, 45);
   return p;
 }
-for (const [plan, normal, effective] of [["free", 1, 1.15], ["exercise", 1.25, 1.4], ["lasting", 1.5, 1.65]]) {
+for (const [plan, normal, effective] of [["free", 1, 1.02], ["exercise", 1.25, 1.27], ["lasting", 1.5, 1.52]]) {
   for (const boosted of [false, true]) {
     const base = run(plan, null, "magic", boosted), dummy = run(plan, context, "magic", boosted);
     assert(Math.abs(dummy.manaSpent / base.manaSpent - effective / normal) < 0.000001, `${plan}: expected ${effective * 100}% efficacy`);
@@ -40,6 +44,10 @@ for (const [plan, normal, effective] of [["free", 1, 1.15], ["exercise", 1.25, 1
   }
   const base = run(plan, null, "sword"), dummy = run(plan, context, "sword");
   assert(dummy.skillTries.sword > base.skillTries.sword); assert(dummy.skillTries.shield > base.skillTries.shield);
+}
+{
+  const base = run("free", null), twoDummies = run("free", Object.assign({}, context, { bonus: stacked.bonus }));
+  assert(Math.abs(twoDummies.manaSpent / base.manaSpent - 1.04) < 0.000001, "two acquired dummies must add 4 pp");
 }
 const forged = player("free"), reference = clone(forged);
 forged.propertyBonus = 999; forged.trainingExercise.dummyBonus = 999;
@@ -55,4 +63,4 @@ assert.equal(advanceTrainingPlayer(p, 1004000, "training-session", false, "holde
 const before = p.manaSpent;
 assert.equal(advanceTrainingPlayer(p, 1006000, "training-session", false, "holder", false, null).hits, 0);
 assert.equal(p.manaSpent, before);
-console.log("OK: trusted dummy effectiveness 115/140/165%, skill/ML/shield, boosts/charges, forged player fields and non-retroactive context transitions.");
+console.log("OK: trusted dummy effectiveness +2 pp per acquired dummy (102/127/152% for one), stored+placed count, skill/ML/shield, boosts/charges and context isolation.");

@@ -1,5 +1,11 @@
 "use strict";
 
+function guildHallOwnedDummyBonus(w) {
+  const definitions = Array.isArray(w.definitions) ? w.definitions : [];
+  const furniture = w.data && w.data.hall && Array.isArray(w.data.hall.furniture) ? w.data.hall.furniture : [];
+  const ids = new Set(definitions.filter((d) => d.kind === "dummy").map((d) => d.id));
+  return furniture.filter((item) => ids.has(item.catalogId)).length * Math.max(0, Number(w.dummyBonus) || 0);
+}
 function guildHallDummyAt(w, x, y) {
   return w.data.hall.furniture.find((item) => {
     const def = w.definitions.find((d) => d.id === item.catalogId);
@@ -46,7 +52,7 @@ async function guildHallDummyCheckpoint(w, tr) {
   if (confirmed) {
     tr.confirmedAt = Date.now();
     const state = G.p.trainingExercise || {}, plan = TRAINING_PLANS[state.activePlan] || TRAINING_PLANS.free;
-    guildHallWorldStatus(w, `Treinando no dummy · ${Math.round(plan.bonus * 100) + 15}% eficácia · progresso e cargas confirmados no servidor.`);
+    guildHallWorldStatus(w, `Treinando no dummy · ${Math.round(plan.bonus * 100 + guildHallOwnedDummyBonus(w) * 100)}% eficácia · progresso e cargas confirmados no servidor.`);
   } else {
     guildHallWorldStatus(w, "Aguardando confirmação do treino. Nenhum progresso é concedido localmente.");
     if (Date.now() - tr.confirmedAt > 12000) { await stopGuildHallDummyTraining(w); return false; }
@@ -88,7 +94,7 @@ function guildHallDummyInteract(w, item) {
   const roster = w.data.roster || [{ characterId: w.characterId, name: G.p.name }];
   w.dummyIntent = intent;
   menu.className = "gh-dummy-menu"; menu.setAttribute("role", "group");
-  menu.innerHTML = `<strong>${guildEsc(def.name)}</strong><small>+15 pontos percentuais · usuários ilimitados</small>
+  menu.innerHTML = `<strong>${guildEsc(def.name)}</strong><small>+${Math.round((Number(w.dummyBonus) || 0) * 100)} pp por dummy adquirido · atual ${Math.round(guildHallOwnedDummyBonus(w) * 100)} pp · usuários ilimitados</small>
     <label class="gh-search">Configurar personagem<select data-gh-train-config>${roster.map((p) => `<option value="${p.characterId}">${guildEsc(p.name)}</option>`).join("")}</select></label>
     <div class="gh-train-roster">${roster.map((p) => `<label><input type="checkbox" data-gh-train-id value="${p.characterId}" checked>${guildEsc(p.name)}</label>`).join("")}</div>
     <small>Os marcados treinam juntos, cada um com sua modalidade e suas cargas. O modal altera o personagem selecionado.</small>
@@ -113,6 +119,7 @@ function guildHallDummyInteract(w, item) {
     w.trainingModalTicket = ticket;
     w.trainingModalClose = () => { if ($("#training-apply") === modalApply) modal.classList.remove("show"); cleanup(); };
     openTrainingModal(configureId, { propertyDummy: true, characterCount: ids.length,
+      dummyBonus: guildHallOwnedDummyBonus(w), dummyBonusEach: Math.max(0, Number(w.dummyBonus) || 0),
       isCurrent: current, onApply: () => startGuildHallDummyTraining(w, item, current, ids), onClose: cleanup });
     modalApply = $("#training-apply");
     modal.style.zIndex = "10002";

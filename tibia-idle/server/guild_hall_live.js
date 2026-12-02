@@ -150,7 +150,7 @@ function create(options = {}) {
     if (body.action === "train") {
       const ids = body.char_ids === undefined ? [s.characterId] : Array.isArray(body.char_ids) ? body.char_ids.map(Number).sort((a, b) => a - b) : [];
       if (!ids.length || ids.length > 4 || new Set(ids).size !== ids.length || ids.some((id) => !s.roster.some((p) => p.characterId === id))) return failure("GUILD_HALL_FORBIDDEN", 403);
-      const context = PropertyTraining.begin(hall, template, catalog.furniture, s, body.furniture_id, clock());
+      const context = PropertyTraining.begin(hall, template, catalog.furniture, s, body.furniture_id, clock(), catalog.dummyBonus);
       if (!context) return failure("GUILD_HALL_DUMMY_UNAVAILABLE");
       context.characterIds = ids;
       if (!s.training || s.training.furnitureId !== context.furnitureId || s.training.characterIds.join(",") !== ids.join(",")) {

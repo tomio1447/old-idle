@@ -4,6 +4,16 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## Guild Halls — economia customizada dos móveis
+
+- Catálogo v2: todas as decorações publicadas custam 100 TC e Demon/Ferumbras/Monk Exercise Dummy custam 300 TC.
+- Cada dummy adquirido pela guild soma +2 pontos percentuais de eficácia no treino, incluindo dummies posicionados e guardados no armazém.
+- O bônus continua calculado e validado no servidor: um dummy dá 102%/127%/152%, dois dummies 104%/129%/154%, e assim por diante. O cliente nunca informa o multiplicador.
+- Frações de tries são preservadas durante treinos com dummy para que o bônus de 2% também produza progresso real em skills físicas e shielding.
+- Compras, transferências e preços das ampliações permanecem bloqueados até aprovação de lançamento.
+
+---
+
 ## Guild Halls — fundação técnica e painel de preparação
 
 - Nova aba Guild Hall no painel da guild, com custo inicial de 500 TC do Guild Bank, regras de acesso, modelos por tamanho e resumo do treino previsto.

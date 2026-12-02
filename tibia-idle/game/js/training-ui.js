@@ -75,6 +75,8 @@ function openTrainingModal(charId, options = {}) {
     </button>`;
   }).join("");
 
+  const dummyBonus = options.propertyDummy ? Math.max(0, Number(options.dummyBonus) || 0) : 0;
+  const dummyBonusEach = options.propertyDummy ? Math.max(0, Number(options.dummyBonusEach) || dummyBonus) : 0;
   const planCards = Object.values(TRAINING_PLANS).map((row) => {
     const active = state.activePlan === row.id;
     const have = row.id === "free" ? Infinity : (state.balances[row.id] || 0);
@@ -84,7 +86,7 @@ function openTrainingModal(charId, options = {}) {
     return `<button class="tr-plan-card ${active ? "sel" : ""}" data-tr-plan="${row.id}" type="button">
       <img src="${icon}" class="tr-plan-icon" alt="">
       <span class="tr-plan-title">${row.name}</span>
-      <span class="tr-plan-bonus">${Math.round(row.bonus * 100) + (options.propertyDummy ? 15 : 0)}% eficácia</span>
+      <span class="tr-plan-bonus">${Math.round(row.bonus * 100 + dummyBonus * 100)}% eficácia</span>
       <span class="tr-plan-meta">${trainingChargesLabel(have)} cargas · pacote ${charges}</span>
       <span class="tr-plan-price">${price}</span>
     </button>`;
@@ -97,7 +99,7 @@ function openTrainingModal(charId, options = {}) {
     <button class="sm" id="training-close" type="button">✕</button>
   </div>`;
   const body = `<div class="panel-body training-modal-body">
-    ${options.propertyDummy ? `<div class="tiny dim">Dummy da Guild Hall · +15 pontos percentuais · ${Math.max(1, Math.min(4, Number(options.characterCount) || 1))} personagem(ns) marcados, cada um com suas cargas.</div>` : ""}
+    ${options.propertyDummy ? `<div class="tiny dim">Dummy da Guild Hall · +${Math.round(dummyBonusEach * 100)} pp por dummy adquirido · total +${Math.round(dummyBonus * 100)} pp · ${Math.max(1, Math.min(4, Number(options.characterCount) || 1))} personagem(ns) marcados, cada um com suas cargas.</div>` : ""}
     <div class="tr-section-label">Skill</div>
     <div class="tr-skill-grid">${skillCells}</div>
     <div class="tr-section-label">Modalidade</div>

@@ -79,15 +79,18 @@ def main():
             reason = reason or "composite-placement-pending"
         if reason:
             unavailable.append({"id": slug, "reason": reason})
-        records.append({"id": slug, "name": name, "price": price, "count": count, "sourceItemId": sid, "componentIds": component_ids,
+        kind = "dummy" if attrs.get("type") == "dummy" else "decoration"
+        records.append({"id": slug, "name": name, "price": 300 if kind == "dummy" else 100,
+            "count": count, "sourceItemId": sid, "componentIds": component_ids,
             "category": category, "published": reason is None, "unavailableReason": reason,
-            "kind": "dummy" if attrs.get("type") == "dummy" else "decoration", "placement": placement,
+            "kind": kind, "placement": placement,
             "width": 1, "height": 1, "blocking": bool(obj and "NotWalkable" in obj.flags),
             "rotations": rotations, "spriteIds": sprites,
             "sprite": f"assets/furniture/{slug}-0.png"})
     if not records:
         raise ValueError("No house offers parsed")
-    result = {"version": 1, "source": "crystalserver/data/modules/scripts/gamestore/gamestore.lua",
+    result = {"version": 2, "source": "crystalserver/data/modules/scripts/gamestore/gamestore.lua",
+        "pricing": "custom: decoration=100 TC; dummy=300 TC",
         "sourceSha256": hashlib.sha256(store_bytes).hexdigest(), "items": records}
     print(json.dumps({"offers": len(records), "categories": sorted(set(r["category"] for r in records)),
         "dummyOffers": [{"name": r["name"], "price": r["price"], "cid": r["sourceItemId"]} for r in records if r["kind"] == "dummy"],
