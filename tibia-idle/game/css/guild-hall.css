@@ -16,6 +16,8 @@
 .gh-features, .gh-models { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
 .gh-features article, .gh-model { padding: 12px; background: #16130e; border: 1px solid #3c3323; }
 .gh-features h4, .gh-section-title { color: #d7bb77; margin: 0 0 8px; font-size: 13px; }
+.gh-features h4 { display: flex; align-items: center; gap: 8px; }
+.gh-feature-icon { height: 30px; width: auto; object-fit: contain; }
 .gh-features p { font-size: 11px; line-height: 1.7; margin: 0 0 9px; }
 .gh-features small, .gh-model small { font-size: 10px; }
 .gh-section-title { margin-top: 18px; }
