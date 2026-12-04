@@ -43,6 +43,7 @@ const guild = require("./guild");   // lógica de GUILDS (por conta)
 const GuildHall = require("./guild_hall");
 const GuildVault = require("./guild_vault_api");
 const GUILD_HALL_LIVE = require("./guild_hall_live").create({ publish: publishSync, assetReady: GuildHall.assetReady, endTraining: settleGuildHallTraining,
+  shrineStatus: guildHallShrineStatus, shrineClaim: guildHallShrineClaim,
   busy: async (db, account, character) => { const r = await resolveInstanceRow(db, account, character.id); return r.row; } });
 const { startInstanceWorker } = require("./instance_worker");
 const { SyncBus } = require("./sync_bus");
@@ -52,7 +53,7 @@ const {
 } = require("./chat");
 const { initializeAuthority, materializeAuthority, advanceAuthorityState, protectedPlayer, maxStats, ITEMS,
   sanitizeHelperPresets, sanitizeWheelState, sanitizeImbuementState, advanceTrainingPlayer, staminaRegenPlayer,
-  rewardChestEnsure, rewardChestClaimOne, rewardChestClaimBundle, rewardChestClaimAll, rewardChestDiscardBundle,
+  rewardChestEnsure, rewardChestAdd, rewardChestClaimOne, rewardChestClaimBundle, rewardChestClaimAll, rewardChestDiscardBundle,
   sellAuthAllPouch, sellAuthPouchItem, sellAuthAllBag, sellAuthBagItem, destroyAuthPouchItem, openAuthBagYouDesire, openAuthPrimalBag, claimAnnihilatorReward, annihilatorRewardOffer, claimAnnihilatorCart, setAuthAutoSupplyStash, setAuthLootConfig,
   moveItemToSupplyStash, moveItemFromSupplyStash, equipFromSupplyStash, moveLootPouchToBag, moveBagToPouchAuth,
   destroyAuthBagItem, authItemNeedsBagInstance, authSyncBagCountsFromInstances, authReconcileOrphanBagCounts, authAddItemToBag,
@@ -318,11 +319,11 @@ const EXERCISE_REWARD_WEAPONS={"exercise-sword":"sword","exercise-axe":"axe","ex
  *       exp (p.expBoost {mul,leftMs} — só drena/aplica em hunt),
  *       skill (p.skillBoost {mul,leftMs} — só drena/aplica na área de treino). */
 const WEEKLY_REWARDS=[
-  {type:"exercise",charges:5000,label:"5.000 cargas de Exercise Weapon"},        // domingo
+  {type:"exercise",label:"Lasting Exercise Weapon permanente"},                  // domingo
   {type:"wildcard",cards:10,label:"10 Prey Wildcards"},                          // segunda
   {type:"exp",mul:1.25,leftMs:3600000,label:"+25% de EXP por 1h de caça"},       // terça
   {type:"wildcard",cards:10,label:"10 Prey Wildcards"},                          // quarta
-  {type:"exercise",charges:500,label:"500 cargas de Exercise Weapon"},           // quinta
+  {type:"exercise",label:"Lasting Exercise Weapon permanente"},                  // quinta
   {type:"exp",mul:2,leftMs:1800000,label:"+100% de EXP por 30min de caça"},      // sexta
   {type:"skill",mul:2,leftMs:1800000,label:"+100% de Skill por 30min de treino"},// sábado
 ];
@@ -349,32 +350,38 @@ function weeklyRewardInfo(acc){
 }
 /* Aplica o payload no char. exercise/wildcard marcam só o coletor;
  * boosts e o marcador dailyRewardDay (belt anti-duplo-claim) vão em todo
- * char escrito — a verdade do claim por conta fica em cosmetics. */
-function applyWeeklyCharReward(p,reward,isClaimer,weaponId,rewardDay){
+ * char escrito — a verdade do claim por conta fica em cosmetics.
+ * `dayField` parametriza o campo do marcador: a coleta normal usa
+ * "dailyRewardDay"; cada reward shrine tem o campo próprio (extra claim). */
+function applyWeeklyCharReward(p,reward,isClaimer,weaponId,rewardDay,dayField){
+  const dayKey=dayField||"dailyRewardDay";
   /* Cinto-e-suspensórios contra grant duplo quando a marca da conta
    * (cosmetics) se perde após o char já gravado. Só barra exercise/
    * wildcard — boost é idempotente (reaplicar seta o mesmo valor). */
   if(isClaimer&&reward.type!=="exp"&&reward.type!=="skill"&&
-    String(p.dailyRewardDay||"")>=String(rewardDay))
+    String(p[dayKey]||"")>=String(rewardDay))
     return {error:{code:409,body:{ok:false,error:"DAILY_REWARD_ALREADY_CLAIMED",
       msg:"Recompensa já coletada neste ciclo."}}};
   if(reward.type==="exercise"){
     if(!isClaimer)return {skipped:true};
     const skill=EXERCISE_REWARD_WEAPONS[String(weaponId||"")];
     if(!skill)return {error:{code:400,body:{ok:false,error:"INVALID_EXERCISE_WEAPON",msg:"Arma de treino inválida."}}};
-    const prior=p.trainingExercise&&typeof p.trainingExercise==="object"?p.trainingExercise:{};
-    const balances=prior.balances&&typeof prior.balances==="object"?prior.balances:{};
-    if(prior.plan&&prior.plan!=="free"&&prior.charges!=null&&balances[prior.plan]==null)balances[prior.plan]=prior.charges;
-    balances.exercise=Math.max(0,Math.floor(Number(balances.exercise)||0));
-    // O bônus cai no pool Lasting — acumula com as cargas compradas na store.
-    balances.lasting=Math.max(0,Math.floor(Number(balances.lasting)||0))+reward.charges;
+    /* Pool DA CONTA por skill: desbloqueio permanente da Lasting na skill da
+     * arma coletada (bucket > 0 = possui — sem consumo de cargas). */
+    const balances=SharedInv&&SharedInv.exerciseMirrorOf?SharedInv.exerciseMirrorOf(p):{};
+    const bk=balances[skill]=balances[skill]&&typeof balances[skill]==="object"?balances[skill]:{};
+    bk.lasting=Math.max(1,Math.floor(Number(bk.lasting)||0));
     p.trainingExercise={skill,weapon:String(weaponId),activePlan:"lasting",balances,active:true};
+    /* Pool DA CONTA: a baseline = espelho pós-grant → o merge por delta não
+     * reaplica o grant (o caller credita shared.exercisePool direto; char
+     * em instância ativa também não duplica no merge terminal). */
+    p._exercisePoolBase=JSON.parse(JSON.stringify(balances));
   }else if(reward.type==="exp"){
     p.expBoost={mul:Number(reward.mul)||1,leftMs:Math.max(0,Math.floor(Number(reward.leftMs)||0))};
   }else if(reward.type==="skill"){
     p.skillBoost={mul:Number(reward.mul)||1,leftMs:Math.max(0,Math.floor(Number(reward.leftMs)||0))};
   }
-  if(isClaimer)p.dailyRewardDay=rewardDay;
+  if(isClaimer)p[dayKey]=rewardDay;
   return {ok:true};
 }
 
@@ -1703,7 +1710,7 @@ async function loadCharacter(db, token, id) {
 // preferências/visual; XP, skills, gold, kills, bless e cooldowns vêm das
 // transações autoritativas (ou das ferramentas Admin explícitas).
 const PROTECTED_SAVE_KEYS=["_autoHuntSupplyFailure","exp","skills","skillTries","ml","manaSpent","gold","kills","totalKills",
-  "bosses","missions","wardrobe","_accountCosmetics","lootPouch","supplyStash","rewardChest","rewardChestBundles","blessed","deathLog","trainingExercise","trainingClock","dailyRewardDay","quests","_pouchBase","_walletSynced","expBoost","skillBoost","_guildVaultEpoch"];
+  "bosses","missions","wardrobe","_accountCosmetics","lootPouch","supplyStash","rewardChest","rewardChestBundles","blessed","deathLog","trainingExercise","trainingClock","dailyRewardDay","quests","_pouchBase","_exercisePoolBase","_walletSynced","expBoost","skillBoost","_guildVaultEpoch"];
 function prepareCharacterSave(c,body,opts){
   opts=opts||{};
   let payload=body.data;
@@ -2438,32 +2445,52 @@ function startInstancePump(db){
     stats:()=>({viewers:INSTANCE_PUMP_VIEWERS.size})};
 }
 
-const TRAINING_STORE={exercise:{charges:14470,gold:10000000,tc:0,bonus:1.25},lasting:{charges:20000,gold:0,tc:150,bonus:1.5}};
+/* Exercise weapons são DESBLOQUEIO PERMANENTE por skill (sem consumo de
+ * cargas). O bucket balances/exercisePool > 0 = possui a modalidade. */
+const TRAINING_STORE={exercise:{name:"Durable Exercise Weapon",gold:10000000,tc:0,bonus:1.25},lasting:{name:"Lasting Exercise Weapon",gold:0,tc:150,bonus:1.5}};
 async function buyTrainingPlan(db,body){
   let acc=await db.findAccountByToken(body.token);if(!acc)return {code:401,body:{ok:false,msg:"Sessão inválida"}};
   const denied=await requireLease(db,acc,body);if(denied)return denied;
-  const plan=TRAINING_STORE[String(body.plan||"")];if(!plan)return {code:400,body:{ok:false,msg:"Modalidade inválida"}};
+  const planId=String(body.plan||"");
+  const plan=TRAINING_STORE[planId];if(!plan)return {code:400,body:{ok:false,msg:"Modalidade inválida"}};
   const character=await db.findCharacter(Number(body.char_id));if(!character||Number(character.account_id)!==Number(acc.id))return {code:404,body:{ok:false,msg:"Personagem não encontrado"}};
   const expected=Number(body.expected_version);if(!Number.isSafeInteger(expected)||expected<0)return {code:428,body:{ok:false,msg:"Atualize o personagem antes da compra"}};
   acc=await ensureAccountWallet(db,acc);const gold=Math.max(0,Math.floor(Number(acc.gold)||0)),coins=Math.max(0,Math.floor(Number(acc.coins)||0));
-  if(plan.gold&&gold<plan.gold)return {code:409,body:{ok:false,msg:"Gold insuficiente"}};
-  if(plan.tc&&coins<plan.tc)return {code:409,body:{ok:false,msg:"Tibia Coins insuficientes"}};
   let p={};try{p=typeof character.data==="string"?JSON.parse(character.data):(character.data||{});}catch(e){}
   const prior=p.trainingExercise&&typeof p.trainingExercise==="object"?p.trainingExercise:{};
-  const balances=prior.balances&&typeof prior.balances==="object"?prior.balances:{};
-  if(prior.plan&&prior.plan!=="free"&&prior.charges!=null&&balances[prior.plan]==null)balances[prior.plan]=prior.charges;
-  balances.exercise=Math.max(0,Math.floor(Number(balances.exercise)||0));
-  balances.lasting=Math.max(0,Math.floor(Number(balances.lasting)||0));
-  balances[String(body.plan)]+=plan.charges;
-  p.trainingExercise={skill:["sword","axe","club","dist","magic","shield","fist"].includes(prior.skill)?prior.skill:"sword",activePlan:String(body.plan),balances,active:true};
+  const skill=["sword","axe","club","dist","magic","shield","fist"].includes(prior.skill)?prior.skill:"sword";
+  const balances=SharedInv&&SharedInv.exerciseMirrorOf?SharedInv.exerciseMirrorOf(p):(prior.balances||{});
+  const bk=balances[skill]=balances[skill]&&typeof balances[skill]==="object"?balances[skill]:{};
+  const owned=Math.max(0,Math.floor(Number(bk[planId])||0))>0;
+  if(!owned){
+    if(plan.gold&&gold<plan.gold)return {code:409,body:{ok:false,msg:"Gold insuficiente"}};
+    if(plan.tc&&coins<plan.tc)return {code:409,body:{ok:false,msg:"Tibia Coins insuficientes"}};
+    bk[planId]=Math.max(1,Math.floor(Number(bk[planId])||0));
+  }
+  p.trainingExercise={skill,activePlan:planId,balances,active:true};
+  /* Pool DA CONTA por skill: baseline = espelho pós-grant ANTES de persistir —
+   * se fica a baseline antiga, o próximo extract por delta recredita as cargas
+   * no pool (double grant). O caller credita shared.exercisePool separadamente. */
+  p._exercisePoolBase=JSON.parse(JSON.stringify(balances));
   const lease={holderId:String(body.holder_id),secretHash:leaseHash(body.lease_token),now:Date.now()};
   const result=await db.saveCharactersVersioned(acc.id,[{id:Number(character.id),expectedVersion:expected,voc:character.voc,level:Math.max(1,Number(character.level)||1),data:JSON.stringify(p),extra:{hp:Number(p.hp)||0,mp:Number(p.mp)||0}}],lease);
   if(!result.ok)return saveConflictResponse(result,acc);
-  if(plan.gold&&typeof db.setAccountGold==="function")await db.setAccountGold(acc.id,gold-plan.gold);
-  if(plan.tc)await db.updateCoins(acc.id,coins-plan.tc);
+  /* Pool DA CONTA: credita as cargas direto em shared.exercisePool e
+   * sincroniza espelho+baseline da resposta com o saldo real (o extract por
+   * delta não reaplica a compra). Depois do save — conflito não gera carga. */
+  if(!owned&&SharedInv&&SharedInv.normalizeSharedInventory&&typeof db.accountSharedInventoryMutate==="function"){
+    const bumped=await db.accountSharedInventoryMutate(acc.id,(s)=>{
+      SharedInv.normalizeSharedInventory(s);
+      const sb=s.exercisePool[skill]=s.exercisePool[skill]&&typeof s.exercisePool[skill]==="object"?s.exercisePool[skill]:{};
+      sb[planId]=Math.max(1,Math.floor(Number(sb[planId])||0));
+    });
+    if(bumped&&bumped.exercisePool&&SharedInv.applySharedExercisePool)SharedInv.applySharedExercisePool(p,bumped);
+  }
+  if(!owned&&plan.gold&&typeof db.setAccountGold==="function")await db.setAccountGold(acc.id,gold-plan.gold);
+  if(!owned&&plan.tc)await db.updateCoins(acc.id,coins-plan.tc);
   const updated=result.characters[0],fresh=await ensureAccountWallet(db,await db.findAccountById(acc.id));
   publishSync(acc.id,"character",{id:Number(updated.id),saveVersion:Number(updated.save_version),source:"training-purchase"});
-  return {code:200,body:{ok:true,msg:`${plan.charges} cargas adquiridas.`,trainingExercise:p.trainingExercise,character:accountCharacterSummary(updated,fresh.gold),account:accountPublicView(fresh)}};
+  return {code:200,body:{ok:true,msg:owned?`${plan.name} já desbloqueada — ativada.`:`${plan.name} desbloqueada permanentemente.`,trainingExercise:p.trainingExercise,character:accountCharacterSummary(updated,fresh.gold),account:accountPublicView(fresh)}};
 }
 
 function applyRewardChestClaim(p,body){
@@ -2958,10 +2985,18 @@ async function getDailyReward(db,body){
  * char no templo persiste direto. Não acumula: a marca de claim fica em
  * cosmetics.weeklyRewardDay (verdade da conta); p.dailyRewardDay no char
  * coletor é só cinto-e-suspensórios contra grant duplo. */
-async function claimDailyExerciseReward(db,body){
+async function claimDailyExerciseReward(db,body,claimSpec){
+  /* claimSpec (opcional): {accountDayField, charDayField, lease} —
+   * a coleta normal usa cosmetics.weeklyRewardDay + p.dailyRewardDay;
+   * cada reward shrine tem campos próprios (claim EXTRA por server save).
+   * spec.lease bypassa requireLease — a sessão live da GH já validou
+   * holderId/secretHash na entrada da ação. */
+  const spec=claimSpec||{};
+  const accountDayField=spec.accountDayField||"weeklyRewardDay";
+  const charDayField=spec.charDayField||"dailyRewardDay";
   const acc=await db.findAccountByToken(body.token);
   if(!acc)return {code:401,body:{ok:false,msg:"Sessão inválida"}};
-  const denied=await requireLease(db,acc,body);if(denied)return denied;
+  if(!spec.lease){const denied=await requireLease(db,acc,body);if(denied)return denied;}
   const charId=Number(body.char_id!==undefined?body.char_id:body.id);
   if(!Number.isSafeInteger(charId)||charId<=0)
     return {code:400,body:{ok:false,error:"INVALID_REWARD_CLAIM",msg:"Personagem inválido"}};
@@ -2969,18 +3004,20 @@ async function claimDailyExerciseReward(db,body){
   if(!character||Number(character.account_id)!==Number(acc.id))
     return {code:403,body:{ok:false,error:"INSTANCE_CHARACTER_NOT_OWNED",msg:"Personagem não pertence à conta"}};
   const info=weeklyRewardInfo(acc);
-  if(!info.available)return {code:409,body:{ok:false,error:"DAILY_REWARD_ALREADY_CLAIMED",
+  const cosNow=accountCosmeticsObj(acc);
+  if(!info.rewardDay||String(cosNow[accountDayField]||"")>=String(info.rewardDay))
+    return {code:409,body:{ok:false,error:"DAILY_REWARD_ALREADY_CLAIMED",
     msg:"Recompensa já coletada neste ciclo.",dailyReward:info}};
   const reward=info.reward||{};
   const weaponId=String(body.weapon||"");
   if(reward.type==="exercise"&&!EXERCISE_REWARD_WEAPONS[weaponId])
     return {code:400,body:{ok:false,error:"INVALID_EXERCISE_WEAPON",msg:"Arma de treino inválida."}};
   const isBoost=reward.type==="exp"||reward.type==="skill";
-  const lease={holderId:String(body.holder_id),secretHash:leaseHash(body.lease_token),now:Date.now()};
-  /* Marca a conta (cosmetics.weeklyRewardDay) e credita o pool de wildcards.
+  const lease=spec.lease||{holderId:String(body.holder_id),secretHash:leaseHash(body.lease_token),now:Date.now()};
+  /* Marca a conta (cosmetics.<accountDayField>) e credita o pool de wildcards.
    * setAccountCosmetics ignora preyCards no payload — só via changePreyCards. */
   const finishAccount=async()=>{
-    await db.setAccountCosmetics(acc.id,{weeklyRewardDay:info.rewardDay});
+    await db.setAccountCosmetics(acc.id,{[accountDayField]:info.rewardDay});
     if(reward.type==="wildcard"&&typeof db.changePreyCards==="function")
       await db.changePreyCards(acc.id,Math.max(0,Math.floor(Number(reward.cards)||0)),0);
   };
@@ -3008,6 +3045,20 @@ async function claimDailyExerciseReward(db,body){
   };
   const done=async(persisted,claimP)=>{
     await finishAccount();
+    /* Cargas de exercise = pool DA CONTA (shared.exercisePool): credita o
+     * grant direto no pool (baseline do char já foi rebasada pós-grant, o
+     * extract não reaplica) e devolve o saldo real na resposta. */
+    if(reward.type==="exercise"&&SharedInv&&SharedInv.normalizeSharedInventory&&
+      typeof db.accountSharedInventoryMutate==="function"){
+      const rewardSkill=EXERCISE_REWARD_WEAPONS[String(weaponId||"")]||"sword";
+      const bumped=await db.accountSharedInventoryMutate(acc.id,(s)=>{
+        SharedInv.normalizeSharedInventory(s);
+        const sb=s.exercisePool[rewardSkill]=s.exercisePool[rewardSkill]&&typeof s.exercisePool[rewardSkill]==="object"?s.exercisePool[rewardSkill]:{};
+        sb.lasting=Math.max(1,Math.floor(Number(sb.lasting)||0));
+      });
+      if(bumped&&bumped.exercisePool&&claimP&&SharedInv.applySharedExercisePool)
+        SharedInv.applySharedExercisePool(claimP,bumped);
+    }
     const freshAcc=await db.findAccountById(acc.id)||acc;
     const freshCos=accountCosmeticsObj(freshAcc);
     persisted.body.dailyReward=weeklyRewardInfo(freshAcc);
@@ -3018,7 +3069,7 @@ async function claimDailyExerciseReward(db,body){
       persisted.body.skillBoost=claimP.skillBoost||null;
     }
     persisted.body.msg=reward.type==="exercise"
-      ?`+${reward.charges} cargas de Lasting Exercise Weapon coletadas.`
+      ?`Lasting Exercise Weapon desbloqueada permanentemente.`
       :reward.type==="wildcard"
         ?`+${reward.cards} Prey Wildcards adicionados à conta.`
         :reward.type==="exp"
@@ -3045,14 +3096,14 @@ async function claimDailyExerciseReward(db,body){
             if(!entry||!entry.p)continue;
             patchedIds.add(Number(entry.id));
             const r=applyWeeklyCharReward(entry.p,reward,
-              String(entry.id)===String(charId),weaponId,info.rewardDay);
+              String(entry.id)===String(charId),weaponId,info.rewardDay,charDayField);
             if(r&&r.error){applied=r;return null;}
           }
         }else{
-          if(String(item.p.dailyRewardDay||"")>=String(info.rewardDay)){
+          if(String(item.p[charDayField]||"")>=String(info.rewardDay)){
             applied={error:{code:409,body:{ok:false,error:"DAILY_REWARD_ALREADY_CLAIMED",
               msg:"Recompensa já coletada neste ciclo."}}};return null;}
-          item.p.dailyRewardDay=info.rewardDay;
+          item.p[charDayField]=info.rewardDay;
           patchedIds.add(Number(item.id));
         }
         claimedPlayer=cloneJson(item.p);
@@ -3080,13 +3131,13 @@ async function claimDailyExerciseReward(db,body){
   }
   let p=await loadCityPlayer(db,acc,character);
   if(reward.type!=="wildcard"){
-    const applied=applyWeeklyCharReward(p,reward,true,weaponId,info.rewardDay);
+    const applied=applyWeeklyCharReward(p,reward,true,weaponId,info.rewardDay,charDayField);
     if(applied&&applied.error)return applied.error;
   }else{
-    if(String(p.dailyRewardDay||"")>=String(info.rewardDay))
+    if(String(p[charDayField]||"")>=String(info.rewardDay))
       return {code:409,body:{ok:false,error:"DAILY_REWARD_ALREADY_CLAIMED",
         msg:"Recompensa já coletada neste ciclo.",dailyReward:info}};
-    p.dailyRewardDay=info.rewardDay;
+    p[charDayField]=info.rewardDay;
   }
   if(isBoost){/* demais chars da conta ganham o boost antes do coletor,
       para conflito de versão abortar antes da marca do coletor */
@@ -3098,6 +3149,45 @@ async function claimDailyExerciseReward(db,body){
   return done(persisted,p);
 }
 
+/* ── Reward Shrine da Guild Hall ──────────────────────────────────────
+ * Cada item de santuário posicionado na hall concede +1 claim EXTRA da
+ * recompensa diária por server save — a conta com os dois itens coleta o
+ * bônus do dia até 3× (1× normal + 1× por shrine). Marcadores próprios
+ * (cosmetics.<accountDay> / char.<charDay>) — não conflitam com o claim
+ * comum (weeklyRewardDay/dailyRewardDay). */
+const SHRINE_REWARD_DEFS={
+  "daily-reward-shrine":{accountDay:"shrineDailyRewardDay",charDay:"dailyRewardShrineDay"},
+  "shiny-daily-reward-shrine":{accountDay:"shinyShrineRewardDay",charDay:"dailyRewardShinyDay"},
+};
+function shrineRewardInfo(acc,shrineId){
+  const def=SHRINE_REWARD_DEFS[shrineId]||null;
+  const cos=accountCosmeticsObj(acc);
+  const cur=weeklyRewardForDay(DAILY_REWARD_DAY);
+  const claimedDay=def?String(cos[def.accountDay]||""):"";
+  const wall=serverSaveWall(new Date());
+  return {shrineId,rewardDay:DAILY_REWARD_DAY,claimedDay,
+    available:!!def&&!!DAILY_REWARD_DAY&&claimedDay<DAILY_REWARD_DAY,
+    reward:cur.reward,dayName:cur.dayName,weekday:cur.weekday,
+    retryInMs:Math.max(0,86400-wall.seconds)*1000};
+}
+async function guildHallShrineStatus(db,ctx,shrineId){
+  if(!SHRINE_REWARD_DEFS[shrineId])
+    return {code:400,body:{ok:false,error:"GUILD_HALL_SHRINE_INVALID",msg:"Item de santuário inválido."}};
+  return {code:200,body:Object.assign({ok:true},shrineRewardInfo(ctx.account,shrineId))};
+}
+async function guildHallShrineClaim(db,ctx,shrineId,weapon){
+  const def=SHRINE_REWARD_DEFS[shrineId];
+  if(!def)
+    return {code:400,body:{ok:false,error:"GUILD_HALL_SHRINE_INVALID",msg:"Item de santuário inválido."}};
+  const s=ctx.session;
+  const r=await claimDailyExerciseReward(db,{token:s.authToken,char_id:s.characterId,weapon},
+    {accountDayField:def.accountDay,charDayField:def.charDay,
+      lease:{holderId:s.holderId,secretHash:s.secretHash,now:Date.now()}});
+  if(r.body)r.body.shrine=shrineRewardInfo(r.code===200
+    ?await db.findAccountById(s.accountId)||ctx.account:ctx.account,shrineId);
+  return r;
+}
+
 /* Configuração de treino por personagem — skill + modalidade de qualquer
  * char da conta sem trocar o ativo. Mesma autoridade do buyTrainingPlan:
  * lease + expected_version; instância ativa recebe patch no snapshot. */
@@ -3107,12 +3197,9 @@ function applyTrainingConfig(p,skill,planId){
     return {code:400,body:{ok:false,error:"TRAINING_INVALID_SKILL",msg:"Skill de treino inválido."}};
   if(planId!=="free"&&!TRAINING_STORE[planId])
     return {code:400,body:{ok:false,error:"TRAINING_INVALID_PLAN",msg:"Modalidade inválida."}};
-  const prior=p.trainingExercise&&typeof p.trainingExercise==="object"?p.trainingExercise:{};
-  const balances=prior.balances&&typeof prior.balances==="object"?prior.balances:{};
-  if(prior.plan&&prior.plan!=="free"&&prior.charges!=null&&balances[prior.plan]==null)balances[prior.plan]=prior.charges;
-  balances.exercise=Math.max(0,Math.floor(Number(balances.exercise)||0));
-  balances.lasting=Math.max(0,Math.floor(Number(balances.lasting)||0));
-  if(planId!=="free"&&(balances[planId]||0)<=0)
+  const balances=SharedInv&&SharedInv.exerciseMirrorOf?SharedInv.exerciseMirrorOf(p):{};
+  const bk=balances[skill]&&typeof balances[skill]==="object"?balances[skill]:{};
+  if(planId!=="free"&&(bk[planId]||0)<=0)
     return {code:409,body:{ok:false,error:"TRAINING_NO_CHARGES",msg:"Sem cargas desta modalidade — compre um pacote."}};
   const weapon=skill==="magic"?(/druid/i.test(String(p.voc||""))?"exercise-rod":"exercise-wand")
     :({"sword":"exercise-sword","axe":"exercise-axe","club":"exercise-club","dist":"exercise-bow",
@@ -3379,6 +3466,7 @@ function instanceSummary(row,includeState,viewerAccountId,sharedSlim){
   if(state&&viewerAccountId&&String(row.kind||"")==="pvp")state=pvpSlimClientState(state,viewerAccountId,sharedSlim);
   return {id:row.instance_id,version:Number(row.version)||0,status:row.status,ownerAccountId:Number(row.account_id)||null,kind:row.kind,
     huntId:row.hunt_id||null,bossId:row.boss_id||null,instanceMode:row.instance_mode,
+    questId:(state&&state.questId)||null,
     partyId:row.party_id?Number(row.party_id):null,partyVersion:row.party_version?Number(row.party_version):null,
     activeCharacterId:String(row.active_character_id),savedAt:new Date(row.saved_at).getTime(),
     startedAt:new Date(row.started_at).getTime(),workerCursorAt:new Date(row.worker_cursor_at||row.saved_at).getTime(),
@@ -3430,6 +3518,15 @@ async function resolveInstanceRow(db,acc,charId){
   if(mega&&mega.ownerAccountId&&Number(mega.ownerAccountId)!==Number(acc.id)){
     const shared=await db.instanceGet(mega.ownerAccountId);
     if(shared&&shared.status==="active")return {row:shared,character,party,shared:true,mega:true};
+  }
+  // The Inquisition: conta vinculada resolve na instância global do host
+  // de sistema — o tick/intent dela avança a autoridade compartilhada.
+  const inq=typeof global.__INQUISITION!=="undefined"&&global.__INQUISITION
+    ?global.__INQUISITION.sharedForAccount(acc.id):null;
+  if(inq&&inq.ownerAccountId&&inq.instanceId){
+    const shared=await db.instanceGet(inq.ownerAccountId);
+    if(shared&&shared.status==="active"&&String(shared.instance_id)===String(inq.instanceId))
+      return {row:shared,character,party,shared:Number(shared.account_id)!==Number(acc.id),inquisition:true};
   }
   return {row:await db.instanceGet(acc.id),character,party,shared:false};
 }
@@ -4263,6 +4360,19 @@ async function saveInstance(db,body){
         await db.instanceEnd(acc.id,own.instance_id,own.version,"joined-shared-mega",lease);
       return {code:200,body:{ok:true,shared:true,instance:instanceSummary(megaShared,false)}};
     }
+    // Convidado Inquisition: o PUT create do cliente espelha a instância
+    // global em vez de criar sala própria (mesmo molde wbShare/megaShare).
+    const inqShare=typeof global.__INQUISITION!=="undefined"&&global.__INQUISITION
+      ?global.__INQUISITION.sharedForAccount(acc.id):null;
+    if(inqShare&&Number(inqShare.ownerAccountId)!==Number(acc.id)){
+      const inqShared=await db.instanceGet(inqShare.ownerAccountId);
+      if(!inqShared||inqShared.status!=="active")
+        return {code:200,body:{ok:true,pending:true,instance:null,msg:"Aguardando a instância da Inquisition"}};
+      const own=await db.instanceGet(acc.id);
+      if(own&&own.status==="active"&&String(own.instance_id)!==String(inqShared.instance_id))
+        await db.instanceEnd(acc.id,own.instance_id,own.version,"joined-inquisition",lease);
+      return {code:200,body:{ok:true,shared:true,instance:instanceSummary(inqShared,false)}};
+    }
   }
   // Create de boss: a sala substitui uma HUNT ativa da conta (a do líder da
   // party ou sobra de luta anterior). Tem que encerrar ANTES do prepare —
@@ -4416,7 +4526,7 @@ async function tickInstance(db,body){
     return advanced;
   };
   const tickOpts={};
-  if((resolved.worldBoss||resolved.pvp)&&Number(ownerId)!==Number(acc.id))tickOpts.leaseAccountId=acc.id;
+  if((resolved.worldBoss||resolved.pvp||resolved.inquisition)&&Number(ownerId)!==Number(acc.id))tickOpts.leaseAccountId=acc.id;
   // Descritor quente em memória para TODAS as instâncias (ver hotAuth em
   // instanceAuthorityTick): o tick avança o objeto vivo e o blob thin+gzip
   // só é persistido a cada persistMs — em vez de parse/stringify de
@@ -4491,7 +4601,7 @@ async function tickInstance(db,body){
   }
   const responseInstance=resolved.pvp?instanceSummary(result.instance,true,acc.id,hotShared):
     slimTickInstanceSummary(instanceSummary(result.instance,true,acc.id,hotShared));
-  if((resolved.party||resolved.worldBoss||resolved.pvp)&&resolved.character&&responseInstance.state&&responseInstance.state.members&&
+  if((resolved.party||resolved.worldBoss||resolved.pvp||resolved.inquisition)&&resolved.character&&responseInstance.state&&responseInstance.state.members&&
     responseInstance.state.members.some((member)=>String(member.id)===String(resolved.character.id)))
     responseInstance.state.activeCharacterId=String(resolved.character.id);
   const responseBody={ok:true,elapsed:result.elapsed||0,terminalReason:result.terminalReason||null,
@@ -4534,7 +4644,9 @@ async function intentInstance(db,body){
     return {code:200,body:{ok:true}};
   }
   // Convidado de party: o tick dele já descarta o visual — mantém o no-op.
-  if(resolved.shared&&!resolved.worldBoss&&!resolved.pvp)return {code:200,body:{ok:true}};
+  // Inquisition NÃO é no-op: os guests pilotam os próprios chars na sala
+  // global via intents (mesmo filtro pvpFilterVisualState do WB).
+  if(resolved.shared&&!resolved.worldBoss&&!resolved.pvp&&!resolved.inquisition)return {code:200,body:{ok:true}};
   if(visual){
     // Mesma higiene do tick: cada conta só pilota/reconfigura os próprios
     // chars (guest PvP/WB; o dono recebe o visual intacto quando não há
@@ -4750,7 +4862,7 @@ async function openBagYouDesire(db, body, opts) {
   const persisted = await persistClaimedPlayer(db, acc, character, p, lease);
   if (persisted.code !== 200) return persisted;
   return { code: 200, body: Object.assign({}, persisted.body, { ok: true, item: r.item,
-    lootPouch: p.lootPouch || {}, depot: p.depot || [] }) };
+    lootPouch: p.lootPouch || {}, bag: p.bag || {}, depot: p.depot || [] }) };
 }
 
 async function destroyLootPouchItem(db,body){
@@ -5417,7 +5529,7 @@ async function equipInstanceItem(db,body){
         if(depotAction)r=depotActionAuth(item.p,{action:depotAction,ref:slug,source:body.source,slot:body.slot,qty:body.qty});
         else if(unequip)r=unequipFromContainerAuth(item.p,String(body.slot||""),String(body.dest||"bag"));
         else r=equipFromContainerAuth(item.p,String(body.slug||""),String(body.source||"bag"),
-          {instId:body.inst_id?String(body.inst_id):null});
+          {instId:body.inst_id?String(body.inst_id):null,slot:body.slot?String(body.slot):null});
         if(!r||!r.ok){rejection=(r&&r.msg)||"Não foi possível equipar";return null;}
         synced=syncInstancePouchCopies(descriptor.authority.players,charId,preSnapshot);
         descriptor=materializeAuthority(descriptor);return JSON.stringify(descriptor);
@@ -5448,7 +5560,7 @@ async function equipInstanceItem(db,body){
   if(depotAction)r=depotActionAuth(p,{action:depotAction,ref:slug,source:body.source,slot:body.slot,qty:body.qty});
   else if(unequip)r=unequipFromContainerAuth(p,String(body.slot||""),String(body.dest||"bag"));
   else r=equipFromContainerAuth(p,String(body.slug||""),String(body.source||"bag"),
-    {instId:body.inst_id?String(body.inst_id):null});
+    {instId:body.inst_id?String(body.inst_id):null,slot:body.slot?String(body.slot):null});
   if(!r||!r.ok)
     return {code:400,body:{ok:false,error:"EQUIP_FAILED",msg:(r&&r.msg)||"Não foi possível equipar"}};
   const persisted=await persistClaimedPlayer(db,acc,character,p,lease);
@@ -5901,6 +6013,15 @@ async function endInstance(db,body){
         return {code:200,body:{ok:true,sharedDetached:true,worldBoss:true,instance:null}};
       if(/^world-boss/.test(reason))
         return {code:200,body:{ok:true,sharedDetached:true,worldBoss:true,instance:null}};
+    }
+  }
+  // The Inquisition: "sair" da quest global só desprende — leave() extrai
+  // os chars da conta do roster (projeção de save na mesma mutação).
+  if(typeof global.__INQUISITION!=="undefined"&&global.__INQUISITION){
+    const inqShare=global.__INQUISITION.sharedForAccount(acc.id);
+    if(inqShare){
+      try{await global.__INQUISITION.leave(db,acc);}catch(e){/* best-effort */}
+      return {code:200,body:{ok:true,sharedDetached:true,inquisition:true,instance:null}};
     }
   }
   // Participante de batalha PvP: "sair" só desprende — a guerra continua
@@ -7257,6 +7378,15 @@ async function main() {
       try{keepPvp=await pvpResumeLiveOnBoot(db,Date.now());
         if(keepPvp.length)console.log("[boot] batalhas PvP retomadas:",keepPvp.length);}
       catch(e){console.warn("[boot] falha ao retomar PvP:",e&&e.message);}
+      /* A instância global da Inquisition é persistente — a row sobrevive
+       * ao restart e o ensure reidrata roster/shares do blob salvo. */
+      try{
+        const INQ_LOGIN=require("./inquisition").INQ_SYSTEM_LOGIN;
+        const inqAcc=INQ_LOGIN&&await db.findAccountByLogin(INQ_LOGIN);
+        const inqRow=inqAcc&&await db.instanceGet(Number(inqAcc.id));
+        if(inqRow&&inqRow.status==="active"&&inqRow.instance_id)
+          keepPvp.push(String(inqRow.instance_id));
+      }catch(e){}
       const ended=await db.endAllInstances("server-restart",keepPvp);
       if(ended>0)console.log("[boot] instâncias ativas encerradas (server-restart):",ended);
     }catch(e){console.warn("[boot] falha ao encerrar instâncias do restart:",e&&e.message);}
@@ -7502,6 +7632,28 @@ async function main() {
     },
   });
   global.__PALE_LOBBY=PALE_LOBBY;
+
+  /* ---- The Inquisition: instância GLOBAL persistente (world quest 100+).
+   * Uma row de account_instances na conta de sistema; contas entram/saem
+   * via /api/inquisition/enter|leave (join/leave injetam no descritor vivo
+   * sob o mutex da instância). ensure() cria/reidrata no boot. */
+  const { createInquisitionController }=require("./inquisition");
+  const INQ=createInquisitionController({
+    getDb:()=>db,staticDir:STATIC_DIR,
+    engine:{initializeAuthority,materializeAuthority,maxStats,rewardChestAdd},
+    StateCodec,hotAuthApi:instanceHotAuthApi,
+    serialize:pvpAuthSerialize,
+    cacheSet:pvpAuthCacheSet,cacheGet:pvpAuthCacheGet,
+    newToken,cloneJson,
+    publishInstanceForRow:publishInstanceForRow,
+    markViewer:instancePumpMarkViewer,
+    endOwnActiveInstance:(accountId,reason)=>endOwnActiveInstance(db,accountId,reason,null),
+  });
+  global.__INQUISITION=INQ;
+  INQ.ensure(db).then((r)=>{
+    if(r&&r.ok)console.log("[inquisition] pronta host="+r.hostAccountId+" inst="+String(r.instanceId).slice(0,12)+(r.reused?" (reused)":""));
+    else console.error("[inquisition] ensure falhou:",r&&r.error);
+  }).catch((e)=>console.error("[inquisition] ensure:",e&&e.message));
 
   const perfTimer=setInterval(tickPerfFlush,60000);if(perfTimer.unref)perfTimer.unref();
   const maintenance=setInterval(()=>{Promise.resolve(db.pruneExpiredSessions&&db.pruneExpiredSessions(Date.now())).catch(()=>{});
@@ -8905,9 +9057,47 @@ async function main() {
         return send(res,r.code,r.body);
       }
 
+      /* -------- The Inquisition (instância global persistente) -------- */
+      if(req.method==="GET"&&url==="/api/inquisition/state"){
+        const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
+        const acc=await db.findAccountByToken(token);
+        if(!acc)return send(res,401,{ok:false,msg:"Sessão inválida"});
+        return send(res,200,INQ.stateFor(acc));
+      }
+      if(req.method==="POST"&&url==="/api/inquisition/enter"){
+        const limited=rateLimit(req,"inq-enter",10,60000);if(limited)return send(res,limited.code,limited.body);
+        const body=await readBody(req);
+        const acc=await db.findAccountByToken(body&&body.token);
+        if(!acc)return send(res,401,{ok:false,msg:"Sessão inválida"});
+        const denied=await requireLease(db,acc,body);if(denied)return send(res,denied.code,denied.body);
+        const r=await INQ.enter(db,acc,body||{});
+        return send(res,r.code,r.body);
+      }
+      if(req.method==="POST"&&url==="/api/inquisition/leave"){
+        const body=await readBody(req);
+        const acc=await db.findAccountByToken(body&&body.token);
+        if(!acc)return send(res,401,{ok:false,msg:"Sessão inválida"});
+        const denied=await requireLease(db,acc,body);if(denied)return send(res,denied.code,denied.body);
+        const r=await INQ.leave(db,acc);
+        return send(res,r.code,r.body);
+      }
+      if(req.method==="POST"&&url==="/api/inquisition/rewards"){
+        const limited=rateLimit(req,"inq-rewards",10,60000);if(limited)return send(res,limited.code,limited.body);
+        const body=await readBody(req);
+        const acc=await db.findAccountByToken(body&&body.token);
+        if(!acc)return send(res,401,{ok:false,msg:"Sessão inválida"});
+        const denied=await requireLease(db,acc,body);if(denied)return send(res,denied.code,denied.body);
+        const r=await INQ.chooseRewards(db,body||{});
+        return send(res,r.code,r.body);
+      }
+
       /* -------- Quests (lobby + instância compartilhada) -------- */
       if(req.method==="GET"&&url==="/api/quest/list"){
-        return send(res,200,{ok:true,quests:QUEST_CTRL.listQuests()});
+        const quests=QUEST_CTRL.listQuests();
+        for(const q of quests)
+          if(q&&q.id==="the-inquisition"&&global.__INQUISITION)
+            q.online=global.__INQUISITION.onlineCount()||0;
+        return send(res,200,{ok:true,quests});
       }
       if(req.method==="GET"&&url.startsWith("/api/quest/state")){
         const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");

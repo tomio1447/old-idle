@@ -613,60 +613,87 @@ function cycloBestiaryDetail(p, el, slug) {
   const ver = (campo, valor) =>
     bestiaryReveals(p, slug, campo) ? valor : oculto;
 
+  const best = m.best || {};
+  const classe = BEST_CLASSES[(best.classe || "").toLowerCase()] || best.classe || "—";
+  const charmPts = best.charm || 25;
+  const DIFICULDADE = ["Fácil", "Fácil", "Médio", "Difícil", "Muito difícil"];
+  const dificuldade = best.stars ? DIFICULDADE[Math.max(0, Math.min(4, best.stars - 1))] : "—";
+  const stages = (typeof bestiaryStages === "function"
+    ? bestiaryStages(p, slug) : [pr.pct, 0, 0]);
+
   el.innerHTML = `
-    <div class="row mb8" style="gap:6px;align-items:center">
-      <button class="sm" id="best-voltar">← Voltar</button>
-      <b style="color:#d4af37">${pr.estagio > 0 ? m.name : "???"}</b>
-      <span style="flex:1"></span>
-      <span class="tiny dim">${pr.nome} · ${pr.kills} mortes</span>
-    </div>
-    <div class="cyclo-cols">
-      <div>
-        <div class="app-img" style="width:64px;height:64px;margin-bottom:8px">
-          ${mobImg(slug, 64, pr.estagio > 0 ? "" : "filter:brightness(0);")}
+    <div class="best-detail">
+      <div class="best-topbar">
+        <div class="best-topbar-left">
+          <button class="sm" id="best-voltar">← Voltar</button>
+          <h3 class="best-name">${pr.estagio > 0 ? m.name : "???"}</h3>
         </div>
-        ${linhaStat("Vida", ver("hp", fmtFull(m.hp)))}
-        ${linhaStat("Experiência", ver("exp", fmtFull(m.exp)))}
-        ${linhaStat("Dano base", ver("dano", m.damage))}
-        ${linhaStat("Armadura", ver("armadura", m.armor))}
-        ${linhaStat("Velocidade", ver("velocidade", m.speed || "—"))}
-        ${linhaStat("Foge com", ver("velocidade",
-          m.runAt ? m.runAt + "% de vida" : "não foge"))}
-        <div class="small dim mt8 mb4">Progresso</div>
-        <div class="mob-stages big">
-          ${(typeof bestiaryStages === "function"
-            ? bestiaryStages(p, slug) : [pr.pct, 0, 0])
-            .map((w) => `<span class="mob-stage-bar"><span
-              class="mob-stage-fill" style="width:${(w * 100).toFixed(0)}%"></span></span>`).join("")}
-        </div>
-        <div class="tiny dim mt4">
-          ${pr.completo ? "Bestiário completo!"
-            : `${pr.kills} / ${pr.alvo} para <b>${
-              BEST_ESTAGIOS[Math.min(pr.estagio, 3)].nome}</b>`}
-        </div>
+        <span class="best-status">${pr.completo ? `<b class="ok">Completo</b>` : pr.nome} · ${pr.kills} mortes</span>
       </div>
-      <div>
-        <div class="small dim mb4">Resistências</div>
-        ${bestiaryReveals(p, slug, "resistencias")
-          ? ["physical","earth","energy","fire","ice","holy","death"].map((e) => {
-              const state = typeof resistPercentInfo === "function" ? resistPercentInfo((m.resist && m.resist[e]) || 0) : { percent:100,color:"#9a948a",effect:"Neutro" };
-              return `<div class="stat-row" title="${state.effect}">
-                <span class="k" style="color:${(ELEMENTS[e] || {}).color || "#ccc"}">${(ELEMENTS[e] || {}).name || e}</span>
-                <span class="v" style="color:${state.color}">${state.percent}%</span>
-              </div>`;
-            }).join("")
-          : `<div class="tiny dim">Mate ${bestiaryMarcos(slug)[2]} para revelar.</div>`}
-        <div class="small dim mt8 mb4">Loot</div>
+      <div class="best-top-grid">
+        <section class="best-box">
+          <div class="best-hero">
+            <div class="best-sprite">${mobImg(slug, 64, pr.estagio > 0 ? "" : "filter:brightness(0);")}</div>
+            <div class="best-hero-meta">
+              <span class="best-class">${classe} · ${charmPts} pts</span>
+              <span class="best-diff">Dificuldade: ${dificuldade}</span>
+            </div>
+          </div>
+          <div class="best-stats">
+            ${linhaStat("Vida", ver("hp", fmtFull(m.hp)))}
+            ${linhaStat("Experiência", ver("exp", fmtFull(m.exp)))}
+            ${linhaStat("Dano base", ver("dano", m.damage))}
+            ${linhaStat("Armadura", ver("armadura", m.armor))}
+            ${linhaStat("Velocidade", ver("velocidade", m.speed || "—"))}
+            ${linhaStat("Foge com", ver("velocidade",
+              m.runAt ? m.runAt + "% de vida" : "não foge"))}
+          </div>
+        </section>
+        <section class="best-box">
+          <h4 class="best-box-title">Progresso</h4>
+          <div class="best-stages">
+            ${stages.map((w) => `<div class="best-stage ${w >= 1 ? "is-done" : ""}"><i style="width:${(Math.max(0, Math.min(1, w)) * 100).toFixed(0)}%"></i></div>`).join("")}
+          </div>
+          <div class="best-progress-note">
+            ${pr.completo ? "Bestiário completo!"
+              : `${pr.kills} / ${pr.alvo} para <b>${
+                BEST_ESTAGIOS[Math.min(pr.estagio, 3)].nome}</b>`}
+          </div>
+          <div class="best-locations">
+            <strong>Locais</strong>
+            <span>${bestiaryReveals(p, slug, "resistencias")
+              ? (best.locais || "—") : oculto}</span>
+          </div>
+        </section>
+        <section class="best-box">
+          <h4 class="best-box-title">Resistências</h4>
+          <div class="best-elem">
+          ${bestiaryReveals(p, slug, "resistencias")
+            ? ["physical","earth","energy","fire","ice","holy","death"].map((e) => {
+                const state = typeof resistPercentInfo === "function" ? resistPercentInfo((m.resist && m.resist[e]) || 0) : { percent:100,color:"#9a948a",effect:"Neutro" };
+                return `<div class="best-elem-row" title="${state.effect}">
+                  <span class="best-elem-name" style="color:${(ELEMENTS[e] || {}).color || "#ccc"}">${(ELEMENTS[e] || {}).name || e}</span>
+                  <span class="best-elem-pct" style="color:${state.color}">${state.percent}%</span>
+                </div>`;
+              }).join("")
+            : `<div class="tiny dim">Mate ${bestiaryMarcos(slug)[2]} para revelar.</div>`}
+          </div>
+        </section>
+      </div>
+      <section class="best-box">
+        <h4 class="best-box-title">Loot</h4>
+        <div class="best-loot">
         ${bestiaryReveals(p, slug, "loot")
           ? (m.loot || []).filter((l) => l.item).map((l) => `
-              <div class="stat-row">
-                <span class="k">
-                  ${itemImg(l.item, 14)}
-                  ${itemName(l.item)}</span>
-                <span class="v">${l.chance}%${l.max > 1 ? " ·até " + l.max : ""}</span>
+              <div class="best-loot-row">
+                <span class="best-loot-item">
+                  ${itemImg(l.item, 18)}
+                  <span>${itemName(l.item)}</span></span>
+                <span class="best-loot-chance">${l.chance}%${l.max > 1 ? " • até " + l.max : ""}</span>
               </div>`).join("") || `<div class="tiny dim">Sem loot.</div>`
           : `<div class="tiny dim">Mate ${bestiaryMarcos(slug)[1]} para revelar.</div>`}
-      </div>
+        </div>
+      </section>
     </div>`;
   $("#best-voltar").addEventListener("click", () => {
     CYCLO.sel = null;
@@ -1017,19 +1044,19 @@ function cycloBossDetail(p, el, slug) {
   const resistRows = elements.map((e) => {
     const state = typeof resistPercentInfo === "function" ? resistPercentInfo((m.resist && m.resist[e]) || 0) : { percent:100,color:"#9a948a",effect:"Neutro" };
     const d = (typeof ELEMENTS !== "undefined" && ELEMENTS[e]) || { name: e, color: "#ccc" };
-    return `<div class="stat-row" title="${state.effect}">
-      <span class="k" style="color:${d.color}">
+    return `<div class="best-elem-row" title="${state.effect}">
+      <span class="best-elem-name" style="color:${d.color}">
         ${typeof dmgIconImg === "function" ? dmgIconImg(e, 10) : ""}${d.name}</span>
-      <span class="v" style="color:${state.color}">${state.percent}%</span>
+      <span class="best-elem-pct" style="color:${state.color}">${state.percent}%</span>
     </div>`;
   }).join("");
   const lootRows = (m.loot || []).filter((l) => l.item).map((l) => {
     const it = GAMEDATA.items[l.item];
-    const border = typeof itemClsBorder === "function" ? itemClsBorder(l.item) : "";
     const title = `${itemName(l.item)} · ${l.chance}%${l.max > 1 ? " · até " + l.max + "x" : ""}`;
-    return `<div class="stat-row" data-boss-drop="${l.item}" title="${title}" style="cursor:help">
-      <span class="k">${itemImg(l.item, 14)} ${it ? it.n : l.item}</span>
-      <span class="v">${l.chance}%${l.max > 1 ? " ·até " + l.max : ""}</span>
+    return `<div class="best-loot-row" data-boss-drop="${l.item}" title="${title}" style="cursor:help">
+      <span class="best-loot-item">${itemImg(l.item, 18)}
+        <span>${it ? it.n : l.item}</span></span>
+      <span class="best-loot-chance">${l.chance}%${l.max > 1 ? " • até " + l.max : ""}</span>
     </div>`;
   }).join("");
   const elemNome = m.element
@@ -1038,54 +1065,68 @@ function cycloBossDetail(p, el, slug) {
   const elemCor = m.element
     ? ((typeof ELEMENTS !== "undefined" && ELEMENTS[m.element]) || {}).color || "#c8c0a8"
     : "#c8c0a8";
+  const classe = m.best && m.best.classe
+    ? (BEST_CLASSES[(m.best.classe || "").toLowerCase()] || m.best.classe)
+    : "Boss";
   el.innerHTML = `
-    <div class="boss-topbar">
-      <div class="boss-topbar-left">
-        <button class="cyc-filter-btn" id="boss-voltar">← Voltar</button>
-        <b class="boss-heading">${m.name}</b>
-        <span class="boss-tier-badge"
-          style="color:${pr.cat.cor};border-color:${pr.cat.cor}">${pr.cat.nome}</span>
-      </div>
-      <span class="boss-meta-kills"><b>${pr.kills}</b> / ${pr.alvo} abates</span>
-    </div>
-    <div class="boss-columns">
-      <div>
-        <div class="boss-detail-card">
-          <div class="boss-sprite-box">
-            ${typeof bossMobImg === "function"
-              ? bossMobImg(slug, 72) : mobImg(slug, 72)}
-          </div>
-          ${linhaStat("Vida", fmtFull(m.hp || 0))}
-          ${linhaStat("Experiência", fmtFull(m.exp || 0))}
-          ${linhaStat("Dano base", m.damage || 0)}
-          ${linhaStat("Armadura", m.armor || 0)}
-          ${linhaStat("Velocidade", m.speed || "—")}
-          ${elemNome ? linhaStat("Elemento",
-              `<span style="color:${elemCor}">${elemNome}</span>`) : ""}
+    <div class="best-detail">
+      <div class="best-topbar">
+        <div class="best-topbar-left">
+          <button class="sm" id="boss-voltar">← Voltar</button>
+          <h3 class="best-name">${m.name}</h3>
+          <span class="boss-tier-badge"
+            style="color:${pr.cat.cor};border-color:${pr.cat.cor}">${pr.cat.nome}</span>
         </div>
-        <div class="boss-detail-card">
-          <div class="boss-detail-title">Progresso do Bosstiário</div>
-          <div class="mini-bar-track big"><span class="mini-bar-fill"
-            style="width:${(pr.pct * 100).toFixed(0)}%;background:${pr.cat.cor}"></span></div>
-          <div class="tiny dim mt4">
+        <span class="best-status">${pr.completo ? `<b class="ok">Completo</b>` : "Em progresso"} · ${pr.kills} / ${pr.alvo} abates</span>
+      </div>
+      <div class="best-top-grid">
+        <section class="best-box">
+          <div class="best-hero">
+            <div class="best-sprite">${typeof bossMobImg === "function"
+              ? bossMobImg(slug, 64) : mobImg(slug, 64)}</div>
+            <div class="best-hero-meta">
+              <span class="best-class" style="color:${pr.cat.cor}">${pr.cat.nome} · ${pr.cat.pts} pts/abate</span>
+              <span class="best-diff">${classe}</span>
+            </div>
+          </div>
+          <div class="best-stats">
+            ${linhaStat("Vida", fmtFull(m.hp || 0))}
+            ${linhaStat("Experiência", fmtFull(m.exp || 0))}
+            ${linhaStat("Dano base", m.damage || 0)}
+            ${linhaStat("Armadura", m.armor || 0)}
+            ${linhaStat("Velocidade", m.speed || "—")}
+            ${linhaStat("Foge com", m.runAt ? m.runAt + "% de vida" : "não foge")}
+            ${elemNome ? linhaStat("Elemento",
+                `<span style="color:${elemCor}">${elemNome}</span>`) : ""}
+          </div>
+        </section>
+        <section class="best-box">
+          <h4 class="best-box-title">Progresso</h4>
+          <div class="best-stages" style="grid-template-columns:1fr">
+            <div class="best-stage ${pr.completo ? "is-done" : ""}"><i style="width:${(pr.pct * 100).toFixed(0)}%;background:${pr.completo ? "" : pr.cat.cor}"></i></div>
+          </div>
+          <div class="best-progress-note">
             ${pr.completo ? "Bosstiário completo!"
-              : `${pr.kills} / ${pr.alvo} para completar`}
-            · ${pr.cat.pts} pts/abate
+              : `${pr.kills} / ${pr.alvo} abates para completar`}
           </div>
-        </div>
-      </div>
-      <div>
-        <div class="boss-detail-card">
-          <div class="boss-detail-title">Resistências</div>
-          ${resistRows || `<div class="tiny dim">Nenhuma resistência.</div>`}
-        </div>
-        <div class="boss-detail-card">
-          <div class="boss-detail-title">Loot</div>
-          <div class="boss-loot-list">
-            ${lootRows || `<div class="tiny dim">Sem loot.</div>`}
+          ${m.best && m.best.locais ? `<div class="best-locations">
+            <strong>Locais</strong>
+            <span>${m.best.locais}</span>
+          </div>` : ""}
+        </section>
+        <section class="best-box">
+          <h4 class="best-box-title">Resistências</h4>
+          <div class="best-elem">
+            ${resistRows || `<div class="tiny dim">Nenhuma resistência.</div>`}
           </div>
-        </div>
+        </section>
       </div>
+      <section class="best-box">
+        <h4 class="best-box-title">Loot</h4>
+        <div class="best-loot">
+          ${lootRows || `<div class="tiny dim">Sem loot.</div>`}
+        </div>
+      </section>
     </div>`;
   $("#boss-voltar").addEventListener("click", () => {
     CYCLO.bossSel = null;

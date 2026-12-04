@@ -22,14 +22,14 @@ vm.runInContext(fs.readFileSync(path.join(game, "js", "city.js"), "utf8"), ctx, 
 const mk = (id) => ({ id: String(id), name: "P" + id, voc: "knight", skills: { fist: 10, sword: 10, axe: 10, club: 10, dist: 10, shield: 10 }, skillTries: {}, ml: 0, manaSpent: 0, config: {} });
 const a = mk(1), b = mk(2); ctx.ensureTraining(a); ctx.ensureTraining(b);
 must(a.trainingExercise.activePlan === "free" && ctx.exerciseCharges(a) === Infinity, "entrada não concede arma grátis infinita");
-a.trainingExercise.skill = "club"; a.trainingExercise.activePlan = "exercise"; a.trainingExercise.balances.exercise = 2;
-b.trainingExercise.skill = "magic"; b.trainingExercise.activePlan = "lasting"; b.trainingExercise.balances.lasting = 2;
+a.trainingExercise.skill = "club"; a.trainingExercise.activePlan = "exercise"; a.trainingExercise.balances.club.exercise = 2;
+b.trainingExercise.skill = "magic"; b.trainingExercise.activePlan = "lasting"; b.trainingExercise.balances.magic.lasting = 2;
 const dummy = vm.runInContext("TRAINING_DUMMY_ABS", ctx), queue = vm.runInContext("TRAINING_QUEUE_ABS", ctx), dummyId = vm.runInContext("TRAINING_DUMMY_ITEM_ID", ctx);
 ctx.G.p = a;
 const map = { sourceBounds: { x: 1000, y: 1014 }, w: 24, h: 18 };
 const ma = ctx.buildTrainingMember(a, 0, map), mb = ctx.buildTrainingMember(b, 1, map), tr = { members: [ma, mb], dummyPos: ctx.trainingLocalPoint(map, dummy) };
 ma.hitCd = mb.hitCd = 0; ctx.trainingPartyTick(tr, 100, Date.now());
-must(a.trainingExercise.balances.exercise === 1 && b.trainingExercise.balances.lasting === 1, "cargas não são exclusivas por personagem");
+must(a.trainingExercise.balances.club.exercise === 2 && b.trainingExercise.balances.magic.lasting === 2, "modalidades desbloqueadas são permanentes (sem dreno por golpe)");
 must(a.gains === 7 * 1.25 * 2, "bônus de 125% ou shielding incorreto");
 must(b.gains === 600 * 1.5 + 7 * 1.5, "bônus de 150% mágico incorreto");
 must(ma.facing === "s" && mb.facing === "s", "fila não está virada ao sul");
@@ -61,10 +61,14 @@ console.log("OK: treino multi-personagem, planos, cargas, posições, conversão
 
 ctx.accountApiConfigured = () => true;
 const online = mk(3); ctx.ensureTraining(online);
-online.trainingExercise.activePlan = "lasting"; online.trainingExercise.balances.lasting = 3;
+online.trainingExercise.activePlan = "lasting"; online.trainingExercise.balances.sword.lasting = 3;
 const mo = ctx.buildTrainingMember(online, 0, map); mo.hitCd = 0;
 ctx.academyTrainingTick(mo, online, 100, Date.now(), tr.dummyPos);
-must(online.trainingExercise.balances.lasting === 3 && !online.gains, "online não pode consumir cargas ou conceder skills no navegador");
+/* Online: tentativas são só PREVIEW local — o checkpoint do servidor
+ * reconcilia com o valor autoritativo. O bucket da modalidade não drena:
+ * desbloqueada = permanente (sem consumo de cargas por golpe). */
+must(online.trainingExercise.balances.sword.lasting === 3 && online.gains > 0,
+  "preview online deve projetar os ganhos sem drenar o desbloqueio");
 must(!!mo.proj, "animações online devem continuar funcionando");
 
 async function testTrainingCheckpoints() {
@@ -81,7 +85,7 @@ async function testTrainingCheckpoints() {
     const account = db.accounts[0], aid = account.id, now = Date.now();
     const lease = { holderId: "training-test", secretHash: "test-hash", now };
     db.leaseAcquire(aid, lease.holderId, "", "", lease.secretHash, now, now + 120000);
-    const p = mk(1); p.trainingExercise = { skill: "sword", activePlan: "lasting", balances: { lasting: 3, exercise: 0 }, active: true };
+    const p = mk(1); p.trainingExercise = { skill: "sword", activePlan: "lasting", balances: { sword: { lasting: 3, exercise: 0 } }, active: true };
     p.skillTries.sword = 49;
     const row = db.createCharacter(aid, "Training test", "knight", 1, JSON.stringify(p));
     const tick = (at, session = "test-session", stop = false) => db.trainingCheckpoint(aid, [row.id], session, at,
@@ -91,15 +95,15 @@ async function testTrainingCheckpoints() {
     result = tick(now + 2000);
     assert(result.ok); assert(result.advances.some((a) => a.type === "sword"));
     const saved = JSON.parse(row.data), version = row.save_version;
-    assert(saved.skills.sword > 10); assert.equal(saved.trainingExercise.balances.lasting, 2);
+    assert(saved.skills.sword > 10); assert.equal(saved.trainingExercise.balances.sword.lasting, 3);
     const disk = JSON.parse(fs.readFileSync(path.join(dir, "characters.json"), "utf8")).find((c) => c.id === row.id);
     assert.equal(JSON.parse(disk.data).skills.sword, saved.skills.sword);
     tick(now + 2000);
-    assert.equal(JSON.parse(row.data).trainingExercise.balances.lasting, 2);
+    assert.equal(JSON.parse(row.data).trainingExercise.balances.sword.lasting, 3);
     tick(now + 3000, "different-session");
-    assert.equal(JSON.parse(row.data).trainingExercise.balances.lasting, 2);
+    assert.equal(JSON.parse(row.data).trainingExercise.balances.sword.lasting, 3);
     tick(now + 60000, "different-session");
-    assert.equal(JSON.parse(row.data).trainingExercise.balances.lasting, 2);
+    assert.equal(JSON.parse(row.data).trainingExercise.balances.sword.lasting, 3);
     const stale = db.saveCharactersVersioned(aid, [{ id: row.id, expectedVersion: version - 1, voc: "knight", level: 1, data: JSON.stringify(p) }], lease);
     assert.equal(stale.error, "SAVE_VERSION_CONFLICT");
     const denied = db.trainingCheckpoint(aid, [row.id], "test-session", now + 61000,
@@ -108,13 +112,13 @@ async function testTrainingCheckpoints() {
     const missing = db.trainingCheckpoint(aid, [row.id, 999999], "test-session", now + 61000, lease, advanceTrainingPlayer, false);
     assert.equal(missing.error, "CHARACTER_NOT_FOUND");
     const mage = mk(4); mage.voc = "druid"; mage.ml = 0; mage.manaSpent = 1599;
-    mage.trainingExercise = { skill: "magic", activePlan: "lasting", balances: { lasting: 1 }, active: true };
+    mage.trainingExercise = { skill: "magic", activePlan: "lasting", balances: { magic: { lasting: 1 } }, active: true };
     advanceTrainingPlayer(mage, now, "mage-session", false, lease.holderId, false);
     const magic = advanceTrainingPlayer(mage, now + 2000, "mage-session", false, lease.holderId, false);
     assert(magic.advances.some((a) => a.type === "magic")); assert(mage.ml > 0);
-    assert.equal(mage.trainingExercise.balances.lasting, 0);
+    assert.equal(mage.trainingExercise.balances.magic.lasting, 1);
     advanceTrainingPlayer(mage, now + 4000, "mage-session", false, lease.holderId, true);
-    assert.equal(mage.trainingExercise.activePlan, "free"); assert.equal(mage.trainingClock, null);
+    assert.equal(mage.trainingExercise.activePlan, "lasting"); assert.equal(mage.trainingClock, null);
     delete require.cache[dbPath];
     const restarted = await require(dbPath).getDb();
     assert.equal(JSON.parse(restarted.findCharacter(row.id).data).skills.sword, saved.skills.sword);

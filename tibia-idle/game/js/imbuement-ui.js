@@ -39,7 +39,10 @@ function imbEquipables(p) {
 }
 
 /* ------------------------------------------------------------ UI state */
-const IMB_UI = { slot: null, key: null, tier: 1, prot: false };
+/* `viaShrine`: o modal foi aberto por uma Imbuing/Gilded Imbuing Shrine
+ * da GH — aplicações ganham +12h de duração (IMB_SHRINE_BONUS_MS).
+ * Persiste entre re-renders; só reseta quando aberto por outro caminho. */
+const IMB_UI = { slot: null, key: null, tier: 1, prot: false, viaShrine: false };
 
 function imbCatName(cat) {
   return (typeof IMBDATA !== "undefined" && IMBDATA.categories[cat]) ||
@@ -186,7 +189,7 @@ function renderImbueModal(p) {
 
   return `<div class="panel-title cidade-modal-title">
       <img src="assets/ui/imbuement-machine.png" class="cidade-btn-icon" style="width:20px;height:20px" alt="">
-      Imbuement <span class="tiny dim">até 20h em combate</span>
+      Imbuement <span class="tiny dim">até ${Math.round((IMB_DURACAO_MS + (IMB_UI.viaShrine ? IMB_SHRINE_BONUS_MS : 0)) / 3600000)}h em combate${IMB_UI.viaShrine ? " · shrine +12h" : ""}</span>
       <span class="spacer"></span>
       <button class="sm" id="imb-close">Fechar</button>
     </div>
@@ -199,7 +202,10 @@ function renderImbueModal(p) {
     </div>`;
 }
 
-function openImbueModal() {
+/* `viaShrine`: true abre com o bônus da shrine; false reseta (abertura
+ * pelo botão da cidade); undefined preserva (re-renders internos). */
+function openImbueModal(viaShrine) {
+  if (viaShrine !== undefined) IMB_UI.viaShrine = !!viaShrine;
   if (!G.p) return;
   const modal = $("#modal"), body = $("#modal-body");
   if (typeof clearCityModalShells === "function") clearCityModalShells(body);
@@ -248,7 +254,8 @@ function bindImbueModal() {
     }));
   const apply = body.querySelector("#imb-apply");
   if (apply) apply.addEventListener("click", () => {
-    const r = imbAdd(G.p, IMB_UI.slot, IMB_UI.key, IMB_UI.tier, IMB_UI.prot);
+    const r = imbAdd(G.p, IMB_UI.slot, IMB_UI.key, IMB_UI.tier, IMB_UI.prot,
+      IMB_UI.viaShrine ? IMB_SHRINE_BONUS_MS : 0);
     if (typeof toast === "function") toast(r.msg, r.ok ? "ok" : "err");
     if (typeof renderAll === "function") renderAll();
     openImbueModal();
@@ -288,7 +295,8 @@ async function imbApplyViaTc(btn) {
       accountSpendCoins(price);
       if (typeof renderCoinBalance === "function") renderCoinBalance();
     }
-    const r = imbAddTc(G.p, IMB_UI.slot, IMB_UI.key, tier);
+    const r = imbAddTc(G.p, IMB_UI.slot, IMB_UI.key, tier,
+      IMB_UI.viaShrine ? IMB_SHRINE_BONUS_MS : 0);
     if (typeof toast === "function") toast(r.msg, r.ok ? "ok" : "err");
     if (typeof renderAll === "function") renderAll();
     openImbueModal();

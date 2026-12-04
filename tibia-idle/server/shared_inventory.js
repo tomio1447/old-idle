@@ -24,6 +24,11 @@ const SHARED_CONTAINERS = ["bag", "lootPouch", "supplyStash", "depot", "rewardCh
  * contagem (1s/s treinando, 0,5s/s ocioso/offline, dreno no tick da hunt). */
 const SHARED_STAMINA_FULL = 54000;
 
+/* Skills treináveis — o pool de cargas de Exercise Weapon é por skill
+ * (shared.exercisePool[skill]) + um bucket _legacy com as cargas do pool
+ * flat anterior (usáveis por qualquer skill, drenadas depois do bucket). */
+const EXERCISE_POOL_SKILLS = ["sword", "axe", "club", "dist", "magic", "shield", "fist"];
+
 function regenSharedStamina(shared, now, perSec, seed) {
   shared = shared || {};
   const st = shared.stamina && typeof shared.stamina === "object" ? shared.stamina : null;
@@ -100,7 +105,8 @@ function extractSharedStamina(p, shared) {
 function emptySharedInventory() {
   return { v: 1, seq: 0, bag: {}, lootPouch: {}, supplyStash: {}, depot: [],
     itemInstances: [], rewardChest: {}, rewardChestBundles: [], storePurchases: [],
-    dust: 0, dustLimit: 100, slivers: 0, exaltedCores: 0 };
+    dust: 0, dustLimit: 100, slivers: 0, exaltedCores: 0,
+    exercisePool: {} };
 }
 
 function isSharedInventory(s) {
@@ -143,7 +149,177 @@ function normalizeSharedInventory(s) {
   /* Boost de skills de voucher (ex.: FLOWERS0800 = +50% por 12h) — timestamp
    * DA CONTA, lido por addSkillTries/addManaSpent na engine e no cliente. */
   s.skillBoostUntil = Math.max(0, Math.floor(Number(s.skillBoostUntil) || 0));
+  /* Pool de cargas de Exercise Weapon DA CONTA, separado POR SKILL — só drena
+   * quando um char treina aquela skill. O char carrega só um ESPELHO em
+   * p.trainingExercise.balances ({skill:{exercise,lasting}}) + a baseline
+   * p._exercisePoolBase pro merge por delta (mesmo modelo dos charmPoints).
+   * _legacy recebe o pool flat da versão anterior ({exercise,lasting}) —
+   * usável por qualquer skill, drenado depois do bucket da própria skill. */
+  const pool = s.exercisePool && typeof s.exercisePool === "object" && !Array.isArray(s.exercisePool)
+    ? s.exercisePool : {};
+  const out = {};
+  for (const sk of EXERCISE_POOL_SKILLS) {
+    const b = pool[sk] && typeof pool[sk] === "object" && !Array.isArray(pool[sk]) ? pool[sk] : {};
+    out[sk] = { exercise: Math.max(0, Math.floor(Number(b.exercise) || 0)),
+      lasting: Math.max(0, Math.floor(Number(b.lasting) || 0)) };
+  }
+  let legE = Math.max(0, Math.floor(Number(pool.exercise) || 0));
+  let legL = Math.max(0, Math.floor(Number(pool.lasting) || 0));
+  const lg = pool._legacy && typeof pool._legacy === "object" ? pool._legacy : {};
+  legE += Math.max(0, Math.floor(Number(lg.exercise) || 0));
+  legL += Math.max(0, Math.floor(Number(lg.lasting) || 0));
+  out._legacy = { exercise: legE, lasting: legL };
+  s.exercisePool = out;
   return s;
+}
+
+/* --- Exercise Weapon pool (cargas DA CONTA) --- */
+
+/* Espelho/baseline sanitizado do player: garante trainingExercise.balances
+ * como mapa POR SKILL {skill:{exercise,lasting}} inteiro ≥0 e migra os
+ * formatos legados — plan/charges antigo e flat {exercise,lasting} da v1
+ * vão para o bucket do skill selecionado no char. */
+function exerciseMirrorOf(p) {
+  const t = p.trainingExercise && typeof p.trainingExercise === "object"
+    ? p.trainingExercise : (p.trainingExercise = {});
+  const b = t.balances && typeof t.balances === "object" && !Array.isArray(t.balances)
+    ? t.balances : (t.balances = {});
+  const sk = EXERCISE_POOL_SKILLS.indexOf(t.skill) >= 0 ? t.skill : "sword";
+  if (t.plan && t.plan !== "free" && t.charges != null) {
+    const bk = b[sk] && typeof b[sk] === "object" ? b[sk] : (b[sk] = {});
+    if (bk[t.plan] == null) bk[t.plan] = Math.max(0, Math.floor(Number(t.charges) || 0));
+  }
+  if (typeof b.exercise === "number" || typeof b.lasting === "number") {
+    const bk = b[sk] && typeof b[sk] === "object" ? b[sk] : (b[sk] = {});
+    if (bk.exercise == null) bk.exercise = Math.max(0, Math.floor(Number(b.exercise) || 0));
+    if (bk.lasting == null) bk.lasting = Math.max(0, Math.floor(Number(b.lasting) || 0));
+    delete b.exercise;
+    delete b.lasting;
+  }
+  delete t.plan;
+  delete t.charges;
+  for (const s2 of EXERCISE_POOL_SKILLS) {
+    const bk = b[s2] && typeof b[s2] === "object" && !Array.isArray(b[s2]) ? b[s2] : (b[s2] = {});
+    bk.exercise = Math.max(0, Math.floor(Number(bk.exercise) || 0));
+    bk.lasting = Math.max(0, Math.floor(Number(bk.lasting) || 0));
+  }
+  return b;
+}
+
+/* Carga disponível de um skill no pool = bucket próprio + _legacy (cargas
+ * do pool flat v1 são usáveis por qualquer skill, drenadas por último). */
+function exercisePoolAvailable(pool, skill, plan) {
+  const bk = pool && pool[skill] && typeof pool[skill] === "object" ? pool[skill] : {};
+  const lg = pool && pool._legacy && typeof pool._legacy === "object" ? pool._legacy : {};
+  return Math.max(0, Math.floor(Number(bk[plan]) || 0)) +
+    Math.max(0, Math.floor(Number(lg[plan]) || 0));
+}
+
+/* Migração: cada personagem tinha pool PRÓPRIO de cargas por skill — o pool
+ * da conta nasce da SOMA por skill dos espelhos originais. Conta já
+ * migrada na v1 (flag=1): o pool flat virou _legacy e TODOS os balances já
+ * foram somados nele — semear por char duplicaria. Idempotente; a flag
+ * exercisePoolSharedDone=2 é marcada pelo caller. */
+function seedSharedExercisePool(shared, characters) {
+  const v1Done = shared && Number(shared.exercisePoolSharedDone) >= 1;
+  shared = normalizeSharedInventory(shared);
+  if (v1Done) return shared;
+  const pool = shared.exercisePool;
+  for (const character of Array.isArray(characters) ? characters : []) {
+    const p = charDataOf(character);
+    if (!p) continue;
+    const t = p.trainingExercise && typeof p.trainingExercise === "object" ? p.trainingExercise : {};
+    const sk = EXERCISE_POOL_SKILLS.indexOf(t.skill) >= 0 ? t.skill : "sword";
+    const b = t.balances && typeof t.balances === "object" ? t.balances : {};
+    const bk = pool[sk];
+    if (t.plan && t.plan !== "free" && Number.isFinite(Number(t.charges)))
+      bk[t.plan] += Math.max(0, Math.floor(Number(t.charges)));
+    if (typeof b.exercise === "number" || typeof b.lasting === "number") {
+      bk.exercise += Math.max(0, Math.floor(Number(b.exercise) || 0));
+      bk.lasting += Math.max(0, Math.floor(Number(b.lasting) || 0));
+    } else {
+      for (const s2 of EXERCISE_POOL_SKILLS) {
+        const bb = b[s2] && typeof b[s2] === "object" ? b[s2] : null;
+        if (!bb) continue;
+        pool[s2].exercise += Math.max(0, Math.floor(Number(bb.exercise) || 0));
+        pool[s2].lasting += Math.max(0, Math.floor(Number(bb.lasting) || 0));
+      }
+    }
+  }
+  return shared;
+}
+
+/* Espelha o pool da conta no player (balances[skill] ← pool[skill]+legacy)
+ * e carimba a baseline _exercisePoolBase — o merge da extração aplica só o
+ * DELTA do espelho. */
+function applySharedExercisePool(p, shared) {
+  if (!p || typeof p !== "object") return p;
+  const b = exerciseMirrorOf(p);
+  const pool = shared && shared.exercisePool && typeof shared.exercisePool === "object"
+    ? shared.exercisePool : null;
+  if (pool && Number(shared.exercisePoolSharedDone) !== 2) {
+    /* Pré-migração (defensivo — o bootstrap do db semeia antes): o maior
+     * espelho de cada skill vira a semente provisória, sem somar a cada
+     * hydrate. */
+    for (const sk of EXERCISE_POOL_SKILLS) {
+      const bk = pool[sk] && typeof pool[sk] === "object" ? pool[sk] : (pool[sk] = {});
+      bk.exercise = Math.max(Math.floor(Number(bk.exercise) || 0), b[sk].exercise);
+      bk.lasting = Math.max(Math.floor(Number(bk.lasting) || 0), b[sk].lasting);
+    }
+  }
+  if (pool) {
+    for (const sk of EXERCISE_POOL_SKILLS) {
+      b[sk].exercise = exercisePoolAvailable(pool, sk, "exercise");
+      b[sk].lasting = exercisePoolAvailable(pool, sk, "lasting");
+    }
+    const lg = pool._legacy && typeof pool._legacy === "object" ? pool._legacy : {};
+    b._legacy = { exercise: Math.max(0, Math.floor(Number(lg.exercise) || 0)),
+      lasting: Math.max(0, Math.floor(Number(lg.lasting) || 0)) };
+  }
+  p._exercisePoolBase = {};
+  for (const sk of Object.keys(b))
+    p._exercisePoolBase[sk] = { exercise: b[sk].exercise, lasting: b[sk].lasting };
+  return p;
+}
+
+/* Merge do espelho do char no pool da conta por DELTA contra a baseline —
+ * consumo desconta primeiro do bucket do skill e o excedente do _legacy;
+ * deltas positivos (grant via espelho, defensivo) caem no bucket do skill.
+ * Sem baseline, delta = 0. Re-espelha/rebasa no fim para extratos repetidos
+ * serem idempotentes. */
+function mergeSharedExercisePool(p, shared) {
+  shared = normalizeSharedInventory(shared);
+  if (!p || typeof p !== "object") return shared;
+  const pool = shared.exercisePool;
+  const b = exerciseMirrorOf(p);
+  const base = p._exercisePoolBase && typeof p._exercisePoolBase === "object"
+    ? p._exercisePoolBase : null;
+  for (const sk of EXERCISE_POOL_SKILLS) {
+    const baseBk = base && base[sk] && typeof base[sk] === "object" ? base[sk] : null;
+    for (const plan of ["exercise", "lasting"]) {
+      const mirror = b[sk][plan];
+      const prev = baseBk && Number.isFinite(Number(baseBk[plan]))
+        ? Math.max(0, Math.floor(Number(baseBk[plan]))) : mirror;
+      const delta = mirror - prev;
+      if (delta >= 0) {
+        pool[sk][plan] += delta;
+      } else {
+        let owe = -delta;
+        const take = Math.min(pool[sk][plan], owe);
+        pool[sk][plan] -= take; owe -= take;
+        if (owe > 0) pool._legacy[plan] = Math.max(0, pool._legacy[plan] - owe);
+      }
+    }
+  }
+  for (const sk of EXERCISE_POOL_SKILLS) {
+    b[sk].exercise = exercisePoolAvailable(pool, sk, "exercise");
+    b[sk].lasting = exercisePoolAvailable(pool, sk, "lasting");
+  }
+  b._legacy = { exercise: pool._legacy.exercise, lasting: pool._legacy.lasting };
+  p._exercisePoolBase = {};
+  for (const sk of Object.keys(b))
+    p._exercisePoolBase[sk] = { exercise: b[sk].exercise, lasting: b[sk].lasting };
+  return shared;
 }
 
 /* Migração: charms eram por personagem — o pool da conta nasce da UNIÃO
@@ -400,6 +576,7 @@ function applySharedToPlayer(p, shared) {
   else if (p.prey && (Array.isArray(p.prey.slots) || Number(p.prey.wildcards) > 0)) shared.prey = p.prey;
   applySharedCharms(p, shared);
   applySharedStamina(p, shared);
+  applySharedExercisePool(p, shared);
   p._sharedInv = 1;
   return p;
 }
@@ -635,6 +812,7 @@ function extractSharedFromPlayer(p, shared) {
   }
   mergeSharedCharms(p, shared);
   extractSharedStamina(p, shared);
+  mergeSharedExercisePool(p, shared);
   p.bag = {};
   p.lootPouch = {};
   p.supplyStash = {};
@@ -721,6 +899,7 @@ function mergeSharedFromPlayer(p, shared, opts) {
   }
   mergeSharedCharms(p, shared);
   extractSharedStamina(p, shared);
+  mergeSharedExercisePool(p, shared);
   return normalizeSharedInventory(shared);
 }
 
@@ -742,6 +921,12 @@ module.exports = {
   applySharedToPlayer,
   extractSharedFromPlayer,
   seedSharedCharms,
+  seedSharedExercisePool,
+  applySharedExercisePool,
+  mergeSharedExercisePool,
+  exerciseMirrorOf,
+  exercisePoolAvailable,
+  EXERCISE_POOL_SKILLS,
   applySharedCharms,
   mergeSharedCharms,
   forgeResourcesDelta,

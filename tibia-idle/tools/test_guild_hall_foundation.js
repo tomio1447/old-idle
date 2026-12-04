@@ -51,9 +51,14 @@ try {
   let hall = r.hall;
   const id = hall.furniture[0].id;
   const place = (x, y) => cmd("place", { furnitureId: id, x, y, z: 7, rotation: 0, expectedRevision: hall.revision });
-  assert.equal(Properties.reduce(guild, leader, hall, place(0, 3), catalog).error, "GUILD_HALL_INVALID_LAYOUT");
-  assert.equal(Properties.reduce(guild, leader, hall, place(3, 3), catalog).error, "GUILD_HALL_INVALID_LAYOUT");
   assert.equal(Properties.reduce(guild, leader, hall, place(7, 0), catalog).error, "GUILD_HALL_INVALID_LAYOUT");
+  /* Spawn/serviços são mobiliáveis — a casa inteira aceita móvel; a
+   * entrada só é vedada quando spawn + TODAS as adjacentes selam. */
+  r = Properties.reduce(guild, leader, hall, place(0, 3), catalog);
+  assert(r.ok); hall = r.hall;
+  const sealed = [[0, 3], [0, 2], [0, 4], [1, 3]].map(([x, y], i) =>
+    ({ id: "seal" + i, catalogId: "chair", status: "placed", x, y, z: 7, rotation: 0 }));
+  assert.equal(Properties.validateLayout(template, sealed, [chair]), false);
   r = Properties.reduce(guild, leader, hall, place(5, 1), catalog);
   assert(r.ok); assert.equal(r.gained, 0); assert.equal(r.cost, 0); hall = r.hall;
   assert.equal(Properties.reduce(guild, leader, hall, cmd("upgrade", { templateId: "medium", expectedPrice: 249, expectedRevision: hall.revision }), catalog).error, "GUILD_HALL_CATALOG_CONFLICT");

@@ -4,6 +4,171 @@ Histórico de alterações do jogo, mais recentes primeiro.
 
 ---
 
+## Correções
+
+- **Ícones das exercise weapons davam 404**: `trainingPlanIcon` montava a URL com sufixo `.png` fixo — os assets viraram `.gif` animados e a referência dinâmica ficou pra trás (exercise-sword, lasting-bow etc. quebravam no painel de treino). Função agora gera `.gif`.
+- **Echo Raid nunca disparava nas hunts BLOOD ROTTEN**: a elegibilidade aceitava só mobs **1–4★** do bestiário — e todas as hunts BLOOD ROTTEN (Darklight Core, Putrefactory, Jade Roots, Gloom Pillars) usam mobs **5★**, então nenhum kill contava para o roll de portal (zero raids em horas de hunt). Elegibilidade estendida para **1–5★** no servidor (`echoEligibleAuth`) e no cliente (`echoRaidEligibleMob`) — a tabela de charm já previa 5★ (30 pts) para a recompensa do warden. Cobertura nova no `test_echo_kill_threshold` (5★ elegível / mob sem bestiário inelegível).
+- **Exercise weapons voltam a ser GIFs animados**: as sprites das 3 modalidades (training azul / durable verde / lasting vermelho) agora são GIFs com as **fases oficiais da animação** extraídas do `appearances.dat` (5 fases × 100ms = loop 500ms; wraps 6 fases — agora sprites oficiais 50293/94/95 em vez da versão tingida). `tools/render_exercise_icons.py` renderiza por `phase` e salva `.gif`; referências `.png`→`.gif` em training/training-ui/daily-reward/guild-hall-world/render/active-boosts; ASSET_VERSION 78.
+- **Guild Hall: casa inteira mobiliável (spawn/entrada incluso)**: spawn, saída e serviços deixaram de ser células protegidas — móveis podem cobrir a célula onde o personagem nasce. O acesso essencial agora usa `pickEntry` (spawn livre ou a 1ª adjacente livre, prioridade sul→norte→oeste→leste) e saída/serviços contam como alcançados na célula **ou** por adjacente (uso por alcance). Só continua inválido selar a entrada por completo (spawn + todas as adjacentes bloqueadas). `enter`/`reconcile` da instância posicionam o personagem na adjacente quando o spawn está ocupado; fantasma e motivos do clique espelham a nova regra; snapshot passa a expor `exit`/`services`.
+- **Fix: Primal Bag podia ser aberta infinitas vezes (dupe)**: no caminho offline (`/api/pouch/open-primal-bag`), o servidor consumia a bag da **mochila** e persistia — mas a resposta não devolvia `bag`, então o `G.p` local mantinha a bag e o auto-save a regravava no save, restaurando o item (grant repetido). Resposta agora inclui `bag` e o cliente aplica em `G.p.bag` (`ui.js` + `account-client.js`). Teste `test_gnomprona` destravado (stub `fmtFull` latente no harness).
+- **Botão GUILD HALL entra direto na instância**: o botão do topo agora chama `openGuildHallWorld()` (enter na instância embutida) em vez de abrir a aba Hall do modal da guild — o painel de aquisição/modelos continua acessível pela aba Hall do modal.
+- **Guild Hall: clique em SQM inválido explica o motivo**: ao clicar numa célula que o fantasma já marca vermelha, o status diz a causa exata — "SQM ocupado por Bath Tub", "SQM protegido (entrada/serviço)", "fora da área decorável" ou "bloquearia o acesso" — em vez de enviar ao servidor e voltar com a mensagem genérica.
+- **Guild Hall: fantasma de posicionamento prevê o "acesso essencial"**: o preview no mapa agora espelha a validação de acessibilidade do servidor (BFS spawn → saída/serviços/dummies sobre células bloqueantes) — células que selariam o caminho ficam **vermelhas antes do clique**, em vez de rejeitar com "Posição inválida ou acesso essencial bloqueado" só depois.
+- **Guild Hall: carpets em packs de 5 por 100 TC + visão sem corte**: carpets e pisos (35 itens dobráveis) agora são vendidos em **pacotes de 5 unidades por 100 TC** — o stepper conta pacotes e o botão mostra as unidades totais ("Comprar ×10"). E a instância embutida da guild **não corta mais SQM de visão**: a barra superior fica acima do mapa e a tela de jogo mantém a altura original, empurrando o conteúdo para baixo (~70px) em vez de sobrepor o mapa.
+- **Guild Hall: itens do Armazém empilham e posicionamento encadeia**: móveis iguais (ex.: 24 carpets) agora aparecem como **uma linha com ×N** na aba Armazém — guardados agrupados por item, posicionados também ("No mapa ×N"). E ao posicionar uma unidade de um item que ainda tem mais no armazém, **a próxima unidade já vem selecionada** — é só clicar no mapa de novo, sem voltar à lista (o painel indica quantas restam; "Cancelar seleção" interrompe a sequência). Ideal para cobrir o chão com carpetes.
+- **Servidor não trava mais ao popular a Inquisition**: o pathfinding A* dos monstros podia expandir até `largura×altura` nós (~40 mil na grade 159×257 da quest) com busca linear na fila — monstros da Crystals Cave mirando jogadores na Demon Forge (áreas ligadas só por teleporte, que monstro não usa) inundavam o componente inteiro a cada reavaliação de alvo, e um único passo de simulação congelava o servidor por minutos. Agora a engine pré-computa os **componentes conexos** do mapa estático e responde "sem rota" em O(1) quando origem e destino estão em componentes diferentes, e a fila do A* virou heap binário (sem custo quadrático).
+- **Coleta por estágio na outfit Demonhunter**: cada card da trilha (Outfit / + Addon 1 / + Addon 2) na aba Recompensas agora tem seu próprio botão **COLETAR** — libera quando a conta detém o acesso do degrau (Ungrezz → base, Ushuriel → addon 1, finalizar → addon 2) e serve para chars que não estavam na sala no kill automático. O botão **RESGATAR** dos itens desceu para o fim do grid, ao lado do último item.
+- **Exercise Weapons agora são permanentes**: as armas de treino viraram **desbloqueio por skill** — sem consumo de cargas por golpe (a contagem que aparecia "decaindo" nos outros personagens era o dreno compartilhado; não existe mais). A tier de 10kk virou a **Durable Exercise Weapon** (125%) e a **Lasting Exercise Weapon** (150 TC, 150%) continua top — compradas uma vez, valem para sempre naquela skill para toda a conta. Sprites novas **oficiais do client 15.x**: Training = versão clássica, Durable = **brilho verde**, Lasting = **brilho vermelho** (wraps do monk tingidos no mesmo padrão, não existe sprite oficial). Quem já tinha cargas restantes mantém a modalidade desbloqueada (migração automática). Tutorial agora desbloqueia a Durable em todas as skills (o grant antigo de 1500 cargas nem chegava a aplicar — o campo era descartado na leitura).
+- **Aba Refill com ícone**: a aba Refill do Helper ganhou o ícone da Diamond Arrow, no padrão das outras abas.
+- **Modal da Inquisition agora tem abas**: **Informações** (descrição, telemetria em pills e o log de **Missões** — o OK acende sozinho ao concluir cada etapa: Ungrezz → Demon Forge, Ushuriel → Addon 1/Crystals Cave, finalizar → Addon 2 + itens), **Tronos** (o atalho para entrar nos tronos), **Recompensas** (progressão da outfit + grid de itens — mostra um **"!"** na aba enquanto houver item resgatável) e **Bosses** (teleporte direto para Ushuriel/Ungrezz, desbloqueia ao finalizar a quest).
+- **Modal da Inquisition com cara de cliente clássico**: título e tag `Level 100+` em âmbar no cabeçalho (o `← Voltar` subiu para lá), telemetria da quest em pills (jogadores dentro, respawn 45s, morte=expulso, gate de acesso), tronos com estado visual claro — borda verde para liberado, vermelha para bloqueado por requisito, opaco para "Em breve" — e a escolha de recompensas agora é **inline no grid**: clique nos itens para marcar/desmarcar, contador `Selecionados: n/4` e botão estilo cliente (`RESGATAR`) que acende quando há seleção.
+- **Auto hunt ganha preview do monstro**: o seletor de hunt do Auto hunt (VIP) agora mostra ao lado uma **sprite animada** de um monstro da hunt escolhida — usa o idle real quando a criatura tem (mesma regra do bestiário) e o ciclo de caminhada como fallback, então sempre anima.
+- **Crystals Cave povoada**: a caverna da Inquisition (acesso via Ushuriel) agora tem respawn ativo — **30 vagas em 15 áreas** com **Crystal Spiders, Spectres, Ice Golems e Hands of Cursed Fate raros**. As áreas de spawn são lidas direto do `spawn.xml` do mapa no editor — repintou, regenerou, jogou.
+- **Paredes de caverna da Inquisition voltam a encaixar**: as peças de borda de muro de caverna (border items 5630–5653) estavam montadas sobre piso de pedra (410/7353) — o chão aparecia entre as rochas e a parede parecia quebrada. Em mapas reais essas peças ficam sobre fill de montanha/terra ou void. Agora o loader de OTBM injeta o fill de montanha (4427) sob os caps que caíram sobre piso caminhável — as faixas de muro renderizam contínuas, como na sala real do Ungrezz na Hero Cave.
+- **Spellweaver's Robe — valor de venda corrigido**: o item dropado pelo Roost Graveborn usava o slug legado `spellweavers-robe`, que não tinha `sell`/`npcSell` no catálogo e vendia por 0 gp. Agora ambos os slugs do robe vendem por **12.000 gp** (valor oficial — Lailene, Edron), no cliente e no servidor.
+
+---
+
+## The Inquisition Quest — primeira world quest compartilhada (100+)
+
+- **Mundo persistente e compartilhado**: a Inquisition é uma única instância global ativa o tempo todo — todas as contas jogam no mesmo mapa, ao mesmo tempo, cada uma com até **4 chars**. Não é lobby: quem entra cai no mesmo mundo dos outros jogadores.
+- **7 tronos** no hub da quest (WORLD QUESTS): Demon Forge e Crystals Cave já abrem; os demais chegam nas próximas etapas. Cada trono leva a paths — **salas isoladas ligadas por teleportes** no estilo do Tibia original.
+- **Gate de acesso**: para entrar é preciso derrotar o novo boss **Ungrezz** (BOSSES 1–250, sala própria, sem cooldown). O abate concede a **outfit Demonhunter + addon 1** e o acesso ao trono **Demon Forge**.
+- **Respawn por área, 45s fixos**: cada sala mantém seus monstros vivos em vagas que repõem individualmente — Hellfire Fighters, Fire Devils, Fire e Massive Fire Elementals (Demon Forge/paths de fogo) e Behemoths, Gargoyles e Juggernauts raros (path 3).
+- **Ushuriel, o primeiro bossfight**: ao cair, ele concede acesso à **Crystals Cave** a quem está na sala, o corpo vira um **teleporte por 120s** para a caverna e depois ele resurge — a instância nunca termina.
+- **Morte expulsa da quest**: char a 0 hp sai do mundo e volta ao templo (o progresso é salvo); exp e loot são sempre **escopados por conta** — a matança do vizinho não vaza para o seu lado.
+- Extra: a lista de quests agora ordena sempre por nível crescente em cada seção.
+
+---
+
+## Behemoth Quest — nova party quest 80+
+
+- Nova quest no modal **PARTY QUESTS** (até 4 jogadores, 4 chars por conta, uma vez por personagem): **Behemoth Quest**, nível **80+**, arena própria de 27×26 (mapa OTBM novo).
+- **5 waves de composição fixa** — sem boss, a quest completa ao limpar a última:
+  1. 2 Dragon + 2 Fire Elemental + 1 Behemoth
+  2. 4 Fire Elemental + 1 Dragon + 1 Behemoth
+  3. 2 Dragon + 2 Behemoth
+  4. 2 Dragon + 2 Fire Elemental + 2 Behemoth
+  5. 4 Dragon + 4 Fire Elemental + 4 Behemoth
+- **10 segundos** de preparo antes da wave 1 (banner "Sobreviva a 5 waves."), igual à Demon Helmet.
+- Recompensa automática por conta viva — sem escolha: **4× Demon Shield + 4× Golden Armor + 4× Guardian Halberd + 4× Platinum Amulet** no **Reward Chest** + **5.000 gold** no ouro da conta.
+
+---
+
+## Paladino — segundo slot de arma (Arco × Besta por nº de alvos)
+
+- Paladin/Royal Paladin ganhou um **segundo slot de arma**, empilhado embaixo do primeiro no inventário: dá pra equipar **arco e crossbow ao mesmo tempo**. Só aceita arma de distância; a reserva não soma atributos — só a arma "na mão" bate.
+- Nova seção no **HELPER → ATAQUE** (só paladino): **"Use crossbow com: N alvo(s)"** e **"Use bow com: M alvo(s)"** — dois scrollbars de 1 a 8.
+- **Sem troca manual**: a cada golpe a arma na mão é a do tipo com o **maior limite que a quantidade de alvos alcança**. Ex.: crossbow 1 / bow 2 → 1 alvo atira de crossbow (bolt), 2+ atira de bow (arrow). Empate de limite mantém a arma atual; mão vazia promove a reserva; arma não-distance na mão (spear/melee) é respeitada — a regra só decide entre arco e besta.
+- A munição acompanha a arma: ao trocar, volta automaticamente a **última arrow/bolt que você usou** (a memória por tipo do refill). Imbuements, proficiência e forja seguem a arma na mão; o peso da reserva conta na CAP.
+- Funciona **online e offline**: a autoridade do servidor aplica a mesma regra no step de combate — a arma vista/danificada é sempre `equip.weapon`, a reserva fica em `equip.weapon2`.
+
+---
+
+## Exercise Weapons — cargas compartilhadas pela conta, por skill
+
+- As cargas de Exercise/Lasting Exercise Weapon formam um **pool da conta por skill** (`shared_inventory.exercisePool[skill]`): cargas coletadas ou compradas por um personagem ficam disponíveis para **todos os chars** da conta — colete com o knight, treine com o druid.
+- **Separação por skill**: 5.000 cargas em sword só drenam enquanto alguém treina sword — quem treina distância drena `pool.dist`, não `pool.sword`. A arma coletada define o bucket (coletar a rod credita `pool.magic`; comprar um pacote credita o bucket da skill configurada no char).
+- O consumo é **merge por delta** (mesmo modelo dos Charms): cada char debita do pool só o que ele próprio gastou no treino — treinos simultâneos de chars diferentes não roubam a carga um do outro nem duplicam saldo.
+- Migração automática: no primeiro save/login após o patch, o pool flat anterior vira um bucket **`_legacy` usável por qualquer skill** (drenado depois do bucket da própria skill) — **nenhuma carga é perdida**; contas nunca migradas semeiam `pool[skill]` somando as cargas originais por skill de cada char.
+- **1 tipo de treino por personagem** mantido: skill, arma e plano ativo continuam individuais de cada char; só o saldo de cargas é compartilhado.
+- O modal de treino mostra o saldo do bucket da skill selecionada (badge de lasting por skill na grade), com a nota "cargas compartilhadas pela conta"; a recompensa diária e os planos comprados na Store creditam o pool da conta.
+
+---
+
+## Quests — destino da recompensa, status no detalhe e progresso por personagem
+
+- O toast de recompensa das quests agora diz **para onde os itens foram**: "Recompensa entregue no **Reward Chest**: …!" — e o "!" do botão de reward na topbar atualiza na hora (antes o toast só listava os itens, sem destino).
+- **Fundo do modal da quest por conclusão** (personagem ativo): **verde** se já concluída, **vermelho** se não. A linha de resumo também ganhou **"Status: ✓ Concluída / ✗ Não concluída"**.
+- Nova seção **RECOMPENSA POR PERSONAGEM** no detalhe: lista cada char da conta com **✓ Recompensa coletada**, **◐ Recompensa pendente — falta escolher** (quests de escolha) ou **— Recompensa a coletar**, com contador `X/Y coletadas`. Cobre o modelo "1 reward por personagem" (tipo Soulwar/Annihilator, que completa com os 4 chars da conta).
+- Seção de rewards: quests de recompensa **fixa** (Demon Helmet, Hat of the Mad) agora mostram "**todos os itens → Reward Chest**" em vez de "escolha 1 item", e os cards agregam a quantidade (ex.: `Demon Helmet ×4`).
+
+---
+
+## Demon Helmet Quest — preparo antes da wave 1
+
+- Ao entrar na sala, um banner no topo da tela mostra **"Sobreviva a 5 waves."** e o contador **"Wave 1 nasce em Ns"** — a primeira wave agora só nasce depois de **10 segundos** de preparo (antes era imediata).
+
+---
+
+## Guild Hall — indicador "!" nas mobílias de ação
+
+- Passar o mouse sobre a **Reward Shrine** ou a **Imbuing/Gilded Imbuing Shrine** posicionada mostra o balão **"!"** no cursor — o mesmo indicador que o dummy de treino (Ferumbras) já tinha, para sinalizar que o móvel tem ação ao clique.
+
+---
+
+## Recompensa diária — arma de treino livre para qualquer vocação
+
+- Nos dias de **Exercise Weapon** (domingo e quinta), a escolha da arma ficou **livre**: qualquer uma das 8 armas de treino pode ser coletada por qualquer vocação — sem trava, sem visual de "bloqueado".
+- Os cards fora da vocação agora mostram a **perícia que a arma treina** (ex.: Magic Level, Distance) — a marca "sua vocação" virou só uma dica.
+- O select de arma das **Reward Shrines da Guild Hall** também lista as 8 armas (antes só as da vocação do personagem) — a da vocação vem pré-selecionada.
+- Serve para coletar armas de outra perícia quando o foco é outro (ex.: pegar arma de Magic Level para upar ML).
+
+---
+
+## Guild Hall — Imbuing Shrine: imbuir com +12h de duração
+
+- **Imbuing Shrine** e **Gilded Imbuing Shrine** agora são funcionais: posicionadas dentro da casa (Store da Guild Hall, categoria Upgrades), abrem o **Imbuement** com bônus — qualquer imbuement aplicado por elas dura **+12h** (20h → **32h** por aplicação, por ouro/materiais ou por Tibia Coins).
+- **Como usar**: entre na GH, caminhe até ao lado da shrine (alcance de até 2 SQM) e clique nela — abre o menu **Imbuir**; o modal mostra "até 32h em combate · shrine +12h" enquanto o bônus está ativo.
+- O bônus vale só para aplicações feitas com o modal aberto pela shrine — imbuir pelo botão da cidade segue com a duração normal de 20h.
+- O teto de duração aceito pelo servidor subiu para 36h (era 24h) para comportar o bônus — o resto continua decaindo apenas em combate, como antes.
+
+---
+
+## Guild Hall — Reward Shrine: coleta extra da recompensa diária
+
+- **Daily Reward Shrine** e **Shiny Daily Reward Shrine** agora são funcionais: posicionadas dentro da casa (Store da Guild Hall, categoria Upgrades, 100 TC cada), concedem **+1 coleta extra da recompensa diária** por server save cada uma — guild com os dois itens coleta o bônus do dia até 3× por conta (1× normal + 1× por shrine).
+- **Como usar**: entre na GH, caminhe até ao lado da shrine (alcance de até 2 SQM) e clique nela — abre o menu **Coletar Recompensa** com o status (Disponível / Tempo restante até o próximo server save). Nos dias de Exercise Weapon, a arma sugerida é a da vocação do personagem.
+- A coleta extra é independente do Reward Shrine da cidade: os marcadores são próprios por tipo de shrine e não acumulam — sem coletar, o próximo server save substitui.
+- Vale para qualquer membro da guild dentro da hall; a recompensa segue as regras do dia (cargas no personagem que coletou, wildcards e boosts na conta).
+
+---
+
+## Nova party quest 100+: Demon Helmet Quest
+
+- **Demon Helmet Quest** entra na seção PARTY QUESTS (level 100+): entre no poço dos demônios com até **4 jogadores** e sobreviva às 5 waves.
+- **Waves**: 1) 2 Banshee + 2 Demon · 2) 4 Banshee + 2 Demon · 3) 4 Demon · 4) 4 Demon + 2 Banshee · 5) 4 Demon + 4 Banshee. Sem boss — a quest completa quando a última wave é limpa.
+- **Recompensa por conta viva**: 4× Demon Helmet + 4× Demon Shield + 4× Giant Sword + 4× Steel Boots direto no Reward Chest (uma vez por personagem).
+- Mapa novo `dh_quest.otbm` 36×29 (players spawn num 3×3 em volta do portal; os monstros nascem na arena dos pilares).
+
+---
+
+## Guild Halls — stack de personagens no mesmo SQM
+
+- **Stack permitido**: pisar num SQM já ocupado por outro personagem funciona — a célula continua andável para quem chega depois (o servidor já não bloqueava por ocupação; agora a renderização resolve o empilhamento).
+- **Outfit de quem estava primeiro**: dentro da mesma célula, o personagem que chegou primeiro desenha por cima — o sprite visível é sempre o do ocupante mais antigo do SQM.
+- **Nomes alinhados em pilha**: os nomes não se sobrepõem mais — quem já estava no SQM fica com o nome na linha mais baixa e cada personagem que chega depois aparece com o nome uma linha acima.
+- Vale para clique no chão e WASD/setas; serve para evitar bloqueio de locomoção dentro da GH com muitos jogadores.
+
+---
+
+## Bestiário e Bosstiário — fichas no padrão Tibia
+
+- **Ficha em 3 faixas**: as telas de detalhe de monstro E de boss na Cyclopedia ganharam o layout oficial — topbar com ← Voltar + nome do monstro em dourado + status à direita (Completo em verde · N mortes), bloco superior em 3 colunas e grade de loot embaixo.
+- **Coluna 1**: sprite em moldura grande, classe + charm points + dificuldade (estrelas → Fácil/Médio/Difícil/Muito difícil) e as 6 stats (Vida, Experiência, Dano base, Armadura, Velocidade, Foge com).
+- **Coluna 2**: barras de progresso dos 3 estágios (verde quando completos) + nota de kills/revelação + bloco Locais.
+- **Coluna 3**: as 7 resistências (Físico→Morte) coloridas por fraqueza/resistência.
+- **Loot**: linhas limpas com ícone, nome e `chance% • até N` alinhados à direita. Todos os gates de revelação por estágio mantidos (??? até matar o suficiente).
+- **Bosstiário**: mesma estrutura — sprite em moldura + categoria (Bane/Archfoe/Nemesis, na cor dela, com pts/abate), stats + Elemento, barra de progresso única na cor da categoria (verde ao completar) com `N / alvo abates`, Locais quando a ficha tem, e tooltips de drop mantidos.
+
+---
+
+## Guild Halls — portas clicáveis, área de decoração limitada e mapa corrigido
+
+- **Portas Abrir/Fechar**: as portas da hall ganharam menu de contexto ao clicar ("Abrir"/"Fechar"). O estado é da instância — todos os membros online veem a mesma porta — e volta ao padrão do mapa quando a hall esvazia. Porta fechada bloqueia passagem de verdade (BFS e movimento validados no servidor); quem estiver parado no vão quando ela fecha volta ao spawn. Alcance exigido: até 2 SQM.
+- **Área de decoração por casa**: o limite de SQM onde é permitido posicionar móveis agora vem do mapa — Carlin usa a faixa `{1020,1024}–{1026,1034}` (interior), e Darashia/Yalahar usam os próprios tiles marcados como casa no RME (nós HOUSETILE). Quintal, jardim e lagoa continuam caminháveis mas não recebem decoração. Vãos de porta nunca aceitam móveis.
+- **Mapa Carlin corrigido**: bordas de transição quebradas foram completadas no arquivo OTBM (campo de terra a oeste, margem leste do jardim, base da torre) seguindo a convenção de franjas do próprio mapa — +13 células com os itens corretos.
+- **Mapa Yalahar (Large) atualizado**: novo visual publicado — mansão completa com quintal/jardim/calçada, 32×31 → 47×42 SQMs (bounds 1007,1012). A área de decoração segue os 382 tiles marcados como casa no RME (houseId 3218) — cobre exatamente o interior irregular da mansão, sem retângulo: salas decoráveis (189 SQMs), pátio central e quintal apenas caminháveis. 3 portas operáveis: entrada oeste (1668→1670, inicia fechada) e os dois acessos internos (5514→5515, iniciam abertas).
+- **Água com timing real**: todos os ids animados do mapa (água 4597–4602, bordas 4637–4640 e demais grounds animados) agora usam patterns com as durações reais do client (500ms/frame) — antes uns SQMs animavam ~4× mais rápido e outros ficavam estáticos. `import_otbm_sprites.py` passou a gerar pattern também para grounds animados 1×1.
+- **Movimento contínuo por tecla**: segurar WASD/setas anda sem parar, igual às hunts — o estado real das teclas é rastreado (não depende de auto-repeat do SO), a última direção pressionada manda, e cada passo confirmado dispara o próximo na cadência do servidor. Apertar uma tecla cancela o caminho de clique; soltar para; perder o foco da janela zera as teclas.
+- **Zoom do mapa da hall**: campo de visão ampliado de 17 para 21 SQMs com tile inteiro (pixel-perfect, sem costuras de arredondamento).
+- Leitor OTBM passa a capturar `houseId` dos nós HOUSETILE; builder de templates gera `doors`/`houseRange`/`decorable` automáticos e calcula o walkable com as portas abertas (o quintal conta como área caminhável, como numa house real).
+- Fetch do mapa no cliente faz cache-bust pelo sha256 do template — edições no .otbm propagam sem bump manual de versão.
+- **Umbral Creation (Roshamuul Forge) reformulado**: modal sem a textura diagonal do shell genérico (fundo plano escuro), header neutro, citação do NPC em caixa roxa "umbral", abas em pills com estado ativo roxo, regra de cada etapa em banner próprio e receitas em grid de colunas fixas — ingrediente base + Cluster com badge de quantidade (esmaece quando falta na bag) = item resultante com ícone **e nome** + botão Craft alinhado à direita.
+- Testes: `test_guild_hall_maps` cobre portas/houseRange/decorable (a checagem de byte-equal contra beta-maps foi removida — a fonte RME é maior que o corte publicado por design); `test_guild_hall_live` cobre abrir/fechar, alcance, bloqueio de movimento, reposicionamento e isolamento por guild.
+
+---
+
 ## Guild Halls — decoração viva, Store integrada e treino reformulado
 
 - **Fluxo Store → Depot → Hall completo**: nova aba Mobílias na Store (369 itens com busca, filtro por categoria, sprite e preço). A compra debita TC e cai em **Store Purchases** no depot da conta — nunca na mochila. De lá, "Depositar na guild" envia ao Guild Depot (agora exclusivo para mobílias) e o item vira móvel guardado na hall, persistido e publicado para os membros. Depósito funciona fora da sessão da hall.
@@ -3478,3 +3643,28 @@ hunts 400+ recém-lançados e o boss final, com recompensas oficiais.
   cage da Scarith passa a curar o pool compartilhado em 3.500 por turno
   (era 5.000). As outras três cages (Zharvorin, Myzareth, Elyrax) seguem
   em 5.000/turno — espelhado no servidor e no modo solo.
+
+- **NEW — Inquisition: recompensas e progressão da outfit Demonhunter**:
+  o modal da quest agora lista a trilha da outfit e os 10 itens oficiais
+  de recompensa. Progressão da outfit: base ao derrotar o Ungrezz (era
+  base+addon 1), addon 1 ao derrotar o Ushuriel (grant novo, aplicado a
+  quem estiver na sala do boss no kill), addon 2 ao finalizar a quest —
+  a conclusão é marcada pelo acesso `inquisition-complete` que o boss do
+  último trono concederá via `inqOnBossDeath` quando implementado. Com a
+  quest finalizada, cada personagem resgata ATÉ 4 itens dos 10
+  (Emerald Sword, Hellforged Axe, Obsidian Truncheon, Warsinger Bow,
+  Royal Crossbow, Spellbook of Dark Mysteries, Master Archer's Armor,
+  Fireborn Giant Armor, Robe of the Underworld, Merudri Nanbando) pelo
+  modal — `POST /api/inquisition/rewards` deposita no Reward Chest e
+  acumula em `p.quests["the-inquisition"].rewards`.
+
+- **CHANGE — Inquisition: acesso por conta + party inteira + presença por
+  trono**: o acesso aos tronos (Demon Forge, Crystals Cave) passou a ser
+  da CONTA — qualquer personagem que destravou libera para todos.
+  Entrar não pede mais escolha: clicar no trono mostra os monstros do
+  local + quantos jogadores estão lá agora, e a party inteira entra
+  (todos os chars vivos nível 100+, até 4). char_ids explícito segue
+  validado (morto/nível). Cards dos tronos mostram "N jogadores dentro"
+  ao vivo (atribuição por trono mais próximo — voronoi dos rects de
+  spawn + sala do boss + entrada); o card da quest na lista QUESTS
+  exibe "Jogadores Ativos: X" ao vivo.

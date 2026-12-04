@@ -14,12 +14,21 @@ const LIVE_MSG = {
   GUILD_HALL_COMBAT_ACTIVE: "Termine o combate antes de entrar na Guild Hall.",
   GUILD_HALL_DUMMY_UNAVAILABLE: "Sem linha de visão do dummy — máx. 7 SQM e sem paredes no caminho.",
   GUILD_HALL_TRAINING_CONTEXT_LOST: "O treino neste dummy foi reiniciado.",
+  GUILD_HALL_DOOR_FAR: "Aproxime-se da porta para abrir ou fechar.",
+  GUILD_HALL_DOOR_INVALID: "Não há porta nessa posição.",
+  GUILD_HALL_SHRINE_FAR: "Aproxime-se da Reward Shrine para coletar.",
+  GUILD_HALL_SHRINE_INVALID: "Não há uma Reward Shrine nessa posição.",
+  GUILD_HALL_IMBUE_FAR: "Aproxime-se da Imbuing Shrine para imbuir.",
+  GUILD_HALL_IMBUE_INVALID: "Não há uma Imbuing Shrine nessa posição.",
 };
 const failure = (error, code = 409) => ({ code, body: { ok: false, error, ...(LIVE_MSG[error] ? { msg: LIVE_MSG[error] } : {}) } });
 
 function create(options = {}) {
   const catalog = options.catalog || Catalog, clock = options.clock || Date.now;
   const sessions = new Map(), revisions = new Map(), streamId = crypto.randomUUID();
+  /* Estado das portas por guild (em memória): "x,y" -> open. Não persiste —
+   * quando a hall esvazia volta ao padrão do mapa. */
+  const doorStates = new Map();
   const ttl = options.ttl || 30000, stepMs = options.stepMs || 200;
   let tail = Promise.resolve();
   const serial = (fn) => {
@@ -55,6 +64,7 @@ function create(options = {}) {
     if (sessions.get(s.accountId) !== s) return;
     await endTraining(db, s, reason, ["exit", "replaced"].includes(reason));
     sessions.delete(s.accountId);
+    if (![...sessions.values()].some((o) => o.guildId === s.guildId)) doorStates.delete(s.guildId);
     await emit(db, s.guildId, { action: "leave", characterId: s.characterId, characterIds: s.roster.map((p) => p.characterId), reason });
   }
   async function prune(db, guildId) {
@@ -62,17 +72,26 @@ function create(options = {}) {
     for (const s of [...sessions.values()]) if (clock() - s.seenAt >= ttl ||
       s.guildId === guildId && !members.has(s.accountId)) await remove(db, s, "access-expired");
   }
-  function cells(hall, template) {
+  function doorStateOf(guildId, template) {
+    let state = doorStates.get(guildId);
+    if (!state) {
+      state = new Map((template.doors || []).map((d) => [`${d.x},${d.y}`, !!d.open]));
+      doorStates.set(guildId, state);
+    }
+    return state;
+  }
+  function cells(hall, template, doors) {
     const blocked = new Set();
     for (const item of hall.furniture) {
       const def = catalog.furniture.find((d) => d.id === item.catalogId);
       if (item.status === "placed" && def && def.blocking && def.placement !== "wall")
         Properties.footprint(item, def).forEach((p) => blocked.add(pointKey(p)));
     }
+    for (const d of template.doors || []) if (!(doors && doors.get(`${d.x},${d.y}`))) blocked.add(`${d.x},${d.y}`);
     return new Set(template.walkable.filter((p) => !blocked.has(pointKey(p))).map(pointKey));
   }
   async function reconcile(db, guildId, hall, template) {
-    const walkable = cells(hall, template);
+    const walkable = cells(hall, template, doorStateOf(guildId, template));
     for (const s of sessions.values()) if (s.guildId === guildId) {
       if (s.training && !PropertyTraining.valid(s.training, hall, template, catalog.furniture, s)) {
         if (s.training.until == null) s.training.until = s.training.since;
@@ -80,7 +99,10 @@ function create(options = {}) {
       }
       if (s.templateId !== hall.templateId || s.templateVersion !== hall.templateVersion || !walkable.has(pointKey(s))) {
         await endTraining(db, s, "repositioned", true);
-        Object.assign(s, template.spawn, { templateId: hall.templateId, templateVersion: hall.templateVersion });
+        /* Se a célula de spawn foi mobiliada, nasce na primeira adjacente
+         * livre — pickEntry espelha a regra do validateLayout. */
+        const entry = Properties.pickEntry(template, walkable) || template.spawn;
+        Object.assign(s, entry, { templateId: hall.templateId, templateVersion: hall.templateVersion });
         await emit(db, guildId, { action: "move", actor: actor(s), actors: ownActors(s), repositioned: true });
       }
     }
@@ -92,9 +114,12 @@ function create(options = {}) {
       roster: s.roster.map((p) => Object.assign({}, p)),
       trainingContext: s.training ? { id: s.training.id, kind: s.training.kind, since: s.training.since, furnitureId: s.training.furnitureId, characterIds: s.training.characterIds.slice() } : null,
       actors: actors(s.guildId), hall: Properties.publicHall(hall),
-      template: { id: template.id, version: template.version, otbm: template.otbm, floor: template.floor,
+      template: { id: template.id, version: template.version, otbm: template.otbm, sha256: template.sha256, floor: template.floor,
         width: template.width, height: template.height, origin: template.origin,
-        spawn: template.spawn, walkable: template.walkable, decorable: template.decorable, wallSlots: template.wallSlots || [] } } };
+        spawn: template.spawn, exit: template.exit, services: template.services || [],
+        walkable: template.walkable, decorable: template.decorable, wallSlots: template.wallSlots || [],
+        doors: (template.doors || []).map((d) => ({ x: d.x, y: d.y, z: d.z, closedId: d.closedId, openId: d.openId,
+          open: doorStateOf(s.guildId, template).get(`${d.x},${d.y}`) })) } } };
   }
   async function requestLocked(db, body, lease) {
     if (!body || typeof body !== "object" || Array.isArray(body)) return failure("GUILD_HALL_INVALID_REQUEST", 400);
@@ -146,10 +171,12 @@ function create(options = {}) {
       const rows = typeof db.charactersOf === "function" ? await db.charactersOf(accountId) : [character];
       const roster = [character, ...rows.filter((c) => Number(c.id) !== characterId && Number(c.account_id) === accountId)].slice(0, 4)
         .map((c) => ({ characterId: Number(c.id), name: String(c.name || ""), voc: String(c.voc || "") }));
+      const freeCells = cells(hall, template, doorStateOf(guildId, template));
+      const entry = Properties.pickEntry(template, freeCells) || template.spawn;
       const s = Object.assign({ id: crypto.randomUUID(), accountId, guildId, characterId,
         name: String(character.name || ""), voc: String(character.voc || ""), canManage: Properties.manages(member.rank), authToken: body.token, holderId: lease.holderId,
         secretHash: lease.secretHash, roster, templateId: hall.templateId, templateVersion: hall.templateVersion,
-        seenAt: clock(), movedAt: -Infinity, moveSequence: 0, facing: "s" }, template.spawn);
+        seenAt: clock(), movedAt: -Infinity, moveSequence: 0, facing: "s" }, entry);
       sessions.set(accountId, s);
       await emit(db, guildId, { action: "enter", actor: actor(s), actors: ownActors(s) });
       return snapshot(s, hall, template);
@@ -178,6 +205,59 @@ function create(options = {}) {
       await endTraining(db, s, "stop", true);
       s.seenAt = clock();
       return snapshot(s, hall, template);
+    }
+    /* Abrir/fechar porta — qualquer membro da guild com sessão pode operar;
+     * o jogador precisa estar a ≤1 SQM do vão para parecer alcance real. */
+    if (body.action === "door") {
+      const doors = template.doors || [], dk = `${body.x},${body.y}`;
+      const door = doors.find((d) => `${d.x},${d.y}` === dk);
+      if (!door) return failure("GUILD_HALL_DOOR_INVALID");
+      if (Math.abs(door.x - s.x) + Math.abs(door.y - s.y) > 2) return failure("GUILD_HALL_DOOR_FAR");
+      const state = doorStateOf(guildId, template);
+      state.set(dk, !state.get(dk));
+      /* Alguém parado no vão quando a porta fecha vai pro spawn. */
+      await reconcile(db, guildId, hall, template);
+      await emit(db, guildId, { action: "door", door: { x: door.x, y: door.y, z: door.z,
+        closedId: door.closedId, openId: door.openId, open: state.get(dk) } });
+      s.seenAt = clock();
+      return snapshot(s, hall, template);
+    }
+    /* Reward Shrine — qualquer membro com sessão usa; alcance ≤2 SQM do
+     * footprint (mesma régua das portas). "shrine" devolve o status
+     * (Disponível / tempo restante); "shrine-claim" concede o extra
+     * claim diário via callback injetada (server.js). */
+    if (body.action === "shrine" || body.action === "shrine-claim") {
+      const item = hall.furniture.find((f) => f.id === body.furniture_id && f.status === "placed");
+      const def = item && catalog.furniture.find((d) => d.id === item.catalogId);
+      if (!item || !def || def.kind !== "shrine") return failure("GUILD_HALL_SHRINE_INVALID");
+      const dist = Math.min(...Properties.footprint(item, def)
+        .map((c) => Math.abs(c.x - s.x) + Math.abs(c.y - s.y)));
+      if (dist > 2) return failure("GUILD_HALL_SHRINE_FAR");
+      const handler = body.action === "shrine" ? options.shrineStatus : options.shrineClaim;
+      if (typeof handler !== "function") return failure("GUILD_HALL_SHRINE_INVALID");
+      const r = await handler(db, { account, character, session: s },
+        item.catalogId, String(body.weapon || ""));
+      if (!r || r.code !== 200) return r || failure("GUILD_HALL_SHRINE_INVALID");
+      s.seenAt = clock();
+      const out = snapshot(s, hall, template);
+      out.body.shrine = r.body;
+      return out;
+    }
+    /* Imbuing Shrine — gate de acesso (sessão + móvel + alcance ≤2 SQM do
+     * footprint). O imbuement em si é aplicado pelo cliente no save do
+     * personagem (sistema client-authoritative) com bônus de +12h — o
+     * servidor só confirma que a shrine existe e está ao alcance. */
+    if (body.action === "imbue") {
+      const item = hall.furniture.find((f) => f.id === body.furniture_id && f.status === "placed");
+      const def = item && catalog.furniture.find((d) => d.id === item.catalogId);
+      if (!item || !def || def.kind !== "imbue") return failure("GUILD_HALL_IMBUE_INVALID");
+      const dist = Math.min(...Properties.footprint(item, def)
+        .map((c) => Math.abs(c.x - s.x) + Math.abs(c.y - s.y)));
+      if (dist > 2) return failure("GUILD_HALL_IMBUE_FAR");
+      s.seenAt = clock();
+      const out = snapshot(s, hall, template);
+      out.body.imbue = { ok: true, shrineId: item.catalogId, furnitureId: item.id };
+      return out;
     }
     if (body.action === "move") {
       const signature = `${body.x},${body.y},${body.z}`;

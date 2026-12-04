@@ -33,7 +33,7 @@ function furnitureReady(def) {
     integer(def.width, 1, 8) && integer(def.height, 1, 8) &&
     Array.isArray(def.rotations) && def.rotations.length > 0 &&
     def.rotations.every((r) => [0, 90, 180, 270].includes(r)) && typeof def.blocking === "boolean" &&
-    ["decoration", "dummy"].includes(def.kind) && /^[a-z0-9_-]+$/.test(def.id || "");
+    ["decoration", "dummy", "shrine", "imbue"].includes(def.kind) && /^[a-z0-9_-]+$/.test(def.id || "");
 }
 function footprint(item, def) {
   const rotated = item.rotation === 90 || item.rotation === 270;
@@ -43,29 +43,48 @@ function footprint(item, def) {
     for (let x = item.x; x < item.x + width; x++) cells.push({ x, y, z: item.z });
   return cells;
 }
+/* Ordem de preferência das adjacentes do spawn: sul primeiro (sentido de
+ * quem entra pela porta), depois norte/oeste/leste. */
+const SPAWN_NEIGHBORS = [{ x: 0, y: 1 }, { x: 0, y: -1 }, { x: -1, y: 0 }, { x: 1, y: 0 }];
+function neighbors(p) {
+  return SPAWN_NEIGHBORS.map((d) => ({ x: p.x + d.x, y: p.y + d.y, z: p.z }));
+}
+/* Ponto de nascimento: o próprio spawn quando livre, senão a primeira
+ * adjacente caminhável — a célula da entrada pode ser mobiliada. */
+function pickEntry(template, freeKeys) {
+  const s = template.spawn;
+  if (freeKeys.has(key(s))) return s;
+  for (const n of neighbors(s)) if (freeKeys.has(key(n))) return n;
+  return null;
+}
 function accessible(template, blockedCells, dummies) {
   const blocked = new Set(blockedCells.map(key));
   const walkable = new Set(template.walkable.map(key));
-  const start = template.spawn;
-  if (blocked.has(key(start))) return false;
+  const free = new Set([...walkable].filter((k) => !blocked.has(k)));
+  const start = pickEntry(template, free);
+  if (!start) return false;
   const reached = new Set([key(start)]), queue = [start];
   for (let i = 0; i < queue.length; i++) {
     const p = queue[i];
-    for (const n of [{ x: p.x + 1, y: p.y }, { x: p.x - 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x, y: p.y - 1 }]) {
+    for (const n of neighbors(p)) {
       const k = key(n);
-      if (!walkable.has(k) || blocked.has(k) || reached.has(k)) continue;
+      if (!free.has(k) || reached.has(k)) continue;
       reached.add(k); queue.push(n);
     }
   }
-  if (![template.exit, ...template.services].every((p) => reached.has(key(p)))) return false;
+  /* Saída/serviços podem estar mobiliados — contam como alcançados quando a
+   * célula é livre OU tem um vizinho alcançável (uso por alcance). */
+  const usable = (p) => reached.has(key(p)) || neighbors(p).some((n) => reached.has(key(n)));
+  if (![template.exit, ...template.services].every(usable)) return false;
   return dummies.every((cells) => cells.some((p) =>
-    [{ x: p.x + 1, y: p.y }, { x: p.x - 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x, y: p.y - 1 }]
-      .some((n) => reached.has(key(n)))));
+    neighbors(p).some((n) => reached.has(key(n)))));
 }
 function validateLayout(template, items, definitions) {
   const decorable = new Set(template.decorable.map(key));
   const wallSlots = new Set((template.wallSlots || []).map(key));
-  const protectedCells = new Set([template.spawn, template.exit, ...template.services].map(key));
+  /* Spawn/saída/serviços deixaram de ser protegidos — a casa pode ser
+   * mobiliada inteira; o acesso essencial passa a valer pela entrada
+   * adjacente (pickEntry) e pelo uso a partir de célula vizinha. */
   const occupied = new Set(), blocked = [], dummies = [];
   for (const item of items) {
     if (item.status !== "placed") continue;
@@ -78,7 +97,7 @@ function validateLayout(template, items, definitions) {
     for (const p of cells) {
       const k = key(p);
       const wall = def.placement === "wall", layerKey = (wall ? "wall:" : "floor:") + k;
-      if (!(wall ? wallSlots : decorable).has(k) || protectedCells.has(k) || occupied.has(layerKey)) return false;
+      if (!(wall ? wallSlots : decorable).has(k) || occupied.has(layerKey)) return false;
       occupied.add(layerKey);
     }
     if (def.blocking && def.placement !== "wall") blocked.push(...cells);
@@ -121,11 +140,15 @@ function reduce(guild, member, hall, command, catalog = Catalog, now = Date.now(
       const def = catalog.furniture.find((d) => d.id === command.catalogId);
       if (!furnitureReady(def)) return fail("GUILD_HALL_ITEM_UNAVAILABLE");
       if (command.expectedPrice !== def.price || command.catalogVersion !== (catalog.version || 1)) return fail("GUILD_HALL_CATALOG_CONFLICT");
-      if (!integer(command.quantity, 1, 100) || next.furniture.length + command.quantity > 2000) return fail("GUILD_HALL_INVALID_QUANTITY");
-      cost = def.price * command.quantity; gained = command.quantity;
-      for (let i = 0; i < command.quantity; i++) next.furniture.push({ id: crypto.randomUUID(), catalogId: def.id,
+      /* def.count = unidades por pacote (carpets: 5 por 100 TC) — quantity
+       * conta PACOTES, o hall recebe quantity×count móveis. */
+      const pack = Math.max(1, Math.floor(Number(def.count) || 1));
+      const units = command.quantity * pack;
+      if (!integer(command.quantity, 1, 100) || units > 500 || next.furniture.length + units > 2000) return fail("GUILD_HALL_INVALID_QUANTITY");
+      cost = def.price * command.quantity; gained = units;
+      for (let i = 0; i < units; i++) next.furniture.push({ id: crypto.randomUUID(), catalogId: def.id,
         status: "stored", purchasedAt: now, purchasedBy: member.account_id });
-      detail = `Guild Store: ${command.quantity} x ${def.id}`;
+      detail = `Guild Store: ${units} x ${def.id}`;
     } else if (["place", "move", "rotate", "store", "unfold", "fold"].includes(command.action)) {
       const item = next.furniture.find((f) => f.id === command.furnitureId);
       if (!item) return fail("GUILD_HALL_FURNITURE_NOT_FOUND");
@@ -172,4 +195,4 @@ function reduce(guild, member, hall, command, catalog = Catalog, now = Date.now(
     cost, gained, detail, fingerprint: fingerprint(command) };
 }
 
-module.exports = { templateReady, furnitureReady, footprint, validateLayout, fingerprint, publicHall, reduce, manages };
+module.exports = { templateReady, furnitureReady, footprint, validateLayout, fingerprint, publicHall, reduce, manages, pickEntry };

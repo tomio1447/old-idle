@@ -212,6 +212,7 @@ let account = { cosmetics: { hazard: { kills: 20, level: 5, sel: 3 } } };
 catalog.accountApiConfigured = () => true;
 catalog.sessionAccount = () => account;
 catalog.sessionToken = () => null;
+catalog.fmtFull = (n) => String(Math.floor(Number(n) || 0));
 catalog.sessionStorage = { setItem: (key, value) => { account = JSON.parse(value); } };
 const first = { hazardLevel: 1 }, second = { hazardLevel: 1 };
 must(catalog.gnompronaHazardUnlock(first) === 5, "abates abaixo do máximo não devem liberar hazard");

@@ -567,7 +567,7 @@ function renderSkills(p) {
 const SLOT_LABELS = {
   helmet: "elmo", amulet: "colar", backpack: "bolsa", armor: "corpo",
   weapon: "arma", shield: "escudo", legs: "pernas", boots: "botas",
-  ring: "anel", extra: "extra", ammo: "muni",
+  ring: "anel", extra: "extra", ammo: "muni", weapon2: "arma 2",
 };
 /* Layout do inventário no padrão solicitado:
  *   colar | helmet | bag
@@ -580,12 +580,24 @@ const SLOT_ORDER = [
   "ring", "legs", "extra",
   "cap", "boots", "ammo",
 ];
+/* Paladino tem o SEGUNDO slot de arma (weapon2) — empilhado embaixo do
+ * primeiro, na mesma coluna: o helper alterna qual está "na mão" por
+ * quantidade de alvos. */
+const SLOT_ORDER_PALADIN = [
+  "amulet", "helmet", "backpack",
+  "weapon", "armor", "shield",
+  "weapon2", "legs", "extra",
+  "ring", "boots", "ammo",
+  "cap", null, null,
+];
 
 function renderEquip(p) {
   const view = equipmentPreviewPlayer(p);
+  const slotOrder = (typeof paladinDualWeaponOk === "function" && paladinDualWeaponOk(p))
+    ? SLOT_ORDER_PALADIN : SLOT_ORDER;
   if (typeof ensurePlayerCapacity === "function") ensurePlayerCapacity(p);
   let h = "";
-  for (const slot of SLOT_ORDER) {
+  for (const slot of slotOrder) {
     if (!slot) { h += `<div></div>`; continue; }
     if (slot === "cap") {
       const ownCap = typeof maxStats === "function" ? maxStats(p).cap : (p.cap || 1000);
@@ -3383,6 +3395,7 @@ function openPouchItemMenu(p, slug, x, y) {
                 applyOnlineAuthorityState(result.state, null, result.version);
               else if (result.lootPouch) {
                 p.lootPouch = result.lootPouch || {};
+                if (result.bag) p.bag = result.bag || {};
                 if (result.depot) p.depot = result.depot || [];
               }
               addLog("loot", `Abriu <b>Primal Bag</b> e recebeu <b>${itemName(result.item)}</b> no Depot.`);
@@ -4192,6 +4205,22 @@ function renderHelper(p) {
         no MELHOR spot do meio da sala tankando (casta exeta res + amp res), RP a 2 SQMs do knight nas retas,
         Druid/Sorcerer na posição de wave com máximo de alvos, Monk dentro da box no melhor Flurry (não foge).
         <b>SAFE</b>: o personagem vai para os CANTOS da tela, longe da box, mas ainda no range das spells.</div>
+      ${(typeof paladinDualWeaponOk === "function" && paladinDualWeaponOk(p)) ? `
+      <div class="small mb4 mt8" style="color:#d4af37;font-weight:bold">🏹 Arco × Besta — arma por alvos</div>
+      <div class="small" style="display:flex;align-items:center;gap:8px;margin:4px 0">
+        <span style="min-width:200px">Use crossbow com: <b id="rp-xbow-n">${Math.max(1, Math.floor(Number(p.config.rpXbowTargets) || 1))}</b> alvo(s)</span>
+        <input id="rp-xbow-targets" type="range" min="1" max="8" step="1" style="flex:1;max-width:160px"
+          value="${Math.max(1, Math.floor(Number(p.config.rpXbowTargets) || 1))}">
+      </div>
+      <div class="small" style="display:flex;align-items:center;gap:8px;margin:4px 0">
+        <span style="min-width:200px">Use bow com: <b id="rp-bow-n">${Math.max(1, Math.floor(Number(p.config.rpBowTargets) || 2))}</b> alvo(s)</span>
+        <input id="rp-bow-targets" type="range" min="1" max="8" step="1" style="flex:1;max-width:160px"
+          value="${Math.max(1, Math.floor(Number(p.config.rpBowTargets) || 2))}">
+      </div>
+      <div class="tiny dim mt4">Com arco <b>e</b> crossbow equipados (segundo slot de arma), a arma na mão
+        troca sozinha: vale a do tipo com o <b>maior</b> limite que a quantidade de alvos alcança —
+        ex.: crossbow 1 / bow 2 ⇒ 1 alvo atira de crossbow, 2+ atira de bow. O dano sempre sai da
+        arma escolhida, com a munição certa.</div>` : ""}
       ${renderStancePicker(p)}
       ${challengeHtml}
       ${renderBuffPicker(p)}
@@ -4286,6 +4315,17 @@ function renderHelper(p) {
     if (kd) kd.addEventListener("change", () => {
       p.config.kiteDistance = Math.max(1, Math.min(5, parseInt(kd.value, 10) || 3));
       kd.value = p.config.kiteDistance;
+    });
+    // RP dual-weapon: limiares de alvos para crossbow/bow (helper decide a
+    // arma da mão — sem troca manual).
+    const xbowR = $("#rp-xbow-targets"), bowR = $("#rp-bow-targets");
+    if (xbowR) xbowR.addEventListener("input", () => {
+      p.config.rpXbowTargets = Math.max(1, Math.min(8, parseInt(xbowR.value, 10) || 1));
+      const n = $("#rp-xbow-n"); if (n) n.textContent = p.config.rpXbowTargets;
+    });
+    if (bowR) bowR.addEventListener("input", () => {
+      p.config.rpBowTargets = Math.max(1, Math.min(8, parseInt(bowR.value, 10) || 2));
+      const n = $("#rp-bow-n"); if (n) n.textContent = p.config.rpBowTargets;
     });
   }
   if (comboEl) renderComboBar(p, comboEl);

@@ -82,8 +82,8 @@ async function main() {
     const types = st.schedule.map((row) => row.reward && row.reward.type);
     check(JSON.stringify(types) === JSON.stringify(["exercise", "wildcard", "exp", "wildcard", "exercise", "exp", "skill"]),
       "cronograma dom=exercise seg/qua=wildcard ter/sex=exp qui=exercise sáb=skill", types);
-    check(st.schedule[0].reward.charges === 5000 && st.schedule[4].reward.charges === 500,
-      "cargas dom=5000 qui=500", st.schedule);
+    check(/Lasting/i.test(st.schedule[0].reward.label) && /Lasting/i.test(st.schedule[4].reward.label),
+      "domingo/quinta = Lasting permanente", st.schedule);
     check(st.schedule[2].reward.mul === 1.25 && st.schedule[2].reward.leftMs === 3600000,
       "terça exp ×1.25 por 1h", st.schedule[2].reward);
     check(st.schedule[5].reward.mul === 2 && st.schedule[5].reward.leftMs === 1800000,
@@ -93,10 +93,12 @@ async function main() {
     check(st.schedule[1].reward.cards === 10 && st.schedule[3].reward.cards === 10,
       "seg/qua 10 wildcards", st.schedule);
 
-    // claim do dia — arma só quando o dia pede exercise
+    // claim do dia — arma só quando o dia pede exercise. Coleta LIVRE:
+    // o char é knight mas escolhe exercise-rod (magic) — o servidor não
+    // trava por vocação; a skill segue a arma escolhida.
     const needsWeapon = st.reward.type === "exercise";
     const claimBody = Object.assign({ token, char_id: Number(c1),
-      weapon: needsWeapon ? "exercise-sword" : "",
+      weapon: needsWeapon ? "exercise-rod" : "",
       expected_version: Number(v1) || 1 }, lease);
     r = await api("POST", "/api/training/daily-claim", claimBody);
     check(r.data.ok === true, `claim do dia (${st.reward.type})`, r.data);
@@ -106,8 +108,35 @@ async function main() {
 
     if (st.reward.type === "exercise") {
       const te = r.data.trainingExercise || {};
-      check(te.balances && te.balances.lasting === st.reward.charges,
-        `coletor ganhou ${st.reward.charges} cargas Lasting`, te);
+      const teBk = te.balances && te.balances.magic ? te.balances.magic : {};
+      check(Number(teBk.lasting) >= 1,
+        "coletor desbloqueou Lasting permanente no bucket magic", te);
+      check(te.skill === "magic" && te.weapon === "exercise-rod",
+        "knight coletou arma fora da vocação → skill magic", te);
+      /* Pool DA CONTA por skill: o grant cai em shared.exercisePool[skill] —
+       * desbloqueio permanente (bucket > 0 = possui, não drena por golpe). */
+      r = await api("GET", "/api/me", null, token);
+      const pool = (r.data.sharedInventory || {}).exercisePool || {};
+      const poolMagic = pool.magic || {};
+      check(Number(poolMagic.lasting) >= 1,
+        "pool da conta marca Lasting desbloqueada na skill (exercisePool.magic)", r.data.sharedInventory);
+      // char 2 configura lasting na MESMA skill (magic) — o saldo vem do pool
+      r = await api("POST", "/api/training/config", Object.assign({ token,
+        char_id: Number(c2), skill: "magic", plan: "lasting", expected_version: Number(v2) || 1 }, lease));
+      check(r.data.ok === true, "c2 configura lasting/magic usando o pool da conta", r.data);
+      // 2 checkpoints de c2 com ~2,1s entre eles → 1 hit → 1 carga do pool
+      r = await api("POST", "/api/training/checkpoint", Object.assign({ token,
+        char_ids: [Number(c2)], session_id: "pool-xchar-01" }, lease));
+      check(r.data.ok === true, "checkpoint c2 #1 (abre o relógio)", r.data);
+      await sleep(2100);
+      r = await api("POST", "/api/training/checkpoint", Object.assign({ token,
+        char_ids: [Number(c2)], session_id: "pool-xchar-01" }, lease));
+      check(r.data.ok === true, "checkpoint c2 #2 (+2s → 1 golpe)", r.data);
+      r = await api("GET", "/api/me", null, token);
+      const pool2 = (r.data.sharedInventory || {}).exercisePool || {};
+      const pool2Magic = pool2.magic || {};
+      check(Number(pool2Magic.lasting) === Number(poolMagic.lasting),
+        "c2 treina lasting/magic sem drenar o desbloqueio da conta", { before: poolMagic, after: pool2Magic });
     }
     if (st.reward.type === "wildcard") {
       check(Number(r.data.preyCards) === 10, "pool de Prey Cards +10", r.data);

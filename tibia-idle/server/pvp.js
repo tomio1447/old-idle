@@ -196,7 +196,9 @@ function pvpApplyBattlePreset(data) {
  * PRÓPRIOS personagens — o cliente rival não pilota nem reconfigura chars
  * de outra conta (nem os controlados pela IA). */
 function pvpFilterVisualState(auth, visual, accountId) {
-  if (!auth || !auth.pvpBattle || !visual || !Array.isArray(visual.players)) return visual;
+  // Inquisition é instância global compartilhada (não pvpBattle): guests
+  // pilotam só os próprios chars — mesmo filtro por accountId.
+  if (!auth || !(auth.pvpBattle || auth.inquisition) || !visual || !Array.isArray(visual.players)) return visual;
   const own = new Set((auth.players || [])
     .filter((it) => it && Number(it.accountId || (it.p && it.p.accountId)) === Number(accountId))
     .map((it) => String(it.id)));

@@ -37,7 +37,7 @@ function dailyRewardIcon(reward) {
 function dailyRewardLabel(reward, fallback) {
   if (reward && reward.label) return reward.label;
   const type = String(reward && reward.type || "");
-  if (type === "exercise") return (Number(reward.charges) || 0) + " cargas de Exercise Weapon";
+  if (type === "exercise") return "Lasting Exercise Weapon permanente";
   if (type === "wildcard") return (Number(reward.cards) || 0) + " Prey Wildcards";
   if (type === "exp") return "+" + Math.round(((Number(reward.mul) || 1) - 1) * 100) + "% de EXP por " + Math.round((Number(reward.leftMs) || 0) / 60000) + "min de caça";
   if (type === "skill") return "+" + Math.round(((Number(reward.mul) || 1) - 1) * 100) + "% de Skill por " + Math.round((Number(reward.leftMs) || 0) / 60000) + "min de treino";
@@ -157,10 +157,11 @@ function openDailyRewardModal(p, status) {
   const weaponCards = !needsWeapon ? "" : `<div class="dr-grid">${DAILY_REWARD_WEAPONS.map((id) => {
     const meta = (typeof EXERCISE_WEAPONS !== "undefined" && EXERCISE_WEAPONS[id]) || {};
     const isVoc = vocWeapons.includes(id);
-    return `<button class="dr-card ${isVoc ? "voc" : "off"}" data-dr-weapon="${id}" type="button">
+    const skillName = typeof exerciseSkillName === "function" ? exerciseSkillName(id) : "";
+    return `<button class="dr-card ${isVoc ? "voc" : ""}" data-dr-weapon="${id}" type="button">
       <img src="${TRAINING_ICON_PATH}${String(meta.icon || "exercise-sword.gif").replace("exercise-", "lasting-")}" alt="${meta.name || id}">
       <span class="dr-name">${meta.name || id}</span>
-      <span class="dr-tag ${isVoc ? "in" : "out"}">${isVoc ? "sua vocação" : "fora da vocação"}</span>
+      <span class="dr-tag ${isVoc ? "in" : "out"}">${isVoc ? "sua vocação" : skillName}</span>
     </button>`;
   }).join("")}</div>`;
 
@@ -169,7 +170,7 @@ function openDailyRewardModal(p, status) {
       <div class="dr-today-info">
         <b>${dailyRewardLabel(reward)}</b>
         <span class="tiny dim">${reward.type === "exercise"
-          ? "somam com as cargas compradas na store — valem só para este personagem."
+          ? "desbloqueio permanente da Lasting na skill escolhida — vale para toda a conta, qualquer personagem treina com ela."
           : reward.type === "wildcard"
             ? "vão para o pool de Prey Cards da conta — todos os personagens usam."
             : reward.type === "exp"
@@ -193,7 +194,7 @@ function openDailyRewardModal(p, status) {
       <div class="dr-note">
         <span class="dr-note-icon">i</span>
         <span>${needsWeapon
-          ? "Armas fora da vocação podem ser pegas, mas treinam a perícia bem devagar."
+          ? "Escolha livre: qualquer arma de treino pode ser coletada por qualquer vocação — as cargas vão para o pool da conta."
           : "A recompensa é única por conta — coletou, valeu para todos."}
         O bônus <b>não acumula</b>: sem coletar, o próximo server save o substitui.</span>
       </div>

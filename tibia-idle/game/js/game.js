@@ -361,7 +361,8 @@ function resumeIdleInstance(session){
     // Quest: criar um hunt definition virtual a partir do QUEST_DEFS
     let questDef=null;
     if(session.kind==="quest"&&typeof QUEST_DEFS!=="undefined"){
-      questDef=QUEST_DEFS[session.questId]||Object.values(QUEST_DEFS).find(q=>q.boss===session.bossId);
+      const sessionQuestId=session.questId||(session.state&&session.state.questId)||null;
+      questDef=QUEST_DEFS[sessionQuestId]||Object.values(QUEST_DEFS).find(q=>q.boss===session.bossId);
       if(questDef){
         hunt={
           id:"quest-"+questDef.id,name:questDef.name,
@@ -1460,6 +1461,37 @@ function grantMissionReward(p, reward) {
   return true;
 }
 
+/* Recompensa concedida no ABATE do boss (não no saque): BOSS_DEFS[id].
+ * killReward — hoje o Ungrezz entrega outfit Demonhunter + acesso ao
+ * primeiro trono da Inquisition. Aplica em `p`; quem chama itera os
+ * membros da party. O servidor espelha em BOSS_KILL_REWARDS
+ * (authoritative_engine.js). */
+function bossKillGrant(p, bossId) {
+  if (!p || typeof BOSS_DEFS === "undefined") return null;
+  const def = BOSS_DEFS[bossId];
+  const reward = def && def.killReward;
+  if (!reward) return null;
+  if (reward.bossAccess) {
+    p.bossAccess = p.bossAccess || {};
+    p.bossAccess[reward.bossAccess] = true;
+  }
+  if (reward.outfit && reward.outfit.base) {
+    p.wardrobe = p.wardrobe || { outfits: {}, mounts: {} };
+    p.wardrobe.outfits = p.wardrobe.outfits || {};
+    const outfitId = reward.outfit.base + "-" + (p.sexo === "f" ? "f" : "m");
+    const cur = p.wardrobe.outfits[outfitId] || 0;
+    p.wardrobe.outfits[outfitId] = Math.max(cur, reward.outfit.addons || 0);
+  }
+  if (typeof addLog === "function") {
+    const parts = [];
+    if (reward.outfit && reward.outfit.base)
+      parts.push("outfit " + reward.outfit.base + (reward.outfit.addons ? " (addon " + reward.outfit.addons + ")" : ""));
+    if (reward.bossAccess) parts.push("acesso: " + (reward.bossName || reward.bossAccess));
+    addLog("level", `<b>${def.name || bossId}</b> derrotado — ${parts.join(" · ")}.`);
+  }
+  return reward;
+}
+
 function tryCompleteMissionRewards(p, huntId) {
   const def = missionForHunt(huntId);
   if (!def) return;
@@ -2548,7 +2580,7 @@ const BOSS_MODAL_SECTIONS = [
   {
     title: "BOSSES 1–250",
     minLevel: 150,
-    ids: ["leiden", "tentugly-s-head", "black-vixen", "bloodback", "darkfang", "shadowpelt", "sharpclaw", "katex-blood-tongue", "srezz-yellow-eyes", "utua-stone-sting", "yirkas-blue-scales", "sugar-daddy", "sugar-mommy", "urmahlullu-the-weakened", "sir-leonard"],
+    ids: ["leiden", "tentugly-s-head", "black-vixen", "bloodback", "darkfang", "shadowpelt", "sharpclaw", "katex-blood-tongue", "srezz-yellow-eyes", "utua-stone-sting", "yirkas-blue-scales", "sugar-daddy", "sugar-mommy", "urmahlullu-the-weakened", "sir-leonard", "ungrezz"],
   },
   {
     title: "HEART OF DESTRUCTION 150+",
@@ -6133,6 +6165,22 @@ function applyOnlineAuthorityState(descriptor,terminalReason,version,instanceIdH
       }
     },bossVictoryExitDelayMs(terminalReason));
   }
+  // The Inquisition: teleports de path + corpo-teleporte do Ushuriel vêm
+  // no state.inqRender (células) — o cliente só desenha os marcadores.
+  try{
+    const inq=incoming&&incoming.inqRender;
+    previous.inqRender=inq?{
+      teleports:Array.isArray(inq.teleports)?inq.teleports.map((t)=>({
+        x:Number(t.x)+.5,y:Number(t.y)+.5})):[]
+      ,
+      corpse:inq.corpse?{
+        x:Number(inq.corpse.x)+.5,y:Number(inq.corpse.y)+.5,
+        expiresAt:Number(inq.corpse.expiresAt)||0}:null,
+    }:null;
+  }catch(e){}
+  // Quando a autoridade expulsa TODOS os chars da conta (morte), o combate
+  // local encerra junto — volta ao templo como a morte normal.
+  if(typeof inquisitionCheckExpelled==="function")inquisitionCheckExpelled();
   // O loop redesenha canvas/HUD; não reconstrua party/modal a cada snapshot.
   return true;
 }

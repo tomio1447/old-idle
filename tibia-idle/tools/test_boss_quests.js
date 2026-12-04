@@ -5,7 +5,13 @@ const js = path.join(__dirname, "../game/js");
 function setup() {
   const nodes = new Map();
   const node = (id) => {
-    if (!nodes.has(id)) nodes.set(id, { innerHTML: "", classList: { add() {}, remove() {} } });
+    if (!nodes.has(id)) {
+      const cls = new Set();
+      nodes.set(id, { innerHTML: "", classList: {
+        add: (c) => cls.add(c), remove: (c) => cls.delete(c),
+        contains: (c) => cls.has(c), [Symbol.iterator]: () => cls[Symbol.iterator](),
+      } });
+    }
     return nodes.get(id);
   };
   const ctx = { console, document: { readyState: "loading", addEventListener() {} }, G: { p: { id: "1", level: 600, bosses: { vemiath: { kills: 1 } } } },

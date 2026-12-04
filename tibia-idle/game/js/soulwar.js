@@ -152,7 +152,7 @@
   'supreme-health-potion':50,'ultimate-spirit-potion':50};
  for(const drop of maliceLoot)if(maliceMin[drop.item])drop.min=maliceMin[drop.item];
  // Megalomania: Bag You Desire com 50% a mais que os mini-bosses (0.1% → 0.15%).
- const MEGA_BAG_CHANCE=0.1;
+ const MEGA_BAG_CHANCE=0.15;
  for(const slug of ['goshnar-s-megalomania-green','goshnar-s-megalomania-blue']){
   const megaLoot=(M[slug]&&M[slug].loot)||[];
   const megaMin={'crystal-coin':70,'bullseye-potion':10,'mastermind-potion':10,

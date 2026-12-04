@@ -6,10 +6,14 @@ const TRAINING_DUMMY_ITEM_ID = 30616;
 const TRAINING_DUMMY_ABS = { x: 1013, y: 1022, z: 7 };
 const TRAINING_QUEUE_ABS = [1011, 1012, 1013, 1014].map((x) => ({ x, y: 1021, z: 7 }));
 const TRAINING_SKILLS = ["sword", "axe", "club", "dist", "magic", "shield", "fist"];
+/* Exercise weapons são PERMANENTES: a compra desbloqueia a modalidade para
+ * sempre por skill (não há mais consumo de cargas por golpe). O bucket
+ * balances[skill][plan] > 0 significa "desbloqueado" — saves antigos com
+ * contagem de cargas > 0 migram sozinhos. */
 const TRAINING_PLANS = {
   free: { id: "free", name: "Training Exercise Weapon", charges: Infinity, bonus: 1, gold: 0, tc: 0 },
-  exercise: { id: "exercise", name: "Exercise Weapon", charges: 14470, bonus: 1.25, gold: 10000000, tc: 0 },
-  lasting: { id: "lasting", name: "Lasting Exercise Weapon", charges: 20000, bonus: 1.5, gold: 0, tc: 150 },
+  exercise: { id: "exercise", name: "Durable Exercise Weapon", charges: Infinity, bonus: 1.25, gold: 10000000, tc: 0 },
+  lasting: { id: "lasting", name: "Lasting Exercise Weapon", charges: Infinity, bonus: 1.5, gold: 0, tc: 150 },
 };
 const EXERCISE_WEAPONS = {
   "exercise-sword": { name: "Exercise Sword", skill: "sword", icon: "exercise-sword.gif" },
@@ -48,11 +52,26 @@ function ensureTraining(p) {
   const s = p.trainingExercise;
   if (TRAINING_SKILLS.indexOf(s.skill) < 0) s.skill = initialTrainingSkill(p);
   if (!TRAINING_PLANS[s.activePlan]) s.activePlan = TRAINING_PLANS[s.plan] ? s.plan : "free";
-  if (!s.balances || typeof s.balances !== "object") s.balances = {};
-  if (s.plan && s.plan !== "free" && s.charges != null && s.balances[s.plan] == null)
-    s.balances[s.plan] = s.charges;
-  s.balances.exercise = Math.max(0, Math.floor(Number(s.balances.exercise) || 0));
-  s.balances.lasting = Math.max(0, Math.floor(Number(s.balances.lasting) || 0));
+  /* Cargas DA CONTA por skill: balances é mapa {skill:{exercise,lasting}} —
+   * migra flat {exercise,lasting} e legado plan/charges pro bucket do skill. */
+  if (!s.balances || typeof s.balances !== "object" || Array.isArray(s.balances)) s.balances = {};
+  if (s.plan && s.plan !== "free" && s.charges != null) {
+    const bk = s.balances[s.skill] = s.balances[s.skill] && typeof s.balances[s.skill] === "object" ? s.balances[s.skill] : {};
+    if (bk[s.plan] == null) bk[s.plan] = Math.max(0, Math.floor(Number(s.charges) || 0));
+  }
+  if (typeof s.balances.exercise === "number" || typeof s.balances.lasting === "number") {
+    const bk = s.balances[s.skill] = s.balances[s.skill] && typeof s.balances[s.skill] === "object" ? s.balances[s.skill] : {};
+    if (bk.exercise == null) bk.exercise = Math.max(0, Math.floor(Number(s.balances.exercise) || 0));
+    if (bk.lasting == null) bk.lasting = Math.max(0, Math.floor(Number(s.balances.lasting) || 0));
+    delete s.balances.exercise;
+    delete s.balances.lasting;
+  }
+  for (const sk of TRAINING_SKILLS) {
+    const bk = s.balances[sk] && typeof s.balances[sk] === "object" && !Array.isArray(s.balances[sk])
+      ? s.balances[sk] : (s.balances[sk] = {});
+    bk.exercise = Math.max(0, Math.floor(Number(bk.exercise) || 0));
+    bk.lasting = Math.max(0, Math.floor(Number(bk.lasting) || 0));
+  }
   delete s.plan;
   delete s.charges;
   s.weapon = trainingWeaponForSkill(s.skill, p);
@@ -61,16 +80,25 @@ function ensureTraining(p) {
   return s;
 }
 
+/* Bucket de cargas do skill em treino no char (o pool é por skill). */
+function trainingSkillBucket(p, skill) {
+  const s = ensureTraining(p);
+  const sk = TRAINING_SKILLS.indexOf(skill) >= 0 ? skill : s.skill;
+  return (s.balances[sk] && typeof s.balances[sk] === "object" ? s.balances[sk] : {});
+}
+
 function exerciseCharges(p) {
   const s = ensureTraining(p);
-  return s.activePlan === "free" ? Infinity : s.balances[s.activePlan];
+  /* Modalidade paga desbloqueada (bucket > 0) = uso ilimitado. */
+  return s.activePlan === "free" ? Infinity :
+    ((trainingSkillBucket(p, s.skill)[s.activePlan] || 0) > 0 ? Infinity : 0);
 }
 function trainingPlanIcon(p, planId, skill) {
   skill = skill || (p && p.trainingExercise && p.trainingExercise.skill) || "sword";
   const w = trainingWeaponForSkill(skill, p);
   const v = typeof ASSET_VERSION !== "undefined" ? ASSET_VERSION : "1";
   if (planId === "lasting") return `${TRAINING_ICON_PATH}${w.replace("exercise-", "lasting-")}.gif?v=${v}`;
-  if (planId === "free") return `${TRAINING_ICON_PATH}${w}.png?v=${v}`;
+  if (planId === "exercise") return `${TRAINING_ICON_PATH}${w.replace("exercise-", "durable-")}.gif?v=${v}`;
   return `${TRAINING_ICON_PATH}${w}.gif?v=${v}`;
 }
 
@@ -86,13 +114,23 @@ async function buyTrainingPlan(p, planId) {
   if (typeof partyOnlineMode === "function" && partyOnlineMode() && typeof accountBuyTrainingPlan === "function") {
     return accountBuyTrainingPlan(sessionToken(), p.id, planId);
   }
+  const s = ensureTraining(p);
+  const bk = s.balances[s.skill] = s.balances[s.skill] && typeof s.balances[s.skill] === "object" ? s.balances[s.skill] : {};
+  /* Desbloqueio permanente: já possui → só ativa, sem cobrar de novo. */
+  if ((bk[planId] || 0) > 0) {
+    s.activePlan = planId; s.active = true;
+    if (typeof save === "function") save();
+    return { ok:true, msg:`${plan.name} ativada.`, trainingExercise:s };
+  }
   if (plan.gold && (Number(p.gold) || 0) < plan.gold) return { ok:false, msg:"Gold insuficiente." };
   if (plan.tc && (typeof accountCoins !== "function" || accountCoins() < plan.tc)) return { ok:false, msg:"Tibia Coins insuficientes." };
   if (plan.gold) p.gold = Math.max(0, Number(p.gold) - plan.gold);
   if (plan.tc) accountSpendCoins(plan.tc);
-  const s = ensureTraining(p); s.activePlan = planId; s.balances[planId] += plan.charges; s.active = true;
+  s.activePlan = planId;
+  bk[planId] = Math.max(1, Math.floor(Number(bk[planId]) || 0));
+  s.active = true;
   if (typeof save === "function") save();
-  return { ok:true, msg:`${plan.name}: +${fmtFull(plan.charges)} cargas.`, trainingExercise:s };
+  return { ok:true, msg:`${plan.name} desbloqueada permanentemente.`, trainingExercise:s };
 }
 
 /* Snapshot público da party (hp/nome/outfit) não traz inventário. Clonar
@@ -291,6 +329,15 @@ function trainingSwitchTo(id) {
     itemInstances: (previous.itemInstances || []).filter((inst) => inst && !String(inst.loc || "").startsWith("equip:")),
     seq: previous._itemInstSeq, dust: previous.dust, dustLimit: previous.dustLimit,
     slivers: previous.slivers, exaltedCores: previous.exaltedCores,
+    /* Pool de cargas DA CONTA por skill: o espelho do piloto anterior (com
+     * os decrementos de preview do tick) é a leitura mais fresca no cliente —
+     * passa só os buckets de skill (o _legacy já está embutido neles). */
+    exercisePool: previous.trainingExercise && previous.trainingExercise.balances
+      ? (() => { const out = {}; const bb = previous.trainingExercise.balances;
+          for (const k of Object.keys(bb))
+            if (k !== "_legacy" && bb[k] && typeof bb[k] === "object")
+              out[k] = { exercise: bb[k].exercise, lasting: bb[k].lasting };
+          return out; })() : null,
     // Stamina é DA CONTA: sem o pool aqui o char de destino mostrava o
     // espelho congelado da sessão anterior (stamina diferente por char).
     stamina: { v: Number(previous.stamina) || 0, at: Date.now() },

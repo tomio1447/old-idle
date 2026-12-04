@@ -61,15 +61,32 @@ function openTrainingModal(charId, options = {}) {
   TRAINING_MODAL.charId = String(p.id);
   TRAINING_MODAL.pending = {};
   const state = ensureTraining(p);
+  /* Cargas DA CONTA: o espelho mais fresco é o do char ativo (apply do
+   * shared_inventory / último checkpoint) — sobrepõe o espelho do snapshot
+   * do char visualizado, que pode estar atrasado entre checkpoints. */
+  const poolMirror = typeof G !== "undefined" && G.p && G.p.trainingExercise && G.p.trainingExercise.balances;
+  if (poolMirror) {
+    for (const sk of Object.keys(poolMirror)) {
+      const pb = poolMirror[sk];
+      if (!pb || typeof pb !== "object" || Array.isArray(pb)) continue;
+      state.balances[sk] = { exercise: Math.max(0, Math.floor(Number(pb.exercise) || 0)),
+        lasting: Math.max(0, Math.floor(Number(pb.lasting) || 0)) };
+    }
+  }
 
-  const lastingCount = Math.max(0, Math.floor(Number(state.balances.lasting) || 0));
+  /* Modalidades pagas são permanentes: bucket > 0 = desbloqueada (∞). */
+  const lastingCountOf = (skill) => {
+    const bk = state.balances[skill] && typeof state.balances[skill] === "object" ? state.balances[skill] : {};
+    return Math.max(0, Math.floor(Number(bk.lasting) || 0));
+  };
   const skillCells = TRAINING_SKILLS.map((skill) => {
     const active = state.skill === skill;
     const label = skill === "magic" ? "Magic Level" : (SKILL_NAMES[skill] || skill);
     const lvl = skill === "magic" ? (p.ml || 0) : ((p.skills && p.skills[skill]) || 10);
+    const owned = lastingCountOf(skill) > 0;
     return `<button class="tr-skill-cell ${active ? "sel" : ""}" data-tr-skill="${skill}" type="button">
       <span class="tr-icon-wrap"><img src="${trainingSkillIcon(skill, p)}" alt="">
-        <span class="tr-charge-badge" title="Cargas de Lasting Exercise Weapon">${fmtFull(lastingCount)}</span></span>
+        <span class="tr-charge-badge" title="Lasting Exercise Weapon de ${label}: ${owned ? "desbloqueada" : "não adquirida"}">${owned ? "∞" : "0"}</span></span>
       <span class="tr-skill-name">${label}</span>
       <span class="tr-skill-lvl">${fmtFull(lvl)}</span>
     </button>`;
@@ -77,15 +94,15 @@ function openTrainingModal(charId, options = {}) {
 
   const planCards = Object.values(TRAINING_PLANS).map((row) => {
     const active = state.activePlan === row.id;
-    const have = row.id === "free" ? Infinity : (state.balances[row.id] || 0);
+    const have = row.id === "free" ? Infinity :
+      (((state.balances[state.skill] || {})[row.id] || 0) > 0 ? Infinity : 0);
     const price = row.id === "free" ? "grátis" : (row.gold ? `${fmtFull(row.gold)} gp` : `${row.tc} TC`);
-    const charges = row.id === "free" ? "∞" : fmtFull(row.charges);
     const icon = trainingPlanIcon(p, row.id);
     return `<button class="tr-plan-card ${active ? "sel" : ""}" data-tr-plan="${row.id}" type="button">
       <img src="${icon}" class="tr-plan-icon" alt="">
       <span class="tr-plan-title">${row.name}</span>
       <span class="tr-plan-bonus">${Math.round(row.bonus * 100)}% eficácia</span>
-      <span class="tr-plan-meta">${trainingChargesLabel(have)} cargas · pacote ${charges}</span>
+      <span class="tr-plan-meta">${trainingChargesLabel(have)} cargas · uso ilimitado</span>
       <span class="tr-plan-price">${price}</span>
     </button>`;
   }).join("");
@@ -99,7 +116,7 @@ function openTrainingModal(charId, options = {}) {
   const body = `<div class="panel-body training-modal-body">
     <div class="tr-section-label">Skill</div>
     <div class="tr-skill-grid">${skillCells}</div>
-    <div class="tr-section-label">Modalidade</div>
+    <div class="tr-section-label">Modalidade <span class="tiny dim">— desbloqueio permanente, por skill, vale para toda a conta</span></div>
     <div class="tr-plan-grid">${planCards}</div>
     <button class="primary full mt8" id="training-apply" type="button">Treinar</button>
     <div class="tiny dim mt4 tr-now">Atual: ${TRAINING_PLANS[state.activePlan].name}</div>
@@ -120,7 +137,8 @@ function openTrainingModal(charId, options = {}) {
     const selSkill = TRAINING_MODAL.pending.skill || state.skill;
     const selPlanId = TRAINING_MODAL.pending.plan || state.activePlan;
     const selPlan = TRAINING_PLANS[selPlanId];
-    const have = selPlanId === "free" ? Infinity : (state.balances[selPlanId] || 0);
+    const have = selPlanId === "free" ? Infinity :
+      (((state.balances[selSkill] || {})[selPlanId] || 0) > 0 ? Infinity : 0);
     const needBuy = selPlanId !== "free" && have <= 0;
     const same = selSkill === state.skill && selPlanId === state.activePlan;
     const btn = $("#training-apply");
@@ -173,7 +191,7 @@ function openTrainingModal(charId, options = {}) {
     let result = { ok: true, msg: "Treino atualizado." };
     if (planId === "free") {
       state.activePlan = "free";
-    } else if ((state.balances[planId] || 0) > 0) {
+    } else if (((state.balances[skill] || {})[planId] || 0) > 0) {
       state.activePlan = planId;
     } else {
       result = await buyTrainingPlan(p, planId);
@@ -226,14 +244,15 @@ function renderTrainingPanel() {
     const s = ensureTraining(p), plan = trainingPlan(p);
     const disabled = p.remoteTraining ? "disabled" : "";
     const inArea = memberIds.has(String(p.id));
-    const charges = plan.id === "free" ? "∞" : fmtFull(s.balances[plan.id] || 0);
-    const lasting = Math.max(0, Math.floor(Number(s.balances.lasting) || 0));
+    const sBk = s.balances[s.skill] && typeof s.balances[s.skill] === "object" ? s.balances[s.skill] : {};
+    const charges = plan.id === "free" || (sBk[plan.id] || 0) > 0 ? "∞" : "0";
+    const lasting = Math.max(0, Math.floor(Number(sBk.lasting) || 0));
     const skillLabel = s.skill === "magic" ? "Magic Level" : (SKILL_NAMES[s.skill] || s.skill);
     const eta = (inArea && typeof trainingSkillEtaText === "function") ? trainingSkillEtaText(p) : "";
     return `<button class="training-char ${inArea ? "" : "outside"}" data-training-char="${p.id}" ${disabled}
         title="${p.remoteTraining ? "Configurado no cliente do jogador" : (inArea ? "" : "Fora da área de treino — clique para configurar")}" type="button">
-      <span class="tr-icon-wrap"><img src="${TRAINING_ICON_PATH + EXERCISE_WEAPONS[s.weapon].icon}" class="tr-char-icon" alt="">
-        <span class="tr-charge-badge" title="Cargas de Lasting Exercise Weapon">${fmtFull(lasting)}</span></span>
+      <span class="tr-icon-wrap"><img src="${typeof trainingPlanIcon === "function" ? trainingPlanIcon(p, plan.id, s.skill) : (TRAINING_ICON_PATH + EXERCISE_WEAPONS[s.weapon].icon)}" class="tr-char-icon" alt="">
+        <span class="tr-charge-badge" title="${lasting > 0 ? "Lasting Exercise Weapon desbloqueada" : "Lasting Exercise Weapon não adquirida"}">${lasting > 0 ? "∞" : "0"}</span></span>
       <span class="tr-char-info"><b>${p.name}</b><small>${skillLabel}</small></span>
       <span class="tr-char-plan"><span>${plan.name}</span><small>${charges} cargas</small>${eta ? `<small class="tr-eta" title="Tempo estimado até o próximo nível de ${skillLabel}">⏱ ${eta}</small>` : ""}</span>
     </button>`;

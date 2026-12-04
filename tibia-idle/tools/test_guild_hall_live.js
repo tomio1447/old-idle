@@ -49,6 +49,16 @@ const send = (id, action, fields = {}) => live.request(db, Object.assign({ token
   halls[1].furniture[0].x = 1;
   await live.layoutChanged(db, 1, 2);
   r = await send(1, "heartbeat", { session_id: first }); assert.equal(r.body.self.x, 0);
+  /* Stack: SQM ocupado por outro personagem continua andável — quem
+   * chega depois entra na mesma célula e o snapshot mantém os dois
+   * atores nela (a ordem de chegada é resolvida no desenho do cliente). */
+  assert(r.body.actors.filter((a) => a.x === 0 && a.y === 0).length >= 2);
+  now += 200;
+  r = await send(2, "move", { session_id: second, sequence: 1, x: 0, y: 1, z: 7 }); assert(r.body.ok);
+  now += 200;
+  r = await send(1, "move", { session_id: first, sequence: 2, x: 0, y: 1, z: 7 }); assert(r.body.ok);
+  const stacked = r.body.actors.filter((a) => a.x === 0 && a.y === 1);
+  assert(stacked.some((a) => a.characterId === 1) && stacked.some((a) => a.characterId === 2));
   const t1 = await send(1, "train", { session_id: first, furniture_id: "a" });
   const t2 = await send(2, "train", { session_id: second, furniture_id: "a" });
   assert(t1.body.trainingContext && t2.body.trainingContext);
@@ -95,6 +105,37 @@ const send = (id, action, fields = {}) => live.request(db, Object.assign({ token
   assert((await send(1, "exit", { session_id: fresh })).body.ok);
   const gated = create({ catalog: Object.assign({}, catalog, { releaseReady: false }) });
   assert.equal((await gated.request(db, { token: "1", char_id: 1, action: "enter" }, lease(1))).body.error, "GUILD_HALL_RELEASE_PENDING");
+  /* Portas: estado por guild em memória — abrir/fechar exige sessão e
+   * alcance, porta fechada sai do walkable e quem está no vão volta ao
+   * spawn; cada guild tem estado independente. */
+  const doorTemplate = Object.assign({}, template, { doors: [
+    { x: 1, y: 1, z: 7, closedId: 9359, openId: 9360, open: false },
+    { x: 4, y: 4, z: 7, closedId: 9359, openId: 9360, open: false }] });
+  const doorLive = create({ catalog: Object.assign({}, catalog, { templates: [doorTemplate] }), clock: () => now,
+    publish: (id, type, data) => events.push({ id, type, data }) });
+  const doorSend = (id, action, fields = {}) => doorLive.request(db, Object.assign({ token: String(id), char_id: id, action }, fields), lease(id));
+  const doorSession = (await doorSend(1, "enter")).body.sessionId;
+  assert.equal((await doorSend(1, "door", { session_id: doorSession, x: 9, y: 9 })).body.error, "GUILD_HALL_DOOR_INVALID");
+  assert.equal((await doorSend(1, "door", { session_id: doorSession, x: 4, y: 4 })).body.error, "GUILD_HALL_DOOR_FAR");
+  assert.equal((await doorSend(1, "door", { session_id: doorSession, x: 1, y: 1 })).body.template.doors[0].open, true);
+  assert(events.some((e) => e.data.action === "door" && e.data.door && e.data.door.open === true));
+  now += 200;
+  assert((await doorSend(1, "move", { session_id: doorSession, sequence: 1, x: 0, y: 1, z: 7 })).body.ok);
+  now += 200;
+  /* Porta aberta: a célula do vão (1,1) é walkable — entra nela. */
+  assert((await doorSend(1, "move", { session_id: doorSession, sequence: 2, x: 1, y: 1, z: 7 })).body.ok);
+  /* Fecha com o jogador dentro do vão → reconcile reposiciona no spawn. */
+  r = await doorSend(1, "door", { session_id: doorSession, x: 1, y: 1 });
+  assert.equal(r.body.template.doors[0].open, false);
+  assert.equal(r.body.self.x, 0); assert.equal(r.body.self.y, 0);
+  now += 200;
+  assert((await doorSend(1, "move", { session_id: doorSession, sequence: 3, x: 0, y: 1, z: 7 })).body.ok);
+  now += 200;
+  /* Porta fechada: o vão saiu do conjunto walkable. */
+  assert.equal((await doorSend(1, "move", { session_id: doorSession, sequence: 4, x: 1, y: 1, z: 7 })).body.error, "GUILD_HALL_MOVE_INVALID");
+  /* Estado isolado por guild: guild 2 tem as portas dela fechadas. */
+  const otherSession = (await doorSend(3, "enter")).body.sessionId;
+  assert.equal((await doorSend(3, "heartbeat", { session_id: otherSession })).body.template.doors[0].open, false);
   assert(events.every((e) => !JSON.stringify(e.data).includes("secretHash")));
   assert(events.every((e) => e.data.streamId && Number.isSafeInteger(e.data.sequence)));
   console.log("OK: Guild Hall social authority: private audiences, ownership, leases, TTL, sequence replay, anti-teleport/rate limits, furniture collision, layout repositioning and no private inventory payloads.");

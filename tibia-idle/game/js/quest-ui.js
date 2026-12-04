@@ -91,10 +91,12 @@ function questOutfitImgSrc(base, sexo) {
   return "assets/appearance/outfit/" + base + "-" + s + ".base.png";
 }
 
-/* Outfit spritesheets: 3 cols x 4 rows. Row 2 = south. Col 1 = idle pose.
- * Renderiza via background-image + background-position para clipar 1 frame. */
-function questOutfitFrameHtml(base, sexo, size) {
-  const src = questOutfitImgSrc(base, sexo);
+/* Outfit spritesheets: N cols x 4 rows. Row 2 = south. Col 1 = idle pose.
+ * Renderiza via background-image + background-position para clipar 1 frame.
+ * addons (bitflags 0-3) empilha as camadas -a1/-a2 POR CIMA da base — mesma
+ * regra do AppearanceRenderer (addon 3 = base + a1 + a2). CSS lista o fundo
+ * do topo primeiro, entao a2 vem antes de a1 e da base. */
+function questOutfitFrameHtml(base, sexo, size, addons) {
   const sz = size || 48;
   // Appearance data: cw/ch = frame size. Sheet = N cols x 4 rows
   // (col 1 = idle, row 2 = south). N varia por outfit (3 legado, 9 novas).
@@ -102,20 +104,32 @@ function questOutfitFrameHtml(base, sexo, size) {
   const cols = Number(meta.cols) || 3;
   const bgW = sz * cols;
   const bgH = sz * 4;
-  const bgX = -1 * sz;
-  const bgY = -2 * sz;
-  return `<div class="quest-outfit-frame" style="width:${sz}px;height:${sz}px;background:url('${src}') ${bgX}px ${bgY}px / ${bgW}px ${bgH}px no-repeat;image-rendering:pixelated" title="${base}-${sexo}"></div>`;
+  const pos = `${-1 * sz}px ${-2 * sz}px`;
+  const dir = "assets/appearance/outfit/";
+  const bits = Math.max(0, Math.min(3, Number(addons) || 0));
+  const layers = [];
+  if (bits & 2) layers.push(`url('${dir}${base}-${sexo}-a2.base.png')`);
+  if (bits & 1) layers.push(`url('${dir}${base}-${sexo}-a1.base.png')`);
+  layers.push(`url('${questOutfitImgSrc(base, sexo)}')`);
+  const n = layers.length;
+  return `<div class="quest-outfit-frame" style="width:${sz}px;height:${sz}px;` +
+    `background-image:${layers.join(",")};` +
+    `background-position:${Array(n).fill(pos).join(",")};` +
+    `background-size:${Array(n).fill(bgW + "px " + bgH + "px").join(",")};` +
+    `background-repeat:${Array(n).fill("no-repeat").join(",")};` +
+    `image-rendering:pixelated" title="${base}-${sexo}"></div>`;
 }
 
 function questOutfitPreviewHtml(outfitReward, size) {
   if (!outfitReward || !outfitReward.base) return "";
   const sz = size || 48;
+  const addons = Math.max(0, Math.min(3, Number(outfitReward.addons) || 0));
   const name = (outfitReward.base || "").replace(/-/g, " ");
   const capName = name.charAt(0).toUpperCase() + name.slice(1);
-  const addonsLabel = outfitReward.addons === 3 ? "addon 1 + 2" : outfitReward.addons === 2 ? "addon 2" : outfitReward.addons === 1 ? "addon 1" : "";
+  const addonsLabel = addons === 3 ? "addon 1 + 2" : addons === 2 ? "addon 2" : addons === 1 ? "addon 1" : "";
   return `<div class="quest-outfit-preview">
-    ${questOutfitFrameHtml(outfitReward.base, "m", sz)}
-    ${questOutfitFrameHtml(outfitReward.base, "f", sz)}
+    ${questOutfitFrameHtml(outfitReward.base, "m", sz, addons)}
+    ${questOutfitFrameHtml(outfitReward.base, "f", sz, addons)}
     <div class="quest-outfit-info"><b>${capName} Outfit</b>${addonsLabel ? `<span class="tiny dim">${addonsLabel}</span>` : ""}</div>
   </div>`;
 }
@@ -151,7 +165,7 @@ function questCard(q) {
       ${pending ? `<span class="quest-pending-badge" title="Recompensa a coletar">!</span>` : ""}
     </button>
     <span class="info"><span class="nm">${q.name}</span><span class="meta">Level ${q.level}+</span>
-      <span class="tiny dim">${q.questType === "boss" ? "Progresso dos bosses e recompensas" : q.playable === false ? "Em breve" : "Lobby: até " + q.maxPlayers + " jogadores"}</span></span>
+      <span class="tiny dim">${q.questType === "boss" ? "Progresso dos bosses e recompensas" : q.playable === false ? "Em breve" : q.questType === "world" ? "Mundo compartilhado · até " + q.maxPlayers + " chars" : "Lobby: até " + q.maxPlayers + " jogadores"}</span></span>
     <span class="quest-card-rewards">${rewardsHtml}</span>
   </div>`;
 }
@@ -163,7 +177,9 @@ function renderQuestsButton(p) {
   if (!btn) return;
   const quests = typeof QUEST_DEFS !== "undefined" ? QUEST_DEFS : {};
   const names = Object.values(quests)
-    .filter((q) => questHasPendingReward(p, q)).map((q) => q.name);
+    .filter((q) => questHasPendingReward(p, q))
+    .sort((a, b) => (a.level || 0) - (b.level || 0))
+    .map((q) => q.name);
   const any = names.length > 0;
   let badge = btn.querySelector(".quests-btn-badge");
   if (!badge) {
@@ -189,7 +205,11 @@ function openQuestsModal() {
   const quests = typeof QUEST_DEFS !== "undefined" ? QUEST_DEFS : {};
   /* Boss quests (incl. as worldQuest — Book World, Bloody Tusks e
    * Make Believe são quests de boss) vão para BOSSES QUESTS. */
-  const pend = (pred) => Object.values(quests).filter(pred);
+  /* Ordem sempre crescente por nível dentro de cada aba — a posição da
+   * entry no questdata.js deixa de ditar a ordem do catálogo. */
+  const pend = (pred) => Object.values(quests).filter(pred)
+    .sort((a, b) => (a.level || 0) - (b.level || 0) ||
+      String(a.name || "").localeCompare(String(b.name || "")));
   const pendingNames = (qs) => qs
     .filter((q) => questHasPendingReward(G.p, q)).map((q) => q.name);
   const worldQs = pend((q) => q.questType !== "party" && q.questType !== "boss");
@@ -233,6 +253,13 @@ function openQuestsModal() {
       openQuestDetail(btn.dataset.quest);
     };
   });
+  /* The Inquisition — jogadores ativos ao vivo no card. */
+  const inqCard = ui.body.querySelector('[data-quest="the-inquisition"] .tiny.dim');
+  if (inqCard) questFetch("GET", "/api/inquisition/state").then((r) => {
+    const n = r && r.data && Number(r.data.online);
+    if (Number.isFinite(n))
+      inqCard.textContent = inqCard.textContent + " · Jogadores Ativos: " + n;
+  }).catch(() => {});
 }
 
 /* ---- Quest detail modal ---- */
@@ -262,6 +289,8 @@ function questMountCardHtml(id) {
 
 function questRewardDetailHtml(q) {
   const mounts = (q.mountRewards || []).map(questMountCardHtml).join("");
+  const fixedCount = {};
+  for (const slug of q.fixedRewards || []) fixedCount[slug] = (fixedCount[slug] || 0) + 1;
   return (q.rewards || []).map((slug) => {
     const it = typeof GAMEDATA !== "undefined" && GAMEDATA.items ? GAMEDATA.items[slug] : null;
     const name = it ? it.n : slug.replace(/-/g, " ");
@@ -274,9 +303,10 @@ function questRewardDetailHtml(q) {
       if (it.level) parts.push("Lvl " + it.level + "+");
       stats = parts.join(" · ");
     }
+    const qty = fixedCount[slug] > 1 ? ` ×${fixedCount[slug]}` : "";
     return `<div class="quest-reward-detail-card" data-slug="${slug}">
       ${questRewardImg(slug, 28)}
-      <span class="quest-reward-name">${name}</span>
+      <span class="quest-reward-name">${name}${qty}</span>
       ${stats ? `<span class="quest-reward-stats tiny dim">${stats}</span>` : ""}
     </div>`;
   }).join("") + mounts;
@@ -339,6 +369,49 @@ function renderBossQuestDetail(q, ui) {
   };
 }
 
+/* Estado da quest por personagem da conta — lê os snapshots do cache
+ * (accountCharacterCacheRead) e sobrepõe G.p, que é o dado mais fresco
+ * do char ativo. Retorna [{id,name,voc,completed,inProgress,live}]. */
+function questCharStates(q) {
+  const rows = typeof accountCharacterCacheRead === "function" ? accountCharacterCacheRead() : [];
+  const out = [], byId = new Map();
+  for (const c of rows) {
+    let snap = c.snapshot || c.data || {};
+    if (typeof snap === "string") { try { snap = JSON.parse(snap); } catch (e) { snap = {}; } }
+    const st = snap.quests && snap.quests[q.id] || null;
+    const row = { id: String(c.id), name: c.name || snap.name || "Char " + c.id,
+      voc: c.voc || snap.voc || "", completed: !!(st && st.completed),
+      inProgress: !!(st && st.inProgress && !st.completed), live: false };
+    out.push(row); byId.set(row.id, row);
+  }
+  const p = typeof G !== "undefined" && G && G.p;
+  if (p && p.id != null) {
+    const st = p.quests && p.quests[q.id] || null;
+    const live = { id: String(p.id), name: p.name || "Char " + p.id, voc: p.voc || "",
+      completed: !!(st && st.completed), inProgress: !!(st && st.inProgress && !st.completed), live: true };
+    if (byId.has(live.id)) Object.assign(byId.get(live.id), live);
+    else out.unshift(live);
+  }
+  return out;
+}
+function questProgressHtml(q) {
+  const rows = questCharStates(q);
+  if (!rows.length) return "";
+  const done = rows.filter((r) => r.completed).length;
+  const items = rows.map((r) => {
+    const status = r.completed
+      ? `<b style="color:#9ce84a">✓ Recompensa coletada</b>`
+      : r.inProgress
+        ? `<b style="color:#ffd24a">◐ Recompensa pendente — falta escolher</b>`
+        : `<span class="dim">— Recompensa a coletar</span>`;
+    return `<div class="shop-row quest-progress-row${r.completed ? " done" : ""}">
+      <span class="info">${guildEsc ? guildEsc(r.name) : r.name}${r.live ? " <span class='tiny dim'>(ativo)</span>" : ""}</span>${status}</div>`;
+  }).join("");
+  return `<section class="quest-detail-panel quest-progress-section">
+    <div class="hunt-best-title">RECOMPENSA POR PERSONAGEM — ${done}/${rows.length} coletada${done === 1 ? "" : "s"}</div>
+    ${items}</section>`;
+}
+
 function openQuestDetail(questId) {
   questStopPoll();
   const q = typeof QUEST_DEFS !== "undefined" ? QUEST_DEFS[questId] : null;
@@ -347,11 +420,17 @@ function openQuestDetail(questId) {
   if (!ui) return;
   if (typeof q.renderDetail === "function") return q.renderDetail(q, ui);
   if (q.questType === "boss") return renderBossQuestDetail(q, ui);
+  /* Fundo do modal: verde = char ativo concluiu, vermelho = não concluiu. */
+  const st = G.p && G.p.quests && G.p.quests[q.id] || null;
+  const done = !!(st && st.completed);
+  ui.body.classList.toggle("quest-completed", done);
+  ui.body.classList.toggle("quest-not-completed", !done);
   ui.body.innerHTML = `<div class="panel-title">${questBossImg(q.bossSprite || q.boss, 24)} ${q.name} — <span class="dim" style="font-weight:normal">Level ${q.level}+</span>
     <span style="flex:1"></span><button class="sm" id="quest-detail-close">✕</button></div>
     <div class="panel-body quest-detail-body">
       <div class="quest-detail-desc">${q.description || ""}</div>
       <div class="quest-detail-summary">
+        <span>Status: <b style="color:${done ? "#9ce84a" : "#ff8a80"}">${done ? "✓ Concluída" : "✗ Não concluída"}</b></span>
         ${q.id === "annihilator"
           ? `<span>Party: <b style="color:#9ce84a">4 personagens da conta</b></span>
              <span>Conclusão: <b>1x por personagem · máx. 4 recompensas por conta</b></span>
@@ -360,6 +439,7 @@ function openQuestDetail(questId) {
              <span>Conclusão: <b>1x por personagem</b></span>
              <span>Waves: <b>${Array.isArray(q.waves) ? q.waves.length + " fixas" : q.baseWaves + "+ (dinâmico)"}</b></span>`}
       </div>
+      ${questProgressHtml(q)}
       <div class="quest-detail-row">
         <section class="quest-detail-panel quest-boss-col">
           <div class="hunt-best-title">${q.boss ? "BOSS" : "RECOMPENSA"}</div>
@@ -374,7 +454,7 @@ function openQuestDetail(questId) {
         </section>
       </div>
       <section class="quest-detail-panel quest-rewards-section">
-        <div class="hunt-best-title">REWARDS (escolha 1 item)</div>
+        <div class="hunt-best-title">${q.fixedRewards ? "REWARDS (todos os itens → Reward Chest)" : "REWARDS (escolha 1 item)"}</div>
         <div class="quest-rewards-grid">${questRewardDetailHtml(q)}</div>
       </section>
       ${q.outfitReward ? `<section class="quest-detail-panel quest-outfit-section">
@@ -1025,8 +1105,13 @@ function handleQuestEvent(data) {
         return it && it.n ? it.n : String(slug).replace(/-/g, " ");
       }).join(" + ");
       const gold = Number(data.gold) || 0;
-      const msg = "Recompensa: " + (names || "itens") + (gold ? " + " + gold.toLocaleString("pt-BR") + " gold" : "") + "!";
+      const msg = "Recompensa entregue no Reward Chest: " + (names || "itens") + (gold ? " + " + gold.toLocaleString("pt-BR") + " gold" : "") + "!";
       if (typeof toast === "function") toast(msg, "ok"); else questToast(msg, "ok");
+      /* O bundle já veio no sync — re-renderiza o "!" da topbar na hora
+       * para o jogador achar o destino sem esperar o próximo frame. */
+      if (typeof renderRewardButton === "function" && typeof G !== "undefined" && G.p) {
+        try { renderRewardButton(G.p); } catch (e) {}
+      }
       break;
     }
     case "cancelled":

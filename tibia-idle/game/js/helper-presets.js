@@ -35,8 +35,9 @@ const HELPER_PRESET_CONFIG_FIELDS = [
   "spellOnlyReady", "spellFilter", "manaTrain", "autoConjure",
   // Combo
   "combo",
-  // Refill (paladino)
+  // Refill (paladino) e arma por nº de alvos (segundo slot weapon2)
   "refillArrow", "refillBolt", "ammoAuto", "autoSupplyStash", "autoRestock",
+  "rpBowTargets", "rpXbowTargets",
   // Curar aliado (druid/monk)
   "healFriend", "healFriendPriority", "criticalHeal", "autoCure",
   "healFriendSpells", "healFriendTargets", "healFriendAt", "healFriendSpell",

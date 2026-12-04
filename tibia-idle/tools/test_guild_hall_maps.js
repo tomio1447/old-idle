@@ -7,13 +7,14 @@ const Properties = require("../server/properties");
 const { assetReady } = require("../server/guild_hall");
 const game = path.join(__dirname, "../game"), box = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(game, "js/tileflags.js"), "utf8"), box);
-const expected = [["gh_carlin_small", 33, 28, 14, 16, 71, null], ["gh_darashia_medium", 24, 22, 16, 11, 98, 1000], ["dh_yalahar_big", 32, 31, 15, 16, 215, 1500]];
+const expected = [["gh_carlin_small", 33, 28, 14, 16, 376, null], ["gh_darashia_medium", 24, 22, 16, 11, 426, 1000], ["dh_yalahar_big", 47, 42, 21, 21, 1573, 1500]];
 assert.equal(Catalog.releaseReady, true);
 for (let i = 0; i < expected.length; i++) {
   const [name, width, height, sx, sy, connected, expectedPrice] = expected[i], template = Catalog.templates[i];
   assert.equal(template.otbm, name); assert(Properties.templateReady(template)); assert(assetReady(template));
   const bytes = fs.readFileSync(path.join(game, "maps", name + ".otbm"));
-  assert(bytes.equals(fs.readFileSync(path.join(game, "beta-maps/houses", name + ".otbm"))));
+  /* beta-maps/houses guarda a fonte RME completa (região maior) — os
+   * cortes publicados divergem por design; o sha256 abaixo é o pin real. */
   assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"), template.sha256);
   const m = OTBM.read(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), { z: 7 });
   const runtime = OTBM.huntMapFromOtbm(m, box.window.TILEFLAGS);
@@ -21,7 +22,23 @@ for (let i = 0; i < expected.length; i++) {
   assert.equal(template.spawn.x, sx); assert.equal(template.spawn.y, sy); assert.equal(template.walkable.length, connected);
   assert.equal(template.spawn.x + template.origin.x, template.absoluteSpawn.x);
   assert.equal(template.spawn.y + template.origin.y, template.absoluteSpawn.y);
-  for (const p of template.walkable) assert(!(runtime.leg[runtime.rows[p.y][p.x]] || {}).bloc);
+  /* Portas: célula com o item FECHADO no .otbm é bloc no mapa cru mas
+   * continua no walkable (a BFS do template roda com portas abertas; o
+   * live subtrai as fechadas do conjunto). */
+  const doorKeys = new Set((template.doors || []).map((d) => `${d.x},${d.y}`));
+  for (const p of template.walkable) if (!doorKeys.has(`${p.x},${p.y}`))
+    assert(!(runtime.leg[runtime.rows[p.y][p.x]] || {}).bloc);
+  for (const d of template.doors || []) {
+    const cell = m.cells[`${d.x - (runtime.rows[0].length - m.w) / 2},${d.y - (runtime.rows.length - m.h) / 2}`];
+    assert(cell && (cell.items.includes(d.closedId) || cell.items.includes(d.openId)), `${name}: door @${d.x},${d.y} sem o item`);
+    assert(!template.decorable.some((p) => p.x === d.x && p.y === d.y), `${name}: decorable sob a porta`);
+    assert(template.walkable.some((p) => p.x === d.x && p.y === d.y), `${name}: porta fora do walkable`);
+  }
+  if (template.houseRange) {
+    const r = template.houseRange;
+    for (const p of template.decorable)
+      assert(p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1, `${name}: decorable fora do houseRange`);
+  }
   assert(Properties.validateLayout(template, [], Catalog.furniture));
   const wallDef = Catalog.furniture.find((d) => d.published && d.placement === "wall");
   const slot = template.wallSlots[0]; assert(slot);

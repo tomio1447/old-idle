@@ -29,7 +29,12 @@
 #btn-guild-hall[hidden] { display: none !important; }
 #btn-guild-hall .gh-btn-icon { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; vertical-align: middle; margin-right: 4px; flex: none; }
 .gh-world { position: fixed; inset: 4vh 4vw; z-index: 10001; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #100f0d; border: 1px solid #8d7141; border-radius: 6px; box-shadow: 0 0 0 100vmax #000d, 0 16px 70px #000; color: #ded6c6; }
-.gh-world.gh-embedded { position: absolute; inset: 0; z-index: 5; border: 0; border-radius: 0; box-shadow: none; }
+/* Embutido na cena: fluxo normal (não overlay) — header+stage+footer
+ * empilham e a altura do stage vem por JS (= altura que a cena tinha),
+ * então a barra "empurra" a tela de jogo para baixo em vez de cortar
+ * SQM de visão. #scene-wrap.gh-open esconde o canvas da hunt. */
+.gh-world.gh-embedded { position: relative; inset: auto; z-index: 5; border: 0; border-radius: 0; box-shadow: none; height: auto; }
+#scene-wrap.gh-open > #scene { display: none; }
 .gh-world.gh-embedded header { padding: 6px 12px; gap: 10px; }
 .gh-world.gh-embedded header h2 { font-size: 14px; }
 .gh-world.gh-embedded footer { padding: 5px 12px; font-size: 10px; }
@@ -48,6 +53,7 @@
 .gh-catalog img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; flex-shrink: 0; }
 .gh-catalog article > div { display: grid; gap: 5px; flex: 1; }
 .gh-catalog strong { font-size: 11px; color: #e0c88e; }
+.gh-catalog .gh-stack { color: #8fd48a; font-size: 10px; }
 .gh-catalog small, .gh-catalog span { font-size: 10px; color: #b7a98c; }
 .gh-world .gh-catalog button { font-size: 10px; padding: 7px; }
 .gh-catalog article > .gh-buy { flex: 0 0 auto; display: grid; gap: 6px; justify-items: stretch; }
@@ -68,6 +74,9 @@
 .gh-placed-tag { display: inline-block; padding: 4px 8px; font-size: 10px; font-weight: bold;
   color: #9db08a; border: 1px solid rgba(140, 180, 120, .4); border-radius: 4px; white-space: nowrap; }
 .gh-item-menu button { text-align: left; font-size: 11px; }
+.gh-item-menu small { color: #bead8b; font-size: 11px; }
+.gh-item-menu .gh-shrine-status { color: #f2e2bb; font-weight: bold; }
+.gh-item-menu select { font-size: 11px; background: #211b12; color: #e0c88e; border: 1px solid #4a3b22; padding: 4px 6px; }
 .gh-dummy-menu { position: absolute; bottom: 70px; left: 18px; display: grid; gap: 12px; padding: 16px; max-width: 320px; border: 1px solid #9f7e42; background: #18140ff5; color: #e0c88e; box-shadow: 0 8px 30px #000b; z-index: 3; }
 .gh-train-roster { display: grid; gap: 8px; font-size: 11px; color: #e5dcc7; }
 .gh-train-roster label { display: flex; align-items: center; gap: 8px; }

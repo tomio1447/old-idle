@@ -1168,9 +1168,12 @@ function accountOpenPrimalBag(token, charId) {
       accountMaybeApplyShared(r.data);
       if (typeof G !== "undefined" && G.p && String(G.p.id) === id) {
         if (r.data.lootPouch) G.p.lootPouch = r.data.lootPouch || {};
+        /* A bag também sai da mochila (recompensa de missão/marco) — sem
+         * aplicar o bag do servidor, o save local ressuscita a bag. */
+        if (r.data.bag) G.p.bag = r.data.bag || {};
         if (r.data.depot) G.p.depot = r.data.depot || [];
       }
-      return { ok: true, item: r.data.item, lootPouch: r.data.lootPouch, depot: r.data.depot,
+      return { ok: true, item: r.data.item, lootPouch: r.data.lootPouch, bag: r.data.bag, depot: r.data.depot,
         saveVersion: r.data.saveVersion };
     }
     if (r.code === 423) accountLeaseMarkLost(r.data.msg);
@@ -2652,6 +2655,35 @@ function accountApplySharedInventory(shared) {
   if (shared.exaltedCores !== undefined) p.exaltedCores = Math.max(0, Math.floor(Number(shared.exaltedCores) || 0));
   if (shared.skillBoostUntil !== undefined)
     p.skillBoostUntil = Math.max(0, Math.floor(Number(shared.skillBoostUntil) || 0));
+  /* Pool de cargas de Exercise Weapon DA CONTA, separado por skill: o
+   * espelho p.trainingExercise.balances é um mapa {skill:{exercise,lasting}}
+   * com o saldo da conta em qualquer char (o skill/arma escolhido continua
+   * por personagem). _exercisePoolBase é a baseline do merge por delta do
+   * servidor — rebasa junto do espelho. O bucket _legacy do pool soma em
+   * todas as skills (cargas flat antigas usáveis por qualquer skill). */
+  if (shared.exercisePool && typeof shared.exercisePool === "object") {
+    const t = p.trainingExercise = p.trainingExercise && typeof p.trainingExercise === "object"
+      ? p.trainingExercise : {};
+    const b = t.balances = t.balances && typeof t.balances === "object" && !Array.isArray(t.balances)
+      ? t.balances : {};
+    const pool = shared.exercisePool;
+    const lg = pool._legacy && typeof pool._legacy === "object" ? pool._legacy : {};
+    const legE = Math.max(0, Math.floor(Number(lg.exercise) || 0)) +
+      Math.max(0, Math.floor(Number(pool.exercise) || 0));
+    const legL = Math.max(0, Math.floor(Number(lg.lasting) || 0)) +
+      Math.max(0, Math.floor(Number(pool.lasting) || 0));
+    for (const sk of Object.keys(pool)) {
+      const bk = pool[sk];
+      if (sk === "_legacy" || !bk || typeof bk !== "object" || Array.isArray(bk)) continue;
+      b[sk] = { exercise: Math.max(0, Math.floor(Number(bk.exercise) || 0)) + legE,
+        lasting: Math.max(0, Math.floor(Number(bk.lasting) || 0)) + legL };
+    }
+    b._legacy = { exercise: legE, lasting: legL };
+    p._exercisePoolBase = {};
+    for (const sk of Object.keys(b))
+      if (b[sk] && typeof b[sk] === "object")
+        p._exercisePoolBase[sk] = { exercise: b[sk].exercise, lasting: b[sk].lasting };
+  }
   /* Cap DA CONTA (1000 + 25*level da conta): p.cap é o piso de maxStats —
    * o mesmo valor em todos os chars unifica a capacidade. */
   if (Number.isFinite(Number(shared.cap)) && Number(shared.cap) > 0)

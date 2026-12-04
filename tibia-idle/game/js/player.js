@@ -1664,6 +1664,9 @@ function carriedWeight(p) {
     const e = equip[s];
     if (e && GAMEDATA.items[e.item]) w += GAMEDATA.items[e.item].w || 0;
   }
+  // Segundo slot de arma do RP fica fora de SLOTS (não soma stats), mas pesa.
+  const w2 = equip.weapon2;
+  if (w2 && GAMEDATA.items[w2.item]) w += GAMEDATA.items[w2.item].w || 0;
   const addMap = (map) => {
     for (const slug in (map || {})) {
       const it = GAMEDATA.items[slug];

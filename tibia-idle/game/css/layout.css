@@ -2119,31 +2119,99 @@ button.reward-boss-card--empty .reward-boss-chest { background:#1a0d0d; border-c
   33% { background-position-x: 11.11%; }
   66% { background-position-x: 22.22%; }
 }
+/* Umbral Creation — visual limpo: sem a textura diagonal do shell genérico,
+ * receitas em grid com colunas fixas e acento roxo "umbral". */
+.modal-bg .modal.npc-modal-shell[data-npc-type="umbral-creation"] {
+  background: #181b23;
+}
+.modal-bg .modal.npc-modal-shell[data-npc-type="umbral-creation"] .panel-title {
+  background: #12151c;
+}
+.modal-bg .modal.npc-modal-shell[data-npc-type="umbral-creation"] .panel-body {
+  background: transparent;
+}
+.modal-bg .modal.npc-modal-shell[data-npc-type="umbral-creation"] .npc-greet {
+  background: rgba(168, 85, 247, .08);
+  border: 1px solid rgba(168, 85, 247, .18);
+  border-left: 3px solid #a855f7;
+  border-radius: 5px;
+  color: #d8b4fe;
+  padding: 8px 12px;
+}
+.umbral-root { display: flex; flex-direction: column; gap: 10px; }
+.umbral-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .umbral-tabs .umbral-tab {
-  padding: 6px 10px;
-  border: 1px solid #2a2822;
-  background: #14120e;
-  color: #8a8272;
+  padding: 7px 13px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: #212633;
+  color: #94a3b8;
   cursor: pointer;
   font-size: 12px;
+  font-weight: 700;
   text-align: center;
+  transition: background .15s, border-color .15s, color .15s;
 }
+.umbral-tabs .umbral-tab:hover { background: #292f3f; color: #f1f5f9; }
 .umbral-tabs .umbral-tab.active {
-  background: #2a1a3a;
-  color: #d4af37;
-  border-color: #5a3a7a;
+  background: rgba(168, 85, 247, .16);
+  border-color: #a855f7;
+  color: #d8b4fe;
 }
+.umbral-rule {
+  padding: 7px 11px;
+  margin-bottom: 6px;
+  border-radius: 5px;
+  background: #141720;
+  border: 1px solid rgba(255, 255, 255, .08);
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.umbral-recipes { display: flex; flex-direction: column; gap: 5px; }
 .umbral-recipe {
-  border-bottom: 1px solid #2a2822;
-  padding: 6px 0;
+  display: grid;
+  grid-template-columns: 52px 16px 52px 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #1e222d;
+  border: 1px solid rgba(255, 255, 255, .08);
+  transition: background .14s, border-color .14s;
 }
-.umbral-recipe-ing,
-.umbral-recipe-res {
-  display: flex; align-items: center; gap: 4px;
+.umbral-recipe:hover {
+  background: #252a38;
+  border-color: rgba(255, 255, 255, .16);
+}
+.umbral-ing { display: flex; align-items: center; justify-content: center; }
+.umbral-op {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+}
+.umbral-res {
+  display: flex; align-items: center; gap: 9px; min-width: 0;
+}
+.umbral-res-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .umbral-icon-miss {
   opacity: 0.45;
   filter: grayscale(0.8);
+}
+@media (max-width: 560px) {
+  .umbral-recipe {
+    grid-template-columns: 40px 12px 40px 12px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .umbral-res-name { font-size: 11px; }
 }
 .umbral-mat-anim {
   animation: umbral-mat-pulse 1.4s ease-in-out infinite;
@@ -6842,6 +6910,23 @@ body.fullhd .scene-overlay { font-size: 13px; }
 .quest-reward-thumb { width:30px; height:30px; background:#151515; border:1px solid #555; display:flex; align-items:center; justify-content:center; }
 .quest-reward-thumb img { max-width:28px; max-height:28px; image-rendering:pixelated; }
 .quest-detail-body { display:flex; flex-direction:column; gap:5px; }
+/* Fundo do detalhe por estado de conclusão do char ativo */
+.modal-bg .modal.quest-detail-shell.quest-completed {
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 1px,rgba(0,0,0,.035) 1px 3px),linear-gradient(180deg,#3d5544 0%,#223627 100%);
+  border-color:#5f8c63 #153019 #153019 #5f8c63;
+}
+.modal-bg .modal.quest-detail-shell.quest-completed .panel-body {
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 1px,rgba(0,0,0,.04) 1px 4px),#2e4234;
+}
+.modal-bg .modal.quest-detail-shell.quest-not-completed {
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 1px,rgba(0,0,0,.035) 1px 3px),linear-gradient(180deg,#5e4545 0%,#3c2525 100%);
+  border-color:#8e6060 #2b1212 #2b1212 #8e6060;
+}
+.modal-bg .modal.quest-detail-shell.quest-not-completed .panel-body {
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 1px,rgba(0,0,0,.04) 1px 4px),#452f2f;
+}
+.quest-progress-row .info { flex:1; }
+.quest-progress-row.done { border-color:#3e6b45; }
 .quest-detail-desc { color:#ddd; line-height:1.3; font-size:11px; }
 .quest-detail-summary { display:flex; flex-wrap:wrap; gap:3px 14px; color:#bbb; font-size:11px; }
 .quest-detail-row { display:flex; gap:5px; align-items:stretch; }
@@ -6862,6 +6947,106 @@ body.fullhd .scene-overlay { font-size: 13px; }
 .quest-reward-name { font-size:10px; color:#efe9d6; }
 .quest-reward-stats { font-size:9px; }
 .quest-detail-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:2px; }
+/* The Inquisition — hub de tronos (world quest, instância global).
+ * Estética "cliente clássico": bevel de pedra (topo/esq claros, base/dir
+ * escuras), âmbar para título/seleção, verde para liberado, vermelho para
+ * bloqueado por requisito. */
+.inq-titlebar { align-items:center; gap:8px; }
+.inq-titlebar .inq-title { font-size:13px; font-weight:800; color:#fde047; text-shadow:0 1px 2px #000; letter-spacing:.02em; }
+.inq-titlebar .inq-back { flex:0 0 auto; }
+.inq-level-tag { padding:1px 7px; border-radius:3px; font-size:10px; font-weight:800; color:#fde047;
+  background:rgba(234,179,8,.14); border:1px solid rgba(234,179,8,.5); white-space:nowrap; }
+.inq-intro { background:#1e2128; border:1px solid; border-color:#121419 rgba(255,255,255,.07) rgba(255,255,255,.07) #121419;
+  border-radius:4px; padding:8px 10px; margin:4px 0 6px; display:flex; flex-direction:column; gap:7px; }
+.inq-pills { display:flex; flex-wrap:wrap; gap:6px; font-size:11px; }
+.inq-pill { padding:3px 8px; border-radius:3px; background:#161920; border:1px solid rgba(255,255,255,.08); color:#94a3b8; }
+.inq-pill b { color:#f1f5f9; font-weight:700; }
+.inq-pill.is-danger b { color:#fca5a5; }
+.inq-pill.is-gold b { color:#fde047; }
+.inq-throne-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; margin:6px 0; }
+.inq-throne-card { display:flex; flex-direction:column; align-items:center; gap:5px; background:#242831;
+  border:1px solid; border-color:rgba(255,255,255,.1) #121419 #121419 rgba(255,255,255,.1);
+  border-radius:4px; padding:10px 6px; cursor:pointer; text-align:center; transition:background .14s, transform .12s; }
+.inq-throne-card:hover:not(:disabled) { background:#2c313d; transform:translateY(-1px); }
+.inq-throne-card:disabled { cursor:default; }
+.inq-throne-card.is-soon { opacity:.55; }
+.inq-throne-card.is-locked { border-color:rgba(252,165,165,.35) #121419 #121419 rgba(252,165,165,.35); }
+.inq-throne-card.is-open { border-color:rgba(134,239,172,.5) rgba(34,197,94,.55) rgba(34,197,94,.55) rgba(134,239,172,.5);
+  box-shadow:inset 0 0 0 1px rgba(34,197,94,.18); }
+.inq-throne-icons { display:flex; gap:2px; justify-content:center; min-height:40px; align-items:center; }
+.inq-throne-icons img { image-rendering:pixelated; display:block; }
+.inq-throne-name { font-size:12px; font-weight:700; color:#f1f5f9; line-height:1.25; }
+.inq-st-open { color:#86efac; font-weight:700; }
+.inq-st-lock { color:#fca5a5; font-weight:700; }
+.inq-st-soon { color:#94a3b8; }
+.inq-bound-banner { display:flex; align-items:center; gap:8px; background:#2c2416; border:1px solid #6b5a2a; border-radius:4px; padding:6px 8px; margin:6px 0; font-size:11px; }
+.inq-picker-panel { margin:6px 0; }
+/* Recompensas — progressão da outfit Demonhunter + grid de itens */
+.inq-rewards { background:#1e2128; border:1px solid; border-color:rgba(255,255,255,.07) #121419 #121419 rgba(255,255,255,.07);
+  border-radius:4px; padding:10px; margin:6px 0; }
+.inq-outfit-track { display:flex; gap:8px; margin-bottom:8px; }
+.inq-outfit-stage { flex:1; display:flex; flex-direction:column; gap:6px; background:#161920; border:1px solid rgba(255,255,255,.08);
+  border-radius:4px; padding:6px 8px; opacity:.55; }
+.inq-outfit-stage.on { border-color:rgba(134,239,172,.45); opacity:1; }
+.inq-outfit-top { display:flex; align-items:center; gap:8px; }
+.inq-outfit-stage .quest-outfit-preview { flex:0 0 auto; }
+.inq-outfit-stage .quest-outfit-preview .quest-outfit-info { display:none; }
+.inq-outfit-meta { flex:1; display:flex; flex-direction:column; font-size:11px; line-height:1.25; color:#cbd5e1; }
+.inq-stage-collect { width:100%; padding:5px 8px; font-size:10px; }
+.inq-outfit-stage.on .inq-stage-collect { background:linear-gradient(180deg,#3d6b46 0%,#2a4d31 100%);
+  border-color:#5f9c6d #16281b #16281b #5f9c6d; }
+.inq-rewards-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:2px 0 6px; }
+.inq-sel-count { color:#94a3b8; font-size:11px; }
+.inq-sel-count b { color:#fde047; }
+.inq-reward-grid { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin-bottom:8px; }
+.inq-reward-card { padding:8px; cursor:default; }
+.inq-reward-card.is-pickable { cursor:pointer; }
+.inq-reward-card.is-pickable:hover { border-color:rgba(234,179,8,.5); background:#2c313d; }
+.inq-reward-card.is-selected { background:rgba(234,179,8,.12); border-color:#eab308 !important;
+  box-shadow:inset 0 0 0 1px rgba(234,179,8,.35); }
+.inq-reward-card.is-claimed { opacity:.6; border-color:rgba(134,239,172,.4); }
+.inq-reward-cta { display:flex; align-items:center; justify-content:center; min-height:56px;
+  background:#161920; border:1px dashed rgba(234,179,8,.4); border-radius:5px; padding:8px; }
+.inq-reward-cta .inq-btn-primary { width:100%; height:100%; }
+.inq-btn-primary { padding:7px 16px; font-size:12px; font-weight:800; letter-spacing:.03em; text-transform:uppercase;
+  color:#fff; background:linear-gradient(180deg,#546ca8 0%,#3d5082 100%);
+  border:1px solid; border-color:#7e96d4 #1c253d #1c253d #7e96d4; border-radius:2px; cursor:pointer; }
+.inq-btn-primary:hover:not(:disabled) { background:linear-gradient(180deg,#627bc0 0%,#485d96 100%); }
+.inq-btn-primary:disabled { opacity:.5; cursor:not-allowed; }
+.inq-mob-grid { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 6px; }
+.inq-mob { display:flex; flex-direction:column; align-items:center; gap:2px; background:#1a1a18; border:1px solid #3a3a36; border-radius:6px; padding:5px 7px; min-width:72px; }
+.inq-mob img { image-rendering:pixelated; display:block; }
+.inq-mob .tiny { font-size:9px; color:#efe9d6; text-align:center; }
+/* Abas do modal (faixa .market-tabs + botões .sm.primary) */
+.inq-tabs { margin-bottom:6px; }
+.inq-tab { flex:none; }
+.inq-tab-body { display:flex; flex-direction:column; }
+/* Missões (aba Informações) — check OK acende ao concluir */
+.inq-missions { display:flex; flex-direction:column; gap:6px; }
+.inq-mission { display:flex; align-items:center; gap:9px; background:#1e2128;
+  border:1px solid; border-color:rgba(255,255,255,.07) #121419 #121419 rgba(255,255,255,.07);
+  border-radius:4px; padding:7px 10px; opacity:.7; }
+.inq-mission.done { opacity:1; border-color:rgba(134,239,172,.35) #121419 #121419 rgba(134,239,172,.35); }
+.inq-mission-check { flex:none; width:16px; height:16px; border-radius:3px;
+  border:1px solid rgba(255,255,255,.25); background:#161920;
+  display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:800; color:#86efac; }
+.inq-mission.done .inq-mission-check { border-color:#86efac; }
+.inq-mission-info { flex:1; display:flex; flex-direction:column; gap:1px; font-size:11px; color:#f1f5f9; }
+.inq-mission-ok { flex:none; font-size:10px; font-weight:800; letter-spacing:.05em;
+  color:#86efac; background:rgba(34,197,94,.14); border:1px solid rgba(134,239,172,.4);
+  border-radius:3px; padding:1px 6px; }
+/* Aba Bosses — teleporte p/ a sala (desbloqueia ao finalizar a quest) */
+.inq-boss-list { display:flex; flex-direction:column; gap:8px; }
+.inq-boss-card { display:flex; align-items:center; gap:10px; background:#242831;
+  border:1px solid; border-color:rgba(255,255,255,.1) #121419 #121419 rgba(255,255,255,.1);
+  border-radius:4px; padding:8px 10px; }
+.inq-boss-card.is-locked { opacity:.6; }
+.inq-boss-icon { flex:none; width:48px; height:48px; display:flex; align-items:center; justify-content:center;
+  background:#161920; border:1px solid rgba(255,255,255,.08); border-radius:4px; }
+.inq-boss-icon img { image-rendering:pixelated; display:block; }
+.inq-boss-info { flex:1; display:flex; flex-direction:column; gap:2px; font-size:12px; color:#f1f5f9; }
+.inq-boss-tp { flex:none; }
 /* Make Believe Quest — detail em 2 colunas + caixas de reward + roleta */
 .mb-detail-cols { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:8px; align-items:start; }
 @media (max-width:760px) { .mb-detail-cols { grid-template-columns:1fr; } }
@@ -8529,3 +8714,85 @@ body.fullhd .party-panel.collapsed { width: auto; }
 .cfgm-feedback { min-height: 16px; font-size: 12px; color: #e6c88a; }
 .cfgm-feedback.is-err { color: #ff9c8e; }
 @media (max-width: 520px) { .cfgm-row2 { grid-template-columns: 1fr; } }
+
+/* ── Bestiário: ficha da criatura (padrão Tibia, 3 faixas) ──
+ * Topbar (voltar/nome/status) + grid de 3 colunas
+ * (sprite/stats | progresso/locais | resistências) + loot embaixo. */
+.best-detail { display: flex; flex-direction: column; gap: 10px; }
+
+.best-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap;
+  padding: 7px 10px; background: #1f2229;
+  border-top: 1px solid #121419; border-left: 1px solid #121419;
+  border-right: 1px solid rgba(255,255,255,.06);
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.best-topbar-left { display: flex; align-items: center; gap: 10px; }
+.best-name { margin: 0; font-size: 15px; font-weight: 800; color: #fde047; }
+.best-status { font-size: 11px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+.best-status .ok { color: #86efac; font-weight: 700; }
+
+.best-top-grid {
+  display: grid;
+  grid-template-columns: 250px 205px minmax(0, 1fr);
+  gap: 10px; align-items: start;
+}
+
+.best-box {
+  background: #1f2229; padding: 10px 12px;
+  border-top: 1px solid #121419; border-left: 1px solid #121419;
+  border-right: 1px solid rgba(255,255,255,.06);
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.best-box-title { margin: 0 0 8px; font-size: 11px; font-weight: 700; color: #f1f5f9; }
+
+.best-hero {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 10px; padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.best-sprite {
+  width: 68px; height: 68px; flex-shrink: 0;
+  display: grid; place-items: center; background: #16181f;
+  border-top: 1px solid #121419; border-left: 1px solid #121419;
+  border-right: 1px solid #4b505e; border-bottom: 1px solid #4b505e;
+}
+.best-hero-meta { display: flex; flex-direction: column; gap: 4px; font-size: 11px; min-width: 0; }
+.best-class { font-weight: 700; color: #fde047; }
+.best-diff { color: #9ca3af; }
+.best-stats { display: flex; flex-direction: column; }
+
+.best-stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
+.best-stage { height: 8px; background: #111318; border: 1px solid rgba(255,255,255,.08); overflow: hidden; }
+.best-stage i { display: block; height: 100%; background: #eab308; }
+.best-stage.is-done i { background: #22c55e; }
+.best-progress-note { font-size: 11px; color: #9ca3af; margin-bottom: 10px; }
+
+.best-locations {
+  padding-top: 8px; border-top: 1px solid rgba(255,255,255,.06);
+  font-size: 11px; line-height: 1.45; color: #9ca3af;
+}
+.best-locations strong { display: block; color: #f1f5f9; margin-bottom: 3px; font-size: 11px; }
+
+.best-elem { display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+.best-elem-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 6px; background: rgba(255,255,255,.02);
+}
+.best-elem-name { font-weight: 600; }
+.best-elem-pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.best-loot { display: flex; flex-direction: column; gap: 3px; }
+.best-loot-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 5px 8px; background: rgba(255,255,255,.02);
+  border-bottom: 1px solid rgba(255,255,255,.04); font-size: 12px;
+}
+.best-loot-item { display: flex; align-items: center; gap: 8px; color: #f1f5f9; min-width: 0; }
+.best-loot-item img { image-rendering: pixelated; }
+.best-loot-chance { font-weight: 700; color: #e2e8f0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .best-top-grid { grid-template-columns: 1fr; }
+}

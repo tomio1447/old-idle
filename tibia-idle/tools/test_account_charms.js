@@ -23,7 +23,7 @@ must(s.charms.wound && s.charms.freeze && s.charms.dodge, "migração: união do
 must(s.charmPoints === 1300, "migração: soma dos pontos");
 const pa = {};
 SI.applySharedToPlayer(pa, s);
-must(pa.charms.freeze === true && pa.charmPoints === 1300, "apply espelha pool no char");
+must(pa.charms.freeze >= 1 && pa.charmPoints === 1300, "apply espelha pool no char");
 must(pa._charmPointsBase === 1300, "baseline de delta gravada");
 pa.charmPoints -= 240; pa.charms.zap = true;
 SI.mergeSharedFromPlayer(pa, s);

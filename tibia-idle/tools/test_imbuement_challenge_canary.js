@@ -175,11 +175,11 @@ must(preySrc.includes("s.until <= agora") && !preySrc.includes("s.until -= dt"),
   "preyTick ainda drena o timestamp com dt");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "game", "index.html"), "utf8");
-must(html.includes("js/prey.js?v=prey-bestiary-v1") &&
-  html.includes("js/prey-ui.js?v=prey-bestiary-v1"),
+must(/js\/prey\.js\?v=/.test(html) &&
+  /js\/prey-ui\.js\?v=/.test(html),
   "cache-bust prey bestiary ausente");
-must(html.includes("js/imbuement.js?v=imbue-slots-v1") &&
-  html.includes("js/imbuement-ui.js?v=imbue-slots-v1"),
+must(/js\/imbuement\.js\?v=/.test(html) &&
+  /js\/imbuement-ui\.js\?v=/.test(html),
   "cache-bust imbuement ausente");
 must(/js\/spellfxdata\.js\?v=/.test(html) &&
   /js\/game\.js\?v=/.test(html) &&

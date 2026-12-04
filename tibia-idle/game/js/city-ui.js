@@ -174,7 +174,7 @@ function openCidadeService(action) {
   else if (action === "rewardShrine" && typeof openRewardShrine === "function") openRewardShrine();
   else if (action === "forge" && typeof openForgeModal === "function") openForgeModal();
   else if (action === "depot" && typeof openDepotModal === "function") openDepotModal();
-  else if (action === "imbuements" && typeof openImbueModal === "function") openImbueModal();
+  else if (action === "imbuements" && typeof openImbueModal === "function") openImbueModal(false);
 }
 
 /* Contagem de pacotes de boss ainda não recolhidos no Reward Chest. */
@@ -539,6 +539,7 @@ function openNpc(id) {
     ? `<span class="npc-anim-guzzlemaw" role="img" aria-label="${npc.name}" style="transform:scale(0.4);width:40px;height:40px;display:inline-block"></span>`
     : `<img src="assets/npc/${npc.sprite}_s.png" class="npc-modal-title-sprite" alt="">`;
   mbody.classList.add("npc-modal-shell");
+  mbody.dataset.npcType = npc.type;
   mbody.innerHTML = `
     <div class="panel-title npc-modal-title">
       ${npcTitleSprite}
@@ -559,7 +560,10 @@ function closeNpc() {
   if (typeof mbStopRoulettes === "function") mbStopRoulettes();
   $("#modal").classList.remove("show");
   const b = $("#modal-body");
-  if (b) b.classList.remove("npc-modal-shell", "gi-crypt-shell");
+  if (b) {
+    b.classList.remove("npc-modal-shell", "gi-crypt-shell");
+    delete b.dataset.npcType;
+  }
   renderAll();
 }
 

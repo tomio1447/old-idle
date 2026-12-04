@@ -642,19 +642,17 @@ function academyTrainingTick(t, p, dt, now, dummyPos) {
   t.hitCd = (Number(t.hitCd) || 0) - dt;
   if (!state.active || t.hitCd > 0) return;
   const plan = trainingPlan(p);
-  if (plan.id !== "free" && state.balances[plan.id] <= 0) {
+  const bucket = (state.balances[state.skill] && typeof state.balances[state.skill] === "object")
+    ? state.balances[state.skill] : {};
+  if (plan.id !== "free" && (bucket[plan.id] || 0) <= 0) {
     state.activePlan = "free";
-    t.events.push({type:"msg",msg:`${plan.name} sem cargas — retornando ao treino grátis.`});
+    t.events.push({type:"msg",msg:`${plan.name} não desbloqueada — retornando ao treino grátis.`});
   }
   const activePlan = trainingPlan(p);
   t.skill = state.skill;
   t.weapon = state.weapon = trainingWeaponForSkill(state.skill, p);
-  const online = typeof accountApiConfigured === "function" && accountApiConfigured();
-  // Cobrança/tentativas por golpe: offline aplica em definitivo; online é
-  // previsão visual — o checkpoint do servidor reconcilia com o valor
-  // autoritativo (skills/skillTries/ml/manaSpent/trainingExercise).
-  if (activePlan.id !== "free")
-    state.balances[activePlan.id] = Math.max(0, (Number(state.balances[activePlan.id]) || 0) - 1);
+  // Exercise weapons são permanentes: desbloqueada (bucket > 0) não drena
+  // por golpe — o bug de "carga decaindo nos outros chars" morria aqui.
   /* Boost semanal de skill (sábado): ×mul enquanto o saldo durar — o
    * relógio corre só dentro do treino (por golpe, ~intervalo do dummy).
    * Previsão local; o checkpoint do servidor reconcilia. */

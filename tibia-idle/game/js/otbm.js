@@ -251,7 +251,7 @@
 
     function cellAt(z, x, y) {
       var f = floors[z] || (floors[z] = {}), k = x + "," + y;
-      return f[k] || (f[k] = { x: x, y: y, g: 0, items: [] });
+      return f[k] || (f[k] = { x: x, y: y, g: 0, items: [], h: 0 });
     }
     function skipAttr(id, ctx) {
       if (id === 1 || id === 2 || id === 6 || id === 7 || id === 11 || id === 13) {
@@ -278,9 +278,13 @@
         if (ctx) child = { x: ctx.x + x, y: ctx.y + y, z: ctx.z,
                            cell: cellAt(ctx.z, ctx.x + x, ctx.y + y) };
       } else if (type === 14) { // HOUSETILE: x/y u8 + houseId u32
-        x = r.u8(); y = r.u8(); r.u32();
-        if (ctx) child = { x: ctx.x + x, y: ctx.y + y, z: ctx.z,
-                           cell: cellAt(ctx.z, ctx.x + x, ctx.y + y) };
+        x = r.u8(); y = r.u8();
+        var houseId = r.u32();
+        if (ctx) {
+          var hc = cellAt(ctx.z, ctx.x + x, ctx.y + y);
+          hc.h = houseId;
+          child = { x: ctx.x + x, y: ctx.y + y, z: ctx.z, cell: hc };
+        }
       } else if (type === 6) { // ITEM
         item = r.u16();
         if (ctx && ctx.cell) ctx.cell.items.push(item);
@@ -319,7 +323,9 @@
                 sourceBounds: { minX:minX, minY:minY, maxX:maxX, maxY:maxY } };
     Object.keys(source).forEach(function (k) {
       var c=source[k], lx=c.x-minX, ly=c.y-minY;
-      map.cells[lx+","+ly] = { g:c.g, items:c.items };
+      var cell = { g:c.g, items:c.items };
+      if (c.h) cell.h = c.h;
+      map.cells[lx+","+ly] = cell;
     });
     return map;
   }
@@ -472,6 +478,19 @@
       // Esconder deixa só o piso (areia/montanha) — transição limpa.
       16668: true, 16669: true, 16670: true, 16674: true,
     };
+    /* Edge-caps de muro de caverna (borders RME 21/22 "cave wall"/"stone
+     * cave wall", ids 5630-5653): sprites feitos para sentar sobre terra/
+     * fill de montanha — a parte transparente deve revelar terra, não o
+     * piso da sala. Nos mapas publicados essas peças ficam sobre void, fill
+     * de montanha (4427/571x/6869) ou terra (abaixo) — nunca sobre piso de
+     * pedra. Quando a montagem do OTBM deixa piso caminhável sob o cap
+     * (410/7353...), o chão vaza entre as rochas e a parede aparece
+     * quebrada. Troca o ground renderizado pelo fill de montanha 4427
+     * (mesmo que a sala real do Ungrezz usa no herocave). */
+    var CAVE_WALL_UNDERLAY = {
+      231: true, 351: true, 352: true, 353: true, 354: true, 355: true,
+      7756: true, 10228: true, 10229: true, 10234: true, 10480: true
+    };
     var CH = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" +
              "0123456789<>[](){}.,;:!@$%&*^_+-=?~|";
     var legenda = {}, assin = {}, pool = 0;
@@ -561,6 +580,10 @@
         // ids originais do editor (15.x) — sprites reais em assets/tiles/
         var gid = cell.g || 0;
         var items = (cell.items || []).filter(function (id) { return !hiddenItems[id]; });
+        if (gid && !CAVE_WALL_UNDERLAY[gid] && tileflags[gid] &&
+            tileflags[gid][0] !== 0 &&
+            items.some(function (id) { return id >= 5630 && id <= 5653; }))
+          gid = 4427;
         var bloc = 0;
         var gwalk = gid && tileflags[gid] ? tileflags[gid][0] : 0;
         if (!gwalk) bloc = 1;

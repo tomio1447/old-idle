@@ -51,20 +51,23 @@ ctx.guildHallWorldCall = async () => w.data;
   assert.equal(w.actors.get(1).x, 5); assert.equal(w.actors.get(1).fromX, 4);
   const tpl = { spawn: { x: 0, y: 0 }, exit: { x: 0, y: 1 }, services: [], floor: 7,
     walkable: [{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 }, { x: 2, y: 1 }],
-    decorable: [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 }, { x: 2, y: 1 }], wallSlots: [{ x: 3, y: 0 }] };
+    decorable: [{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 }, { x: 2, y: 1 }], wallSlots: [{ x: 3, y: 0 }] };
   const defs = [{ id: "d1", width: 1, height: 1, placement: "floor", rotations: [0], blocking: true },
     { id: "w1", width: 1, height: 1, placement: "wall", rotations: [0], blocking: false }];
   w.definitions = defs; w.data.template = tpl;
   w.data.hall.furniture = [{ id: "f1", catalogId: "d1", status: "placed", x: 1, y: 0, rotation: 0 }];
-  const ghost = (def, x, y, item) => ctx.guildHallPlacementCheck(w, item || { id: "f2", catalogId: def.id, status: "stored", rotation: 0 }, def, x, y, 4, 4);
+  /* guildHallPlacementCheck retorna null (válido) ou o motivo da recusa. */
+  const ghost = (def, x, y, item) => !ctx.guildHallPlacementCheck(w, item || { id: "f2", catalogId: def.id, status: "stored", rotation: 0 }, def, x, y, 4, 4);
   assert(ghost(defs[0], 2, 0), "célula decorable livre aceita");
   assert(!ghost(defs[0], 1, 0), "célula ocupada recusa");
-  assert(!ghost(defs[0], 0, 0), "célula protegida (spawn) recusa");
-  assert(!ghost(defs[0], 0, 1), "célula protegida (exit) recusa");
+  /* Spawn/exit são mobiliáveis: a entrada nasce na adjacente livre e o
+   * serviço é usável por alcance — não existem mais células protegidas. */
+  assert(ghost(defs[0], 0, 0), "spawn mobiliável — entrada cai na adjacente");
+  assert(ghost(defs[0], 0, 1), "exit mobiliável — usável pela adjacente");
   assert(ghost(defs[1], 3, 0), "wall slot aceita item de parede");
   assert(!ghost(defs[1], 2, 0), "parede fora do slot recusa");
   assert(!ghost(defs[0], 9, 9), "fora do mapa recusa");
-  assert(ctx.guildHallPlacementCheck(w, w.data.hall.furniture[0], defs[0], 1, 0, 4, 4), "mover o próprio item não colide consigo");
+  assert(!ctx.guildHallPlacementCheck(w, w.data.hall.furniture[0], defs[0], 1, 0, 4, 4), "mover o próprio item não colide consigo");
   /* Animação de mobília: frame escolhido pelo relógio global com wrap. */
   const anim = { frames: 4, durations: [100, 200, 300, 400], total: 1000 };
   assert.equal(ctx.guildHallAnimFrame(anim, 0), 0);

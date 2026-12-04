@@ -14,6 +14,10 @@
 .auto-hunt-form label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .auto-hunt-form select { width: 100%; min-width: 0; }
 .auto-hunt-form input[type="number"] { max-width: 150px; }
+.ah-hunt-field { display: flex; align-items: center; gap: 10px; flex: 1 1 100%; min-width: 0; }
+.ah-hunt-mob { width: 52px; height: 52px; flex: 0 0 auto; display: inline-flex;
+  align-items: center; justify-content: center; overflow: hidden;
+  border: 1px solid #2a2517; border-radius: 6px; background: #0c0a07; }
 #ah-error { color: #ff9a80; }
 @keyframes auto-hunt-orbit { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {

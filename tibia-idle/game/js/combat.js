@@ -1268,6 +1268,91 @@ function ammoCompatibleWithWeapon(ammo, weapon) {
   return kind === need;
 }
 
+/* --------------------------------------------------- dual-weapon do RP
+ * O paladino equipa arco E crossbow ao mesmo tempo (slots weapon/weapon2,
+ * empilhados). O Helper define "use crossbow com N alvos" / "use bow com
+ * M alvos": a arma "na mão" (equip.weapon) é a do tipo cujo threshold é o
+ * MAIOR <= nº de alvos vivos; se a contagem ficar abaixo dos dois, vale o
+ * threshold MENOR. Em empate de threshold, a arma atual fica (sem churn).
+ * Sem os dois tipos equipados a regra não faz nada. */
+function paladinWeaponKindOf(p, slot) {
+  const e = p && p.equip && p.equip[slot];
+  if (!e || !e.item) return null;
+  const it = (typeof GAMEDATA !== "undefined" && GAMEDATA.items) ? GAMEDATA.items[e.item] : null;
+  if (!it || it.t !== "distance") return null;
+  return (typeof weaponAmmoKind === "function" ? weaponAmmoKind(it, e.item) : null);
+}
+
+function paladinWeaponPick(p, targets) {
+  if (typeof paladinDualWeaponOk !== "function" || !paladinDualWeaponOk(p)) return null;
+  const k1 = paladinWeaponKindOf(p, "weapon");
+  const k2 = paladinWeaponKindOf(p, "weapon2");
+  if (!k1 && !k2) return null;
+  if (!k2) return null;                     // arma única: sem troca
+  if (!k1) {
+    // Mão vazia promove a reserva; mão com arma não-distance (spear/melee)
+    // é escolha explícita do jogador — a regra bow×crossbow não interfere.
+    return (p.equip.weapon && p.equip.weapon.item) ? null : "weapon2";
+  }
+  if (k1 === k2) return null;               // mesmo tipo nos dois slots: nada a decidir
+  const cfg = p.config || {};
+  const bowThr = Math.max(1, Math.floor(Number(cfg.rpBowTargets) || 2));
+  const xbowThr = Math.max(1, Math.floor(Number(cfg.rpXbowTargets) || 1));
+  const n = Math.max(0, Math.floor(Number(targets) || 0));
+  // Maior threshold que a contagem alcança; abaixo dos dois vale o menor.
+  let want;
+  if (n >= bowThr && n >= xbowThr) want = bowThr >= xbowThr ? "arrow" : "bolt";
+  else if (n >= bowThr) want = "arrow";
+  else if (n >= xbowThr) want = "bolt";
+  else want = bowThr <= xbowThr ? "arrow" : "bolt";
+  if (bowThr === xbowThr && n >= bowThr) want = k1;   // empate: sem churn
+  return k1 === want ? "weapon" : "weapon2";
+}
+
+/* Troca as entradas weapon <-> weapon2 (a arma "na mão" é sempre
+ * equip.weapon: dano/munição/proficiência leem de lá sem exceção) e ajusta
+ * o loc das instâncias + a munição ativa para o tipo da nova arma. */
+function paladinWeaponSwap(p) {
+  const eq = p.equip;
+  const tmp = eq.weapon;
+  eq.weapon = eq.weapon2;
+  eq.weapon2 = tmp;
+  for (const slot of ["weapon", "weapon2"]) {
+    const e = eq[slot];
+    if (!e || !e.instId || !Array.isArray(p.itemInstances)) continue;
+    const inst = p.itemInstances.find((i) => i && String(i.id) === String(e.instId));
+    if (inst) inst.loc = "equip:" + slot;
+  }
+  const w = eq.weapon;
+  if (!w || !w.item) return;
+  const cur = eq.ammo && eq.ammo.item ? GAMEDATA.items[eq.ammo.item] : null;
+  if (cur && ammoCompatibleWithWeapon(cur, { item: w.item })) return;
+  // Online a autoridade já trocou a munição no estado — não persistir de
+  // novo (setActiveAmmo com persist=false: evita spam do endpoint por hit).
+  const online = typeof onlineAuthorityCombat === "function" && onlineAuthorityCombat();
+  if (online) {
+    const it = GAMEDATA.items[w.item];
+    const kind = weaponAmmoKind(it, w.item);
+    const cfg = p.config || {};
+    const slug = (kind === "bolt" ? cfg.refillBolt : cfg.refillArrow) ||
+                 (kind === "bolt" ? "bolt" : "arrow");
+    if (kind && GAMEDATA.items[slug] && ammoCompatibleWithWeapon(GAMEDATA.items[slug], { item: w.item }))
+      setActiveAmmo(p, slug, false);
+    return;
+  }
+  if (typeof autoSelectAmmoForWeapon === "function") autoSelectAmmoForWeapon(p, w.item);
+}
+
+/* Avalia a regra do Helper a cada golpe: o nº de alvos decide qual arma está
+ * na mão NESTE hit — o jogador nunca alterna manualmente. */
+function paladinAutoWeapon(c, p) {
+  if (!p || !p.equip || !p.equip.weapon2) return;
+  const targets = (c && Array.isArray(c.mobs) ? c.mobs : [])
+    .filter((m) => m && m.hp > 0).length;
+  const pick = paladinWeaponPick(p, targets);
+  if (pick === "weapon2") paladinWeaponSwap(p);
+}
+
 /* Consome 1 unidade de munição do contador.
  * Se o contador zerar, compra a próxima unidade no ato descontando do gold.
  * Sem gold, o ataque não sai e o personagem fica exposto. */
@@ -2038,6 +2123,8 @@ function applyCharmDamage(p, element, dano) {
 
 /* Executa um ataque do jogador no alvo */
 function playerAttack(c, p, target) {
+  // RP dual-weapon: a regra do Helper decide bow/crossbow pelo nº de alvos.
+  if (typeof paladinAutoWeapon === "function") paladinAutoWeapon(c, p);
   const d = playerDamage(p);
   const isMagic = d.type === "magic";
   const isDist = d.type === "distance";
@@ -5815,6 +5902,12 @@ function combatTick(c, p, dt, now) {
     }
     if (m.boss && c.boss && typeof soulwarGrantBossTaint === "function")
       soulwarGrantBossTaint(p, c.boss.id);
+    // Grants de abate (Ungrezz: outfit + acesso ao trono): vale para TODA a
+    // party presente, não só para quem deu o last hit.
+    if (m.boss && c.boss && typeof bossKillGrant === "function") {
+      const kMembers = (c.players && c.players.length) ? c.players : (c.player ? [c.player] : []);
+      for (const km of kMembers) if (km && km.p) bossKillGrant(km.p, c.boss.id);
+    }
     // Weapon Proficiency: XP por abate vai para a arma empunhada (tabela
     // oficial por estrelas do bestiario); aplica tambem life/mana on kill.
     let profKill = null;

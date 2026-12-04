@@ -1458,6 +1458,16 @@ JsonStore.prototype.accountSharedInventory = function (accountId) {
     a.shared_inventory = s;
     this._save();
   }
+  if (Number(s.exercisePoolSharedDone) !== 2) {
+    // v2: pool por skill. Conta v1 já tinha flat pool (vira _legacy); conta
+    // nunca migrada semeia pool[skill] = soma dos balances originais por skill.
+    let chars = [];
+    try { chars = this.charactersOf(accountId); } catch (e) { chars = []; }
+    if (SharedInv && SharedInv.seedSharedExercisePool) SharedInv.seedSharedExercisePool(s, chars);
+    s.exercisePoolSharedDone = 2;
+    a.shared_inventory = s;
+    this._save();
+  }
   /* Cap DA CONTA (1000 + 25*level): recalculada a cada leitura — level-up
    * reflete no próximo hydrate sem migração de blob. */
   if (SharedInv && SharedInv.accountCapForLevel) s.cap = SharedInv.accountCapForLevel(a.level);
@@ -1824,11 +1834,19 @@ JsonStore.prototype.trainingCheckpoint = function (accountId, ids, sessionId, no
     const p = typeof row.data === "string" ? JSON.parse(row.data) : JSON.parse(JSON.stringify(row.data || {}));
     p.voc = row.voc;
     if (shared && shared.stamina) SharedInv.applySharedStamina(p, shared);
+    /* Pool de cargas DA CONTA: espelha antes do advance (o decremento cai
+     * no espelho) e o merge por delta devolve só o que ESTE char gastou —
+     * vários chars treinando juntos descontam o consumo somado. */
+    if (shared) SharedInv.applySharedExercisePool(p, shared);
     const result = advance(p, now, sessionId, Number(account.vip_until) > now, lease.holderId, stop);
     if (shared) SharedInv.extractSharedStamina(p, shared);
+    if (shared) SharedInv.mergeSharedExercisePool(p, shared);
     return { row, p, result };
   });
   if (shared) this.setAccountSharedInventory(accountId, shared);
+  /* Re-espelha o pool FINAL em todos os chars: dentro do loop cada p gravou
+   * o pool do momento do seu merge (o primeiro ficava 1 carga à frente). */
+  if (shared) for (const item of staged) SharedInv.applySharedExercisePool(item.p, shared);
   for (const item of staged) {
     item.row.data = JSON.stringify(item.p);
     item.row.save_version = Number(item.row.save_version || 0) + 1;
@@ -3440,6 +3458,14 @@ async function MysqlStore() {
         s.charmsSharedDone = 1;
         await this.setAccountSharedInventory(Number(accountId), s);
       }
+      if (Number(s.exercisePoolSharedDone) !== 2 && SharedInv && SharedInv.seedSharedExercisePool) {
+        // v2: pool por skill (flat v1 → _legacy; fresh → soma por skill).
+        let chars = [];
+        try { chars = await this.charactersOf(Number(accountId)); } catch (e) { chars = []; }
+        SharedInv.seedSharedExercisePool(s, chars);
+        s.exercisePoolSharedDone = 2;
+        await this.setAccountSharedInventory(Number(accountId), s);
+      }
       /* Cap DA CONTA (1000 + 25*level): recalculada a cada leitura. */
       if (SharedInv && SharedInv.accountCapForLevel)
         s.cap = SharedInv.accountCapForLevel(rows[0] ? rows[0].level : 1);
@@ -3468,7 +3494,8 @@ async function MysqlStore() {
           let s = rows[0] ? rows[0].shared_inventory : null;
           if (typeof s === "string") { try { s = JSON.parse(s); } catch (e) { s = null; } }
           const needsBootstrap = !s || s.v !== 1 || !s.legacyPouchDone || !s.forgeResourcesDone ||
-            !s.stashSharedDone || !s.staminaSharedDone || !s.charmsSharedDone;
+            !s.stashSharedDone || !s.staminaSharedDone || !s.charmsSharedDone ||
+            Number(s.exercisePoolSharedDone) !== 2;
           if (needsBootstrap) {
             // Migrações lazy vivem em accountSharedInventory — roda fora da
             // tx e tenta de novo (caminho executado uma única vez por conta).
@@ -3871,7 +3898,7 @@ async function MysqlStore() {
     },
     async charactersOf(accountId) {
       const rows = await this.query(
-        "SELECT id, account_id, name, voc, level, data, save_version, created_at, updated_at FROM characters WHERE account_id = ?",
+        "SELECT id, account_id, name, voc, level, hp, data, save_version, created_at, updated_at FROM characters WHERE account_id = ?",
         [Number(accountId)]);
       const acc = await this.findAccountById(accountId);
       return rows.map((row) => this._applyAccountLevel(row, acc));
@@ -4097,18 +4124,28 @@ async function MysqlStore() {
             .find((d) => d && Number.isFinite(Number(d.stamina)));
           if (seedRow) SharedInv.regenSharedStamina(shared, Number(seedRow.staminaAt) || now, 0, seedRow.stamina);
         }
-        const advances = [];
+        const advances = [], staged = [];
         for (const row of rows) {
           const p = typeof row.data === "string" ? JSON.parse(row.data) : row.data;
           p.voc = row.voc;
           if (shared && shared.stamina) SharedInv.applySharedStamina(p, shared);
+          /* Pool de cargas DA CONTA: espelho antes do advance, merge por
+           * delta depois — cada char desconta só o próprio consumo. */
+          if (shared) SharedInv.applySharedExercisePool(p, shared);
           const result = advance(p, now, sessionId, Number(accounts[0].vip_until) > now, lease.holderId, stop);
           if (shared) SharedInv.extractSharedStamina(p, shared);
-          row.data = JSON.stringify(p);
-          row.save_version = Number(row.save_version || 0) + 1;
-          await conn.query("UPDATE characters SET data=?,save_version=save_version+1 WHERE id=? AND account_id=?",
-            [row.data, Number(row.id), Number(accountId)]);
+          if (shared) SharedInv.mergeSharedExercisePool(p, shared);
+          staged.push({ row, p, result });
           advances.push(...result.advances.map((a) => Object.assign({ id: row.id }, a)));
+        }
+        /* Re-espelha o pool FINAL em todos os chars antes de gravar — dentro
+         * do loop cada p ficou com o pool do momento do seu merge. */
+        if (shared) for (const item of staged) SharedInv.applySharedExercisePool(item.p, shared);
+        for (const item of staged) {
+          item.row.data = JSON.stringify(item.p);
+          item.row.save_version = Number(item.row.save_version || 0) + 1;
+          await conn.query("UPDATE characters SET data=?,save_version=save_version+1 WHERE id=? AND account_id=?",
+            [item.row.data, Number(item.row.id), Number(accountId)]);
         }
         if (shared)
           await conn.query("UPDATE accounts SET shared_inventory=? WHERE id=?",

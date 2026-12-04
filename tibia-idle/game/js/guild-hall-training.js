@@ -77,7 +77,7 @@ async function guildHallDummyCheckpoint(w, tr) {
     tr.confirmedAt = Date.now();
     if (typeof renderTrainingPanel === "function") renderTrainingPanel();
     const state = G.p.trainingExercise || {}, plan = TRAINING_PLANS[state.activePlan] || TRAINING_PLANS.free;
-    guildHallWorldStatus(w, `Treinando no dummy · ${Math.round(plan.bonus * 100 + guildHallOwnedDummyBonus(w) * 100)}% eficácia · progresso e cargas confirmados no servidor.`);
+    guildHallWorldStatus(w, `Treinando no dummy · ${Math.round(plan.bonus * 100 + guildHallOwnedDummyBonus(w) * 100)}% eficácia · progresso confirmado no servidor.`);
   } else {
     guildHallWorldStatus(w, "Aguardando confirmação do treino. Nenhum progresso é concedido localmente.");
     if (Date.now() - tr.confirmedAt > 12000) { await stopGuildHallDummyTraining(w); return false; }

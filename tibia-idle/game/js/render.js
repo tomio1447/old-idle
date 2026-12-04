@@ -254,7 +254,7 @@ function drawMonsterSprite(ctx, img, x, y, w, h) {
  * atualizar uma sprite no repositorio nao chegava em quem ja tinha aberto o
  * jogo — a arte antiga continuava aparecendo ate limpar o cache na mao.
  * Subir esse numero a cada lote de sprites novas forca o download. */
-const ASSET_VERSION = "76";
+const ASSET_VERSION = "78";
 /* Teto absoluto de vida visual: strip/meta errado ou dt travado nunca
  * pode deixar magia/areafx/fala grudados no canvas. */
 const FX_MAX_LIFE_MS = 2800;
@@ -2052,12 +2052,12 @@ Renderer.prototype.drawAcademy = function (training, player, dt) {
     ctx.fillStyle = "#d8d8dc";
     ctx.fillText("Ferumbras Exercise Dummy", tx, ty - 91 * hudS);
 
-    // cargas da exercise weapon (sem barra de HP — o dummy não leva dano)
-    const cargas = (player.exercise && training.weapon)
-      ? (player.exercise[training.weapon] || 0) : 0;
+    // plano ativo da exercise weapon (permanente — sem barra de HP no dummy)
+    const planName = (typeof trainingPlan === "function" && player)
+      ? (trainingPlan(player).name || "") : "";
     ctx.font = hudFont(10, hudS);
     ctx.fillStyle = "#999";
-    ctx.fillText(fmtFull(cargas) + " cargas", tx, ty - 105 * hudS);
+    ctx.fillText(planName || "∞ cargas", tx, ty - 105 * hudS);
   } else {
     const trainer = Sprites.mob("monk", "w") || Sprites.mob("monk", "s");
     let trainerBox = { x: tx - 22, y: ty - 52, w: 44, h: 74 };
@@ -2586,6 +2586,16 @@ function bossSpawnCountdownSeconds(combat, now) {
   return Math.max(0, Math.ceil(((Number(spawn.at) || 0) - (Number(now) || Date.now())) / 1000));
 }
 
+/* Quest wave countdown: questWaves.countdownUntil vem do descriptor
+ * autoritativo (server.js — countdownSec da quest def). Enquanto positivo
+ * mostra o banner "intro + Wave 1 nasce em Ns" no topo do canvas. */
+function questWaveCountdownSeconds(combat, now) {
+  const qw = combat && combat.questId && combat.questWaves;
+  if (!qw || !qw.countdownUntil || (qw.current || 0) > 0) return null;
+  const left = (Number(qw.countdownUntil) || 0) - (Number(now) || Date.now());
+  return left > 0 ? Math.ceil(left / 1000) : null;
+}
+
 /* Echo Raid: portal (anel dourado pulsante + aura) e raid armada (anel
  * vermelho + countdown em segundos até nascer o warden). Desenhado depois
  * das criaturas — o portal é um item no chão mas precisa ser visível. */
@@ -2638,6 +2648,39 @@ function drawEchoRaidMarkers(ctx, echo, W, H, now) {
     ctx.fillStyle = "#ffb3a8";
     ctx.fillText(String(left), x, y);
     ctx.restore();
+  }
+}
+
+/* The Inquisition: anel roxo pulsante no corpo-teleporte do Ushuriel (o
+ * teleporte some quando expiresAt passa — o estado vem do servidor). */
+function drawInqMarkers(ctx, inq, W, H, now) {
+  const tp = tilePx(W);
+  const corpse = inq && inq.corpse;
+  if (corpse && Number(corpse.expiresAt) > now) {
+    const x = Number(corpse.x) * W, y = Number(corpse.y) * H;
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+      const pulse = 0.5 + 0.5 * Math.sin(now / 160);
+      const r = tp * (0.32 + 0.10 * pulse);
+      const grad = ctx.createRadialGradient(x, y, tp * 0.05, x, y, r * 1.9);
+      grad.addColorStop(0, "rgba(190, 120, 255, 0.85)");
+      grad.addColorStop(0.55, "rgba(110, 40, 190, 0.40)");
+      grad.addColorStop(1, "rgba(110, 40, 190, 0)");
+      ctx.save();
+      ctx.globalAlpha = 0.75 + 0.25 * pulse;
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(x, y, r * 1.9, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = Math.max(1.5, tp * 0.06);
+      ctx.strokeStyle = "#c88aff";
+      ctx.globalAlpha = 0.6 + 0.35 * pulse;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      const left = Math.max(0, Math.ceil((Number(corpse.expiresAt) - now) / 1000));
+      ctx.globalAlpha = 0.95;
+      ctx.font = "bold " + Math.max(9, Math.floor(tp * 0.30)) + "px monospace";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ecd2ff";
+      ctx.fillText(String(left) + "s", x, y);
+      ctx.restore();
+    }
   }
 }
 
@@ -2901,6 +2944,10 @@ Renderer.prototype.draw = function (combat, player, dt) {
   if (combat && combat.echo) {
     drawEchoRaidMarkers(ctx, combat.echo, W, H, Date.now());
   }
+  // The Inquisition: corpo-teleporte do Ushuriel (anel + countdown).
+  if (combat && combat.inqRender) {
+    drawInqMarkers(ctx, combat.inqRender, W, H, Date.now());
+  }
 
   // --- projeteis / ataques a distancia
   // Míssil e animação de magia são coisas do MUNDO (como no client): ficam
@@ -3153,6 +3200,43 @@ Renderer.prototype.draw = function (combat, player, dt) {
     ctx.strokeText(label, canvasW / 2, y + 5 * hudS);
     ctx.fillStyle = "#ffd36a";
     ctx.fillText(label, canvasW / 2, y + 5 * hudS);
+    ctx.restore();
+  }
+
+  /* Quest countdown (wave 1): banner de 2 linhas — introText da quest
+   * ("Sobreviva a N waves.") + "Wave 1 nasce em Ns". */
+  const questLeft = questWaveCountdownSeconds(combat, Date.now());
+  if (questLeft !== null) {
+    const qw = combat.questWaves;
+    const qdef = typeof QUEST_DEFS !== "undefined" ? QUEST_DEFS[combat.questId] : null;
+    const intro = (qdef && qdef.introText) || `Sobreviva a ${qw.total || 0} waves.`;
+    const counter = `Wave 1 nasce em ${questLeft}s`;
+    const hudS = canvasHudScale(this.c);
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.font = hudFont(15, hudS, true);
+    const w1 = ctx.measureText(intro).width;
+    ctx.font = hudFont(12, hudS, false);
+    const w2 = ctx.measureText(counter).width;
+    const width = Math.max(w1, w2) + 28 * hudS;
+    const x = canvasW / 2 - width / 2;
+    const y = 12 * hudS;
+    ctx.fillStyle = "rgba(8,8,8,.82)";
+    ctx.fillRect(x, y, width, 52 * hudS);
+    ctx.strokeStyle = "#6f5b32";
+    ctx.lineWidth = Math.max(1, hudS);
+    ctx.strokeRect(x, y, width, 52 * hudS);
+    ctx.font = hudFont(15, hudS, true);
+    ctx.lineWidth = 3 * hudS;
+    ctx.strokeStyle = "#000";
+    ctx.strokeText(intro, canvasW / 2, y + 7 * hudS);
+    ctx.fillStyle = "#ffe6a0";
+    ctx.fillText(intro, canvasW / 2, y + 7 * hudS);
+    ctx.font = hudFont(12, hudS, false);
+    ctx.strokeText(counter, canvasW / 2, y + 30 * hudS);
+    ctx.fillStyle = "#ffd36a";
+    ctx.fillText(counter, canvasW / 2, y + 30 * hudS);
     ctx.restore();
   }
 };

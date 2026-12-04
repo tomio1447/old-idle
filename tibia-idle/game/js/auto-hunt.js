@@ -166,7 +166,8 @@ const AutoHunt = (() => {
     const cfg = runtime.config, body = document.getElementById("modal-body");
     body.innerHTML = `<div class="panel-title">Auto hunt — VIP</div><div class="panel-body auto-hunt-form">
       <label><input id="ah-enabled" type="checkbox"> Ativar Auto hunt</label>
-      <label>Hunt de destino <select id="ah-hunt"></select></label>
+      <label>Hunt de destino <span class="ah-hunt-field"><select id="ah-hunt"></select>
+        <span id="ah-hunt-mob" class="ah-hunt-mob" aria-hidden="true"></span></span></label>
       <label>Instância <select id="ah-mode"><option value="non-pvp">Non-PvP</option><option value="pvp">PvP</option></select></label>
       <label><input id="ah-gold" type="checkbox"> Ir ao treino se faltar gold para suprimentos</label>
       <label>Voltar com pelo menos (gold) <input id="ah-resume-gold" type="number" min="1" max="1000000000000"></label>
@@ -184,6 +185,19 @@ const AutoHunt = (() => {
       select.appendChild(option);
     }
     select.value = cfg.huntId;
+    /* Preview animado: 1 monstro da hunt escolhida — prefere o primeiro com
+     * idle real (mesma regra do bestiário); senão o ciclo de caminhada sul. */
+    const paintMob = () => {
+      const box = get("ah-hunt-mob");
+      if (!box) return;
+      const hu = GAMEDATA.hunts[select.value];
+      const list = (hu && hu.monsters) || [];
+      const slug = list.find((s) => typeof monsterIdleMeta === "function" && monsterIdleMeta(s)) || list[0] || "";
+      box.innerHTML = slug && typeof mobImg === "function"
+        ? mobImg(slug, 44, "", { walkAnim: true }) : "";
+    };
+    select.addEventListener("change", paintMob);
+    paintMob();
     get("ah-mode").value = cfg.mode;
     get("ah-resume-gold").value = cfg.resumeGold;
     get("ah-minutes").value = cfg.staminaMinutes;

@@ -879,12 +879,52 @@ function authorityCellBlocked(auth,cx,cy){
   if(blocked instanceof Set)return blocked.has(key);
   return !!blocked[key];
 }
+/* Componentes conexos da grade estática (só blockedCells do mapa — mobs
+ * não usam teleporte). 4-direções: um corte de canto diagonal exige os 2
+ * ortogonais livres, então 4-comp ≡ alcançabilidade do A*. Responde
+ * "inalcançável" em O(1) — sem isso, mobs de uma área isolada mirando um
+ * alvo de outra componente faziam o A* inundar o componente inteiro (teto
+ * w*h ≈ 40k nós na Inquisition) a cada avaliação de alvo: um único step
+ * de simulação travava o event loop por minutos. O mapa é estático por
+ * instância — cacheia no próprio auth (não enumerável: não vai pro blob
+ * nem pro clone de tick — recomputa uma vez por advance). */
+const _COMP_DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+function authorityComponents(auth){
+  const w=Number(auth&&auth.gridW)||0,h=Number(auth&&auth.gridH)||0;
+  if(!w||!h)return null;
+  const c=auth._comps;
+  if(c&&c.w===w&&c.h===h&&c.blocked===auth.blockedCells)return c.m;
+  const blocked=auth&&auth.blockedCells;
+  const isB=(x,y)=>!blocked?false:
+    (blocked instanceof Set?blocked.has(x+":"+y):!!blocked[x+":"+y]);
+  const m=new Int32Array(w*h).fill(-1);
+  const sx=new Int32Array(w*h),sy=new Int32Array(w*h);
+  let nc=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    if(m[y*w+x]>=0||isB(x,y))continue;
+    let sp=0;sx[sp]=x;sy[sp]=y;sp++;m[y*w+x]=nc;
+    while(sp>0){
+      sp--;const cx=sx[sp],cy=sy[sp];
+      for(let d=0;d<4;d++){
+        const nx=cx+_COMP_DIRS[d][0],ny=cy+_COMP_DIRS[d][1];
+        if(nx<0||ny<0||nx>=w||ny>=h||m[ny*w+nx]>=0||isB(nx,ny))continue;
+        m[ny*w+nx]=nc;sx[sp]=nx;sy[sp]=ny;sp++;
+      }
+    }
+    nc++;
+  }
+  try{Object.defineProperty(auth,"_comps",
+    {value:{w,h,m,blocked},enumerable:false,writable:true,configurable:true});}catch(e){}
+  return m;
+}
 /* A* Canary-lite: destino pode estar ocupado pelo alvo; paredes nunca.
  * Devolve o 1º passo {dx,dy,diag} ou null se não há rota (hasFollowPath=false). */
 function authorityFindPathStep(auth,from,gx,gy,occ,ignore){
   const start=entityGridCell(from,auth);
   if(start.cx===gx&&start.cy===gy)return null;
   const w=Number(auth.gridW)||30,h=Number(auth.gridH)||30;
+  const comps=authorityComponents(auth);
+  if(comps&&comps[start.cy*w+start.cx]!==comps[gy*w+gx])return null;
   const used=occ||authorityOccupancy(auth,ignore||from);
   const blocked=(cx,cy)=>{
     if(cx<0||cy<0||cx>=w||cy>=h)return true;
@@ -898,13 +938,24 @@ function authorityFindPathStep(auth,from,gx,gy,occ,ignore){
       used.has((cx+d.dx)+":"+cy)||used.has(cx+":"+(cy+d.dy));
   };
   const inicio=start.cx+":"+start.cy;
-  const abertos=[{cx:start.cx,cy:start.cy,g:0,f:Math.max(Math.abs(gx-start.cx),Math.abs(gy-start.cy))}];
+  /* Min-heap por f: a lista com scan linear + splice era O(n²) por busca
+   * (até ~40k nós × 40k varreduras numa grade grande). */
+  const abertos=[];
+  const hpush=(it)=>{abertos.push(it);let i=abertos.length-1;
+    while(i>0){const par=(i-1)>>1;if(abertos[par].f<=abertos[i].f)break;
+      const t=abertos[par];abertos[par]=abertos[i];abertos[i]=t;i=par;}};
+  const hpop=()=>{const top=abertos[0],last=abertos.pop();
+    if(abertos.length){abertos[0]=last;let i=0;
+      for(;;){const l=2*i+1,r=l+1;let s=i;
+        if(l<abertos.length&&abertos[l].f<abertos[s].f)s=l;
+        if(r<abertos.length&&abertos[r].f<abertos[s].f)s=r;
+        if(s===i)break;const t=abertos[s];abertos[s]=abertos[i];abertos[i]=t;i=s;}}
+    return top;};
+  hpush({cx:start.cx,cy:start.cy,g:0,f:Math.max(Math.abs(gx-start.cx),Math.abs(gy-start.cy))});
   const veioDe=new Map(),custo=new Map([[inicio,0]]),fechados=new Set();
   let nos=0;const teto=Math.max(400,w*h);
   while(abertos.length&&nos<teto){
-    let melhor=0;
-    for(let i=1;i<abertos.length;i++)if(abertos[i].f<abertos[melhor].f)melhor=i;
-    const atual=abertos.splice(melhor,1)[0],chave=atual.cx+":"+atual.cy;
+    const atual=hpop(),chave=atual.cx+":"+atual.cy;
     if(fechados.has(chave))continue;
     fechados.add(chave);nos++;
     if(atual.cx===gx&&atual.cy===gy){
@@ -922,7 +973,7 @@ function authorityFindPathStep(auth,from,gx,gy,occ,ignore){
       const g=atual.g+(d.diag?3:1);
       if(custo.has(nk)&&custo.get(nk)<=g)continue;
       custo.set(nk,g);veioDe.set(nk,{chave,dir:d});
-      abertos.push({cx:nx,cy:ny,g,f:g+Math.max(Math.abs(gx-nx),Math.abs(gy-ny))});
+      hpush({cx:nx,cy:ny,g,f:g+Math.max(Math.abs(gx-nx),Math.abs(gy-ny))});
     }
   }
   return null;
@@ -2696,15 +2747,31 @@ function advanceTrainingPlayer(p, now, sessionId, vip, holderId, stop, context) 
   staminaRegenPlayer(p, now, stActive ? 1 : 0.5);
   if (!same || elapsed > 15000) return { hits: 0, advances: [] };
   const state = p.trainingExercise = p.trainingExercise || {};
-  const balances = state.balances = state.balances || {};
-  if (state.plan && state.charges != null && balances[state.plan] == null) balances[state.plan] = state.charges;
-  if (!state.activePlan) state.activePlan = state.plan || "free";
-  delete state.plan;
-  delete state.charges;
-  for (const plan of ["exercise", "lasting"]) balances[plan] = Math.max(0, Math.floor(Number(balances[plan]) || 0));
   const skill = ["sword", "axe", "club", "dist", "magic", "shield", "fist"].includes(state.skill) ? state.skill :
     /druid|sorcerer/.test(p.voc) ? "magic" : p.voc === "paladin" ? "dist" : p.voc === "monk" ? "fist" : "sword";
   state.skill = skill;
+  /* Cargas DA CONTA por skill: balances é mapa {skill:{exercise,lasting}} —
+   * o char drena só o bucket da skill que está treinando. Migra flat v1 +
+   * legado plan/charges para o bucket do skill atual. */
+  const balances = state.balances = state.balances && typeof state.balances === "object" &&
+    !Array.isArray(state.balances) ? state.balances : {};
+  if (state.plan && state.plan !== "free" && state.charges != null) {
+    const bk = balances[skill] = balances[skill] && typeof balances[skill] === "object" ? balances[skill] : {};
+    if (bk[state.plan] == null) bk[state.plan] = Math.max(0, Math.floor(Number(state.charges) || 0));
+  }
+  if (typeof balances.exercise === "number" || typeof balances.lasting === "number") {
+    const bk = balances[skill] = balances[skill] && typeof balances[skill] === "object" ? balances[skill] : {};
+    if (bk.exercise == null) bk.exercise = Math.max(0, Math.floor(Number(balances.exercise) || 0));
+    if (bk.lasting == null) bk.lasting = Math.max(0, Math.floor(Number(balances.lasting) || 0));
+    delete balances.exercise;
+    delete balances.lasting;
+  }
+  if (!state.activePlan) state.activePlan = state.plan || "free";
+  delete state.plan;
+  delete state.charges;
+  const bucket = balances[skill] = balances[skill] && typeof balances[skill] === "object" &&
+    !Array.isArray(balances[skill]) ? balances[skill] : {};
+  for (const plan of ["exercise", "lasting"]) bucket[plan] = Math.max(0, Math.floor(Number(bucket[plan]) || 0));
   if (state.active === false) { clock.carry = 0; return { hits: 0, advances: [] }; }
   const interval = 2000 / (vip ? 1.1 : 1);
   const available = clock.carry + elapsed;
@@ -2719,9 +2786,10 @@ function advanceTrainingPlayer(p, now, sessionId, vip, holderId, stop, context) 
   const before = { ml: Number(p.ml) || 0, skills: Object.assign({}, p.skills || {}) };
   for (let i = 0; i < hits; i++) {
     let plan = ["exercise", "lasting"].includes(state.activePlan) ? state.activePlan : "free";
-    if (plan !== "free" && balances[plan] <= 0) plan = "free";
+    if (plan !== "free" && bucket[plan] <= 0) plan = "free";
     state.activePlan = plan;
-    if (plan !== "free") balances[plan]--;
+    /* Exercise weapons são desbloqueio permanente: bucket > 0 = possui —
+     * não há mais consumo de carga por golpe. */
     const dummyBonus = contextId ? Math.max(0, Number(context.bonus) || 0) : 0;
     const bonus = ((plan === "lasting" ? 150 : plan === "exercise" ? 125 : 100) + dummyBonus * 100) / 100;
     const boostMul=i<boostedHits?Math.max(1,Number(p.skillBoost.mul)||1):1;
@@ -3733,11 +3801,12 @@ function sanitizeWheelState(raw,p){
 /* Sanitiza o mapa `imbuements` enviado pelo cliente (tick/save): objeto
  * {storeKey: [{key, tier, rest, bonus?}]}, storeKey "inst:<id>" ou
  * "equip:<slot>" ≤80 chars, entries com key ≤64, tier int 1-3, rest
- * 0..24h, bonus opcional finito. Máx 4 por storeKey (cap oficial é 3).
+ * 0..36h (20h base + 12h de bônus da Imbuing Shrine da GH + margem),
+ * bonus opcional finito. Máx 4 por storeKey (cap oficial é 3).
  * Retorna null quando o payload não é objeto — mantém o estado atual. */
 function sanitizeImbuementState(raw){
   if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
-  const REST_MAX=24*3600*1000,out={};
+  const REST_MAX=36*3600*1000,out={};
   for(const k of Object.keys(raw)){
     const key=String(k).slice(0,80),list=raw[k];
     if(!key.startsWith("inst:")&&!key.startsWith("equip:"))continue;
@@ -6659,8 +6728,18 @@ function equipFromContainerAuth(p,slug,source,opts){
   opts=opts||{};
   const it=ITEMS[slug];
   if(!p||!it||!it.s)return {ok:false,msg:"Esse item não é equipável"};
-  const slot=String(it.s);
+  let slot=String(it.s);
   if(slot==="ammo")return {ok:false,msg:"Use a seleção de munição do quiver"};
+  /* Segundo slot de arma do paladino (arco/besta reserva — o helper alterna
+   * a arma "na mão" por nº de alvos). Só distance e só paladin/RP. */
+  if(String(opts.slot||"")==="weapon2"){
+    const vocW2=String(p.voc||"").toLowerCase().replace(/[^a-z]/g,"");
+    if(vocW2!=="paladin"&&vocW2!=="royalpaladin")
+      return {ok:false,msg:"Somente paladins têm o segundo slot de arma"};
+    if(slot!=="weapon"||!(it.t==="distance"||it.type==="distance"))
+      return {ok:false,msg:"O segundo slot só aceita arco ou crossbow"};
+    slot="weapon2";
+  }
   const fromPouch=source==="pouch";
   if(fromPouch)return {ok:false,msg:"Mova o item da Loot Pouch para a mochila antes de equipar"};
   // Presença ANTES dos requisitos: se o item não está no container informado
@@ -6772,6 +6851,61 @@ function autoAmmoForWeaponAuth(p,slug,it){
   else{cfg.refillBolt=ammoSlug;if(!cfg.refillArrow)cfg.refillArrow="";}
   return ammoSlug;
 }
+
+/* --------------------------------------------------- dual-weapon do RP
+ * Espelho do combat.js do cliente (paladinWeaponPick/Swap): equip.weapon é
+ * sempre a arma "na mão"; weapon2 a reserva. O Helper define "use crossbow
+ * com N alvos" / "use bow com M alvos" — a arma ativa é a do tipo com o
+ * MAIOR threshold <= nº de alvos vivos (abaixo dos dois, o MENOR; empate,
+ * a atual). O jogador nunca alterna manualmente. */
+function paladinDualWeaponOkAuth(p){
+  const v=String(p&&p.voc||"").toLowerCase().replace(/[^a-z]/g,"");
+  return v==="paladin"||v==="royalpaladin";}
+function paladinWeaponKindOfAuth(p,slot){
+  const e=p&&p.equip&&p.equip[slot];
+  if(!e||!e.item)return null;
+  const it=ITEMS[e.item];
+  if(!it||!(it.t==="distance"||it.type==="distance"))return null;
+  return weaponAmmoKind(it,e.item);}
+function paladinWeaponPickAuth(p,targets){
+  if(!paladinDualWeaponOkAuth(p))return null;
+  const k1=paladinWeaponKindOfAuth(p,"weapon");
+  const k2=paladinWeaponKindOfAuth(p,"weapon2");
+  if(!k1||!k2){
+    // Mão vazia + reserva carregada promove a reserva; arma não-distance na
+    // mão (spear/melee) ou slot único = escolha explícita, a regra não toca.
+    if(!k2)return null;
+    return (!k1&&p.equip.weapon&&p.equip.weapon.item)?null:"weapon2";}
+  if(k1===k2)return null;
+  const cfg=p.config||{};
+  const bowThr=Math.max(1,Math.floor(Number(cfg.rpBowTargets)||2));
+  const xbowThr=Math.max(1,Math.floor(Number(cfg.rpXbowTargets)||1));
+  const n=Math.max(0,Math.floor(Number(targets)||0));
+  let want;
+  if(n>=bowThr&&n>=xbowThr)want=bowThr>=xbowThr?"arrow":"bolt";
+  else if(n>=bowThr)want="arrow";
+  else if(n>=xbowThr)want="bolt";
+  else want=bowThr<=xbowThr?"arrow":"bolt";
+  if(bowThr===xbowThr&&n>=bowThr)want=k1;
+  return k1===want?"weapon":"weapon2";}
+function paladinWeaponSwapAuth(p){
+  const eq=p.equip,tmp=eq.weapon;
+  eq.weapon=eq.weapon2;eq.weapon2=tmp;
+  for(const slot of ["weapon","weapon2"]){
+    const e=eq[slot];
+    if(!e||!e.instId||!Array.isArray(p.itemInstances))continue;
+    const inst=p.itemInstances.find((i)=>i&&String(i.id)===String(e.instId));
+    if(inst)inst.loc="equip:"+slot;
+  }
+  const w=eq.weapon;
+  if(!w||!w.item)return;
+  const cur=eq.ammo&&eq.ammo.item?ITEMS[eq.ammo.item]:null;
+  if(cur&&ammoCompatibleWithWeapon(cur,w.item))return;
+  autoAmmoForWeaponAuth(p,w.item,ITEMS[w.item]);}
+function paladinAutoWeaponAuth(p,living){
+  if(!p||!p.equip||!p.equip.weapon2)return;
+  const targets=(Array.isArray(living)?living:[]).filter((m)=>m&&m.hp>0).length;
+  if(paladinWeaponPickAuth(p,targets)==="weapon2")paladinWeaponSwapAuth(p);}
 function creditHuntLoot(p,slug,count){
   if(!p||!slug)return {ok:false,discarded:true};
   count=Math.max(1,Math.floor(Number(count)||1));
@@ -6941,6 +7075,281 @@ function soulwarTaintExpMultiplier(auth,p){
   const level=soulwarTaintLevel(p,auth&&auth.clock);
   return level?SOULWAR_TAINTS[level-1].exp:1;
 }
+/* Grants disparados pelo ABATE de um boss de arena (espelho do
+ * bossKillGrant do cliente, que lê BOSS_DEFS[id].killReward). O engine não
+ * carrega game.js — a tabela fica duplicada aqui e cobre o que a luta
+ * autoritativa precisa persistir no save dos membros. */
+const BOSS_KILL_REWARDS={
+  "ungrezz":{
+    outfit:{base:"demon-hunter",addons:0},
+    bossAccess:"inquisition-demon-forge",
+  },
+};
+function bossKillGrant(p,bossId){
+  const reward=p&&BOSS_KILL_REWARDS[String(bossId||"")];
+  if(!reward)return null;
+  if(reward.bossAccess){
+    p.bossAccess=p.bossAccess||{};
+    p.bossAccess[reward.bossAccess]=true;
+  }
+  if(reward.outfit&&reward.outfit.base){
+    p.wardrobe=p.wardrobe||{outfits:{},mounts:{}};
+    p.wardrobe.outfits=p.wardrobe.outfits||{};
+    const outfitId=reward.outfit.base+"-"+(p.sexo==="f"?"f":"m");
+    const cur=Number(p.wardrobe.outfits[outfitId])||0;
+    p.wardrobe.outfits[outfitId]=Math.max(cur,Number(reward.outfit.addons)||0);
+  }
+  return reward;
+}
+
+/* ================== THE INQUISITION (instância global) ==================
+ * Uma única sala persistente compartilhada por todas as contas: paths
+ * isolados ligados por teleportes de célula, respawn por área em slots
+ * fixos de 45s, morte expulsa o char da quest e o Ushuriel ressurge após a
+ * janela do corpo-teleporte (120s). Nada aqui encerra a instância. */
+const INQ_RESPAWN_MS=45000,INQ_TELEPORT_COOLDOWN_MS=1500;
+
+function sanitizeInqAreas(list,w,h){
+  const out=[];
+  if(!Array.isArray(list))return out;
+  for(const a of list){
+    if(!a||typeof a!=="object")continue;
+    const r=a.rect||{};
+    const rect={x1:Math.max(0,Math.min(w-1,Math.floor(Number(r.x1)||0))),
+      y1:Math.max(0,Math.min(h-1,Math.floor(Number(r.y1)||0))),
+      x2:Math.max(0,Math.min(w-1,Math.floor(Number(r.x2)||0))),
+      y2:Math.max(0,Math.min(h-1,Math.floor(Number(r.y2)||0)))};
+    if(rect.x2<rect.x1||rect.y2<rect.y1)continue;
+    const pool=(Array.isArray(a.pool)?a.pool:[]).map((e)=>({
+      slug:String(e&&e.slug||""),w:Math.max(0,Number(e&&e.w)||1)}))
+      .filter((e)=>e.slug&&e.w>0&&monsterDef(e.slug));
+    if(!pool.length)continue;
+    const count=Math.max(1,Math.min(64,Math.floor(Number(a.count)||1)));
+    const slots=[];
+    /* Reidratação: slots round-tripados carregam o mobId vivo — sem isso o
+     * restart enxergaria todos os slots vazios e spawnaria duplicatas. */
+    const oldSlots=Array.isArray(a.slots)?a.slots:[];
+    for(let i=0;i<count;i++){
+      const os=oldSlots[i]||{};
+      slots.push({mobId:os.mobId?String(os.mobId):null,
+        respawnAt:Math.max(0,Number(os.respawnAt)||0)});
+    }
+    out.push({id:String(a.id||("area-"+out.length)),rect,pool,count,
+      respawnMs:Math.max(1000,Number(a.respawnMs)||INQ_RESPAWN_MS),slots});
+  }
+  return out.slice(0,32);
+}
+function sanitizeInqTeleports(list,w,h){
+  const out=[];
+  if(!Array.isArray(list))return out;
+  for(const t of list){
+    if(!t||!t.to)continue;
+    const x=Math.floor(Number(t.x)),y=Math.floor(Number(t.y)),
+      dx=Math.floor(Number(t.to.x)),dy=Math.floor(Number(t.to.y));
+    if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(dx)||!Number.isFinite(dy))continue;
+    if(x<0||y<0||x>=w||y>=h||dx<0||dy<0||dx>=w||dy>=h)continue;
+    out.push({x,y,to:{x:dx,y:dy}});
+  }
+  return out.slice(0,64);
+}
+function sanitizeInqThrones(obj,w,h){
+  const out={};
+  if(!obj||typeof obj!=="object")return out;
+  for(const k of Object.keys(obj)){
+    const e=obj[k]||{},x=Math.floor(Number(e.x)),y=Math.floor(Number(e.y));
+    if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>=w||y>=h)continue;
+    out[String(k)]={x,y};
+  }
+  return out;
+}
+function sanitizeInqUshuriel(obj,w,h){
+  if(!obj||typeof obj!=="object")return null;
+  const room=obj.room||null,cell=obj.bossCell||null;
+  if(!room||!cell)return null;
+  const x1=Math.max(0,Math.min(w-1,Math.floor(Number(room.x1)||0))),
+    y1=Math.max(0,Math.min(h-1,Math.floor(Number(room.y1)||0))),
+    x2=Math.max(0,Math.min(w-1,Math.floor(Number(room.x2)||0))),
+    y2=Math.max(0,Math.min(h-1,Math.floor(Number(room.y2)||0)));
+  if(x2<x1||y2<y1)return null;
+  return {
+    room:{x1,y1,x2,y2},
+    bossCell:{x:Math.max(x1,Math.min(x2,Math.floor(Number(cell.x)||x1))),
+      y:Math.max(y1,Math.min(y2,Math.floor(Number(cell.y)||y1)))},
+    slug:String(obj.slug||"ushuriel"),
+    access:String(obj.access||"inquisition-crystals-cave"),
+    toThrone:String(obj.toThrone||"crystals-cave"),
+    outfitAddon:Math.max(0,Math.min(3,Number(obj.outfitAddon)||0)),
+    completeAccess:String(obj.completeAccess||""),
+    corpseMs:Math.max(10000,Number(obj.corpseMs)||120000),
+    alive:!!obj.alive,respawnAt:Math.max(0,Number(obj.respawnAt)||0),
+    corpse:obj.corpse&&obj.corpse.to?{
+      x:Math.floor(Number(obj.corpse.x)),y:Math.floor(Number(obj.corpse.y)),
+      expiresAt:Math.max(0,Number(obj.corpse.expiresAt)||0),
+      to:{x:Math.floor(Number(obj.corpse.to.x)),y:Math.floor(Number(obj.corpse.to.y))},
+    }:null,
+  };
+}
+/* Célula livre e caminhável dentro do rect (scan + fallback aleatório). */
+function inqFreeCellInRect(auth,rect){
+  const used=authorityOccupancy(auth,null);
+  const cells=[];
+  for(let y=rect.y1;y<=rect.y2;y++)for(let x=rect.x1;x<=rect.x2;x++){
+    if(authorityCellBlocked(auth,x,y))continue;
+    if(used.has(x+":"+y))continue;
+    cells.push({cx:x,cy:y});
+  }
+  if(!cells.length)return null;
+  return cells[Math.floor(random(auth)*cells.length)]||cells[0];
+}
+function inqPickSlug(auth,pool){
+  let total=0;for(const e of pool)total+=e.w;
+  let roll=random(auth)*total;
+  for(const e of pool){roll-=e.w;if(roll<=0)return e.slug;}
+  return pool[pool.length-1].slug;
+}
+function inqSpawnMob(auth,slug,boss,id,cx,cy){
+  const mob=makeMob(auth,String(slug),!!boss,String(id||""),null);
+  if(!mob)return null;
+  const gw=Number(auth.gridW)||30,gh=Number(auth.gridH)||30;
+  mob.cx=cx;mob.cy=cy;mob.x=(cx+.5)/gw;mob.y=(cy+.5)/gh;mob.sx=mob.x;mob.sy=mob.y;
+  auth.mobs.push(mob);
+  return mob;
+}
+/* Escopo de recompensa na instância global: a "party" engajada no mob —
+ * partyKey do alvo atual do mob (quem ele está atacando); sem alvo, o
+ * jogador vivo mais próximo. */
+function inqRewardScope(auth,mob){
+  if(!auth||!mob)return [];
+  let anchor=null;
+  try{anchor=authorityMobTarget(auth,mob);}catch(e){anchor=null;}
+  if(!anchor){
+    let bd=1e9;
+    for(const item of auth.players||[]){
+      if(!item||!item.p||!(item.p.hp>0))continue;
+      const d=Math.abs((Number(item.cx)||0)-(Number(mob.cx)||0))+
+        Math.abs((Number(item.cy)||0)-(Number(mob.cy)||0));
+      if(d<bd){bd=d;anchor=item;}
+    }
+  }
+  if(!anchor)return [];
+  const key=playerPartyKey(anchor);
+  return (auth.players||[]).filter((item)=>item&&playerPartyKey(item)===key);
+}
+/* Ushuriel cai: acesso ao próximo trono para quem está na sala, corpo vira
+ * teleporte por corpseMs e o boss ressurge quando a janela fecha. */
+function inqOnBossDeath(auth,mob,stepTs,now){
+  const u=auth.inqUshuriel;
+  if(u&&mob&&String(mob.slug||"")===u.slug){
+    const expires=Number(now)+u.corpseMs;
+    for(const item of auth.players||[]){
+      if(!item||!item.p||!(item.p.hp>0))continue;
+      const g=entityGridCell(item,auth);
+      if(g.cx<u.room.x1||g.cx>u.room.x2||g.cy<u.room.y1||g.cy>u.room.y2)continue;
+      item.p.bossAccess=item.p.bossAccess||{};
+      item.p.bossAccess[u.access]=true;
+      if(u.outfitAddon>0){
+        item.p.wardrobe=item.p.wardrobe||{outfits:{},mounts:{}};
+        item.p.wardrobe.outfits=item.p.wardrobe.outfits||{};
+        const oid="demon-hunter-"+(item.p.sexo==="f"?"f":"m");
+        const cur=Number(item.p.wardrobe.outfits[oid])||0;
+        item.p.wardrobe.outfits[oid]=Math.max(cur,u.outfitAddon);
+      }
+      if(u.completeAccess)item.p.bossAccess[u.completeAccess]=true;
+      const pos=entityPosition(item,.5,.5);
+      auth.events.push({t:"effect",id:String(item.id),access:u.access,
+        x:pos.x,y:pos.y,screen:true,fx:"magic-green",ts:stepTs+200});
+    }
+    const dest=auth.inqThrones[u.toThrone]||{x:mob.cx,y:mob.cy};
+    u.corpse={x:Number(mob.cx),y:Number(mob.cy),expiresAt:expires,
+      to:{x:Number(dest.x),y:Number(dest.y)}};
+    u.alive=false;u.respawnAt=expires;
+    const deadPos=entityPosition(mob,.5,.5);
+    auth.events.push({t:"effect",x:deadPos.x,y:deadPos.y,screen:true,
+      fx:"magic-blue",ts:stepTs+300});
+  }
+}
+function inqWarpPlayer(auth,item,to,now,fx){
+  const gw=Number(auth.gridW)||30,gh=Number(auth.gridH)||30;
+  item.cx=Math.max(0,Math.min(gw-1,Math.floor(Number(to.x))));
+  item.cy=Math.max(0,Math.min(gh-1,Math.floor(Number(to.y))));
+  item.x=(item.cx+.5)/gw;item.y=(item.cy+.5)/gh;
+  item.sx=item.x;item.sy=item.y;
+  item.targetId=null;item.aimId=null;item._inqTeleAt=Number(now);
+  auth.events.push({t:"effect",id:String(item.id),x:item.x,y:item.y,
+    screen:true,fx:fx||"magic-blue",ts:Number(now)});
+}
+/* Tick da quest persistente — roda dentro do step quando auth.inquisition. */
+function inquisitionTick(auth,now){
+  if(!auth||!auth.inquisition)return;
+  /* 1) Respawn por slot: mob morto desmarca o slot; 45s depois nasce um
+   * novo slug sorteado do pool em célula livre da área. */
+  for(const area of auth.inqAreas||[]){
+    for(let i=0;i<area.slots.length;i++){
+      const slot=area.slots[i];
+      const alive=slot.mobId&&(auth.mobs||[]).some((m)=>m&&m.hp>0&&String(m.id)===String(slot.mobId));
+      if(alive)continue;
+      if(slot.mobId&&!slot.respawnAt)slot.respawnAt=Number(now)+area.respawnMs;
+      if(!slot.respawnAt)slot.respawnAt=Number(now);
+      if(slot.respawnAt>now)continue;
+      const cell=inqFreeCellInRect(auth,area.rect);
+      if(!cell){slot.respawnAt=Number(now)+3000;continue;}
+      const slug=inqPickSlug(auth,area.pool);
+      const mob=inqSpawnMob(auth,slug,false,"inq-"+area.id+"-"+i,cell.cx,cell.cy);
+      if(mob){
+        mob._inqArea=area.id;mob._inqSlot=i;
+        slot.mobId=mob.id;slot.respawnAt=0;
+      }else slot.respawnAt=Number(now)+3000;
+    }
+  }
+  /* 2) Teleportes de célula (saídas de path + corpo do Ushuriel): piso
+   * no tile warpa o char para o destino. Cooldown anti-loop de 1,5s. */
+  const u=auth.inqUshuriel;
+  const corpse=u&&u.corpse&&Number(u.corpse.expiresAt)>now?u.corpse:null;
+  if(u&&u.corpse&&!corpse){
+    u.corpse=null;
+  }
+  for(const item of auth.players||[]){
+    if(!item||!item.p||!(item.p.hp>0))continue;
+    if(Number(item._inqTeleAt)&&now-Number(item._inqTeleAt)<INQ_TELEPORT_COOLDOWN_MS)continue;
+    const g=entityGridCell(item,auth);
+    if(corpse&&g.cx===corpse.x&&g.cy===corpse.y){
+      inqWarpPlayer(auth,item,corpse.to,now,"magic-blue");
+      continue;
+    }
+    for(const t of auth.inqTeleports||[]){
+      if(g.cx===t.x&&g.cy===t.y){inqWarpPlayer(auth,item,t.to,now,"magic-blue");break;}
+    }
+  }
+  /* 3) Ushuriel: janela do corpo fechou → ressurge no bossCell. */
+  if(u&&!u.alive&&(!u.respawnAt||u.respawnAt<=now)){
+    const cell=inqFreeCellInRect(auth,{x1:u.bossCell.x,y1:u.bossCell.y,x2:u.bossCell.x,y2:u.bossCell.y})||
+      inqFreeCellInRect(auth,u.room)||u.bossCell;
+    const mob=inqSpawnMob(auth,u.slug,true,"ushuriel",cell.cx,cell.cy);
+    if(mob){u.alive=true;u.respawnAt=0;
+      const pos=entityPosition(mob,.5,.5);
+      auth.events.push({t:"effect",mob:u.slug,mobId:String(mob.id),
+        x:pos.x,y:pos.y,screen:true,fx:"magic-purple",ts:Number(now)});}
+  }
+  /* 4) Morte expulsa: hp<=0 sai da instância (a conta resolve o retorno
+   * à cidade via inqExpelled — espelhado no descriptor). */
+  const players=auth.players||[];
+  for(let i=players.length-1;i>=0;i--){
+    const item=players[i];
+    if(!item||!item.p||Number(item.p.hp)>0)continue;
+    players.splice(i,1);
+    auth.inqExpelled=auth.inqExpelled||[];
+    /* O p expulso viaja na fila até o server extrair (pouch/exp/access) —
+     * sem isso o loot do char dentro da quest se perderia. */
+    auth.inqExpelled.push({id:String(item.id),at:Number(now),
+      accountId:Number(item.accountId)||(item.p&&Number(item.p.accountId))||0,
+      p:clonePlayerState(item.p)});
+    if(auth.inqExpelled.length>64)auth.inqExpelled.shift();
+    const pos=entityPosition(item,.5,.5);
+    auth.events.push({t:"effect",id:String(item.id),name:(item.p&&item.p.name)||"",
+      x:pos.x,y:pos.y,screen:true,fx:"teleport",ts:Number(now)});
+  }
+}
+
 function soulwarGrantBossTaint(p,bossId,now){
   if(!p||SOULWAR_TAINT_BOSSES.indexOf(String(bossId||""))===-1)return 0;
   const st=soulwarTaintState(p,now);
@@ -8961,8 +9370,9 @@ function oberonSpawnHelpersAuth(auth,now){
 }
 /* ================================================================ ECHO RAID
  * Port do sistema do crystalserver (data-global/lib/core/echo_warden.lua):
- * kill de monstro 1–4★ do bestiário (sem boss/summon/forge stack) rola
- * — estendido de 1–2★ oficial para cobrir as hunts 250+/400+ (4★).
+ * kill de monstro 1–5★ do bestiário (sem boss/summon/forge stack) rola
+ * — estendido de 1–2★ oficial para cobrir todas as hunts (5★ inclui
+ * as BLOOD ROTTEN).
  * 100/200000 (0.05%) → portal nasce no tile do cadáver 30s depois e fica
  * 2min no chão. Jogador pisando arma a raid: portal some, aguarda 60s e
  * nascem 1 Echo Warden (4x HP) + 7–12 minions (1.5x HP) no tile.
@@ -8988,7 +9398,10 @@ function echoEligibleAuth(mob){
   if(!mob||mob.boss||mob.bossHelper||mob.summoned)return false;
   if(mob.echoSpawned||mob.echoWarden||mob.echoMinion)return false;
   if(mob.fiendish||mob.influenced||Number(mob.sinisterStacks)>0)return false;
-  const s=echoMobStarsAuth(mob);return s>=1&&s<=4;
+  /* 1–5★ — as hunts BLOOD ROTTEN (Darklight/Putrefactory/Jade/Gloom) usam
+   * mobs 5★; sem isso o roll nunca acontecia nelas (a tabela de charm já
+   * previa 5:30 para o warden). */
+  const s=echoMobStarsAuth(mob);return s>=1&&s<=5;
 }
 /* Chamado no loop de mortes: warden → recompensa; elegível → roll do portal. */
 function echoOnKillAuth(auth,mob,now){
@@ -10444,6 +10857,9 @@ function step(auth,now,opts){if(auth.ended)return;
     if(item.p.hp<=0||item.downUntil)continue;
     const living=combatLivingFor(auth,item);
     if(!living.length)continue;
+    // RP dual-weapon: a regra do Helper (crossbow N / bow M alvos) decide a
+    // arma "na mão" para todo o step — o jogador nunca alterna manualmente.
+    paladinAutoWeaponAuth(item.p,living);
     item.attackAcc+=dt;
     const p=item.p,interval=playerAttackInterval(p,now);
     let hitIdx=0; // index do hit dentro do step (para espaçar floaters)
@@ -10823,8 +11239,12 @@ function step(auth,now,opts){if(auth.ended)return;
       if(auth.unwelcome)auth.unwelcome.brotherDone=true;
     }
     if(mob.unwelcomeWormling)unwelcomeWormlingExplode(auth,mob,stepTs,now);
-    const leader=auth.players[0];
-    const lootDrops=reward(auth,mob,auth.players,stepTs),deadPos=entityPosition(mob,.5,.5);
+    /* The Inquisition (instância global compartilhada): exp/loot só para a
+     * "party" da conta engajada no mob — sem escopo o abate de um jogador
+     * dividiria exp e mandaria o loot para quem nunca encostou nele. */
+    const rewardPlayers=auth.inquisition?inqRewardScope(auth,mob):auth.players;
+    const leader=rewardPlayers[0]||auth.players[0];
+    const lootDrops=reward(auth,mob,rewardPlayers,stepTs),deadPos=entityPosition(mob,.5,.5);
     auth.events.push({t:"kill",mob:mob.slug,mobId:String(mob.id),targetId:String(mob.id),name:mob.def?mob.def.name:mob.slug,
       exp:Number(auth._lastKillExp)||0,gained:Number(auth._lastKillExp)||0,shares:auth._lastKillShares||[],
       loot:lootDrops,x:deadPos.x,y:deadPos.y,
@@ -10834,21 +11254,31 @@ function step(auth,now,opts){if(auth.ended)return;
     echoOnKillAuth(auth,mob,stepTs);
     if(mob.boss){
       const isHuntMiniBoss=auth.kind==="hunt";
-      // Boss de arena (kind=boss) encerra a luta; mini boss de HUNT não —
-      // a caçada continua, só o loot vai para o Reward Chest.
-      if(!isHuntMiniBoss){auth.ended=true;auth.terminalReason="boss-defeated";auth.bossDefeated=true;authMarkBossEngaged(auth,true);}
+      // Inquisition é instância persistente compartilhada: o Ushuriel caindo
+      // NÃO encerra a sala — corpo vira teleporte por 120s e ele resurge.
+      if(auth.inquisition){
+        inqOnBossDeath(auth,mob,stepTs,now);
+      } else if(!isHuntMiniBoss){
+        // Boss de arena (kind=boss) encerra a luta; mini boss de HUNT não —
+        // a caçada continua, só o loot vai para o Reward Chest.
+        auth.ended=true;auth.terminalReason="boss-defeated";auth.bossDefeated=true;authMarkBossEngaged(auth,true);
+      }
       if(leader){
         const bossKey=auth.bossId||mob.slug;
         leader.p.bosses[bossKey]=leader.p.bosses[bossKey]||{};
         leader.p.bosses[bossKey].kills=(Number(leader.p.bosses[bossKey].kills)||0)+1;
       }
-      if(!isHuntMiniBoss&&!authIsWorldBoss(auth))for(const item of auth.players)soulwarGrantBossTaint(item.p,auth.bossId||mob.slug,now);
+      if(!isHuntMiniBoss&&!authIsWorldBoss(auth))for(const item of rewardPlayers){
+        soulwarGrantBossTaint(item.p,auth.bossId||mob.slug,now);
+        bossKillGrant(item.p,auth.bossId||mob.slug);
+      }
     }
   }
 
   bloodrottenTick(auth,now);
   unwelcomeTick(auth,now);
   brainheadTick(auth,now);
+  inquisitionTick(auth,now);
   /* ---------- ATAQUE DOS MONSTROS (melee + skills) ---------- */
   for(const mob of auth.mobs){
     if(mob.def?.noAttack)continue;
@@ -10921,7 +11351,9 @@ function step(auth,now,opts){if(auth.ended)return;
     if(bm&&Number(bm.maxHp)>0&&Number(bm.hp)<Number(bm.maxHp))authMarkBossEngaged(auth);
   }
   // Batalha PvP não usa fullWipe — respawn contínuo até o fim do timer.
-  if(!auth.pvpBattle&&auth.players.every((x)=>x.p.hp<=0||x.downUntil))fullWipe(auth);
+  // Inquisition também não: char morto é EXPULSO pelo inquisitionTick e a
+  // sala global nunca encerra por wipe.
+  if(!auth.pvpBattle&&!auth.inquisition&&auth.players.every((x)=>x.p.hp<=0||x.downUntil))fullWipe(auth);
   if(auth.pvpBattle)pvpBattleTick(auth,now,opts&&opts.dt);
   if(auth.ended&&auth.bloodrotten)bloodrottenTick(auth,now);
   if(!auth.ended)for(const mob of auth.mobs||[])if(mob.hp>0)monsterThinkYell(auth,mob,now);
@@ -10930,7 +11362,9 @@ function step(auth,now,opts){if(auth.ended)return;
   // Em T-2s (AUTH_WAVE_TELEPORT_LEAD_MS) enfileira pendingSpawns / blink.
   // Também separa kill e makeMob×pack em respostas distintas e evita o custo
   // no step do último kill (catchup incluso).
-  if(!auth.ended&&auth.kind==="hunt"){
+  // Inquisition: os mobs nascem por slot/área no inquisitionTick — o
+  // sistema de waves de hunt não se aplica.
+  if(!auth.ended&&auth.kind==="hunt"&&!auth.inquisition){
     const empty=!auth.mobs.length&&!(auth.pendingSpawns&&auth.pendingSpawns.length);
     if(empty){
       if(dead.length){
@@ -11078,6 +11512,20 @@ function initializeAuthority(descriptor,instanceId,now){
       (FIENDISH_BASE_CHANCE+(descriptor.instanceMode==="pvp"?FIENDISH_PVP_BONUS:0))),
     gridW:Number(combat.gridW)||30,gridH:Number(combat.gridH)||30,
     blockedCells:combat.blockedCells||null,
+    /* The Inquisition: instância global persistente — salas isoladas por
+     * teleporte, respawn por área em slots de 45s, bosses sem encerrar. */
+    inquisition:!!combat.inquisition,
+    inqAreas:sanitizeInqAreas(combat.spawnAreas,
+      Number(combat.gridW)||30,Number(combat.gridH)||30),
+    inqTeleports:sanitizeInqTeleports(combat.teleports,
+      Number(combat.gridW)||30,Number(combat.gridH)||30),
+    inqThrones:sanitizeInqThrones(combat.throneEntries,
+      Number(combat.gridW)||30,Number(combat.gridH)||30),
+    inqUshuriel:sanitizeInqUshuriel(combat.ushuriel,
+      Number(combat.gridW)||30,Number(combat.gridH)||30),
+    inqExpelled:(Array.isArray(combat.expelled)?combat.expelled:[]).slice(-64).map((e)=>({
+      id:String(e&&e.id||""),at:Number(e&&e.at)||0,accountId:Number(e&&e.accountId)||0,
+      saved:!!(e&&e.saved),p:e&&e.p?clonePlayerState(e.p):null})),
     fixedSpawnCells:sanitizeFixedSpawnCells(combat.fixedSpawnCells,
       Number(combat.gridW)||30,Number(combat.gridH)||30),
     // Conta só ids não-"fixed-": os pontos fixos são EXTRAS ao pack —
@@ -11448,6 +11896,39 @@ function materializeAuthority(descriptor){const auth=descriptor.authority;if(!au
   // o renderer cai no fallback GRID_W=21 e os floaters saem na posição
   // errada (o grid real pode ser 30x30).
   descriptor.state.gridW=Number(auth.gridW)||30;descriptor.state.gridH=Number(auth.gridH)||30;
+  /* The Inquisition: round-trip dos campos da quest persistente. */
+  if(auth.inquisition){
+    descriptor.state.inquisition=true;
+    descriptor.state.spawnAreas=(auth.inqAreas||[]).map((a)=>({
+      id:a.id,rect:a.rect,count:a.count,respawnMs:a.respawnMs,
+      pool:a.pool.map((e)=>({slug:e.slug,w:e.w})),
+      slots:a.slots.map((s)=>({mobId:s.mobId?String(s.mobId):null,
+        respawnAt:Number(s.respawnAt)||0})),
+    }));
+    descriptor.state.teleports=(auth.inqTeleports||[]).map((t)=>({
+      x:t.x,y:t.y,to:{x:t.to.x,y:t.to.y}}));
+    descriptor.state.throneEntries=Object.assign({},auth.inqThrones||{});
+    descriptor.state.ushuriel=auth.inqUshuriel?{
+      room:auth.inqUshuriel.room,bossCell:auth.inqUshuriel.bossCell,
+      slug:auth.inqUshuriel.slug,access:auth.inqUshuriel.access,
+      toThrone:auth.inqUshuriel.toThrone,
+      outfitAddon:Number(auth.inqUshuriel.outfitAddon)||0,
+      completeAccess:String(auth.inqUshuriel.completeAccess||""),
+      corpseMs:auth.inqUshuriel.corpseMs,
+      alive:!!auth.inqUshuriel.alive,respawnAt:Number(auth.inqUshuriel.respawnAt)||0,
+      corpse:auth.inqUshuriel.corpse||null,
+    }:null;
+    descriptor.state.expelled=(auth.inqExpelled||[]).slice(-64).map((e)=>({
+      id:String(e&&e.id||""),at:Number(e&&e.at)||0,accountId:Number(e&&e.accountId)||0,
+      saved:!!(e&&e.saved),p:e&&e.saved?null:(e&&e.p||null)}));
+    /* O cliente desenha os portais de teleporte das saídas. */
+    descriptor.state.inqRender={
+      teleports:(auth.inqTeleports||[]).map((t)=>({x:t.x,y:t.y})),
+      corpse:auth.inqUshuriel&&auth.inqUshuriel.corpse?{
+        x:auth.inqUshuriel.corpse.x,y:auth.inqUshuriel.corpse.y,
+        expiresAt:Number(auth.inqUshuriel.corpse.expiresAt)||0}:null,
+    };
+  }
   /* Bakragore's Burden: o tick Bloodrotten no cliente usa o mesmo total
    * autoritativo para escalar summons (estado online compartilhado). */
   descriptor.state.bakragoreBurden=Math.max(0,Math.floor(Number(auth.bakragoreBurden)||0));
@@ -11579,7 +12060,7 @@ function advanceAuthorityState(serialized,elapsed,checkpointAt,visualState,opts)
     if(last&&auth.clock-last<60000)saveChars=false;else auth._pvpCharSaveAt=auth.clock;
   }
   descriptor=materializeAuthority(descriptor);
-  return {state:opts&&opts.rawState?descriptor:JSON.stringify(descriptor),characters:!saveChars?[]:auth.players.map((item)=>{
+  const charsOut=!saveChars?[]:auth.players.map((item)=>{
     // Guild tasks: delta de kills desde a última projeção persistida. A
     // marca (_guildKillsMark) vive dentro de p — serializa no mesmo
     // checkpoint que os próprios kills, então nunca conta duas vezes.
@@ -11588,7 +12069,20 @@ function advanceAuthorityState(serialized,elapsed,checkpointAt,visualState,opts)
     item.p._guildKillsMark=Object.assign({},kills);
     return {id:Number(item.id),data:JSON.stringify(item.p),level:item.p.level,voc:item.p.voc,
       hp:item.p.hp,mp:item.p.mp,max_hp:maxStats(item.p).hp,max_mp:maxStats(item.p).mp,
-      taskKills:Object.keys(taskKills).length?taskKills:null};}),terminalReason:auth.ended?auth.terminalReason:null};
+      taskKills:Object.keys(taskKills).length?taskKills:null};});
+  /* The Inquisition: chars expulsos (morte) já saíram do roster — o `p`
+   * deles projeta UMA vez aqui para o tick persistir pouch/exp/acesso no
+   * save do personagem. `saved` round-tripa no descriptor; o p é solto
+   * após projetar para não inflar o blob. */
+  if(auth.inquisition&&Array.isArray(auth.inqExpelled))for(const e of auth.inqExpelled){
+    if(!e||e.saved||!e.p)continue;
+    e.saved=true;
+    charsOut.push({id:Number(e.id),data:JSON.stringify(e.p),
+      level:Number(e.p.level)||1,voc:e.p.voc,hp:Number(e.p.hp)||0,mp:Number(e.p.mp)||0,
+      max_hp:maxStats(e.p).hp,max_mp:maxStats(e.p).mp,taskKills:null});
+    e.p=null;
+  }
+  return {state:opts&&opts.rawState?descriptor:JSON.stringify(descriptor),characters:charsOut,terminalReason:auth.ended?auth.terminalReason:null};
 }
 function protectedPlayer(descriptor,id){const auth=descriptor&&descriptor.authority;const item=auth&&auth.players.find((x)=>String(x.id)===String(id));return item?clone(item.p):null;}
 module.exports={initializeAuthority,materializeAuthority,advanceAuthorityState,protectedPlayer,applyPvpLoss,expForLevel,maxStats,
@@ -11607,6 +12101,7 @@ module.exports={initializeAuthority,materializeAuthority,advanceAuthorityState,p
   meleeDamage,distanceDamage,addSkillTries,addManaSpent,advanceTrainingPlayer,staminaRegenPlayer,FULL_STAMINA,playerDamage,playerSkill,attackSkillName,
   skillTriesNeeded,mlTriesNeeded,SKILL_MUL,VOC,gearSkillBonus,progressAttack,progressWeaponSkill,
   weaponAmmoKind,ammoCompatibleWithWeapon,ammoMatrixTargets,ammoMatrixCells,quiverPerfectShot,wandPerfectShot,weaponPerfectShot,distanceHitChance,
+  paladinDualWeaponOkAuth,paladinWeaponPickAuth,paladinWeaponSwapAuth,paladinAutoWeaponAuth,equipFromContainerAuth,
   rewardChestEnsure,rewardChestAdd,rewardChestClaimOne,rewardChestClaimBundle,rewardChestClaimAll,rewardChestDiscardBundle,
   mobHasExtractedMelee,skillUsesMeleeBlock,creditHuntLoot,carriedWeight,freeCapacity,itemUnitWeight,accountIsVip,
   ensurePlayerCapacity,DEFAULT_PLAYER_CAP,
@@ -11648,4 +12143,6 @@ module.exports={initializeAuthority,materializeAuthority,advanceAuthorityState,p
   applyPlayerPvpDamage,combatLivingFor,finalExp,
   soulwarTaintState,soulwarTaintLevel,soulwarInTaintZone,soulwarTaintDamageMultiplier,
   soulwarTaintExpMultiplier,soulwarGrantBossTaint,soulwarHasAllBossTaints,soulwarTaintPreventMonsterDeath,
-  soulwarTaintSpawnNearPlayer,soulwarTaintTick,SOULWAR_TAINTS,SOULWAR_TAINT_BOSSES,HUNTS};
+  soulwarTaintSpawnNearPlayer,soulwarTaintTick,SOULWAR_TAINTS,SOULWAR_TAINT_BOSSES,
+  BOSS_KILL_REWARDS,bossKillGrant,inquisitionTick,inqOnBossDeath,inqWarpPlayer,
+  sanitizeInqAreas,sanitizeInqTeleports,sanitizeInqThrones,sanitizeInqUshuriel,HUNTS};

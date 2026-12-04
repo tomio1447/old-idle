@@ -33,10 +33,8 @@ function bindGuildHallButton() {
   if (!btn || GUILD_HALL_UI.bound) return;
   GUILD_HALL_UI.bound = true;
   btn.addEventListener("click", () => {
-    if (!GUILD_HALL_UI.guildId) return;
-    GUILD_UI.guildId = GUILD_HALL_UI.guildId;
-    GUILD_UI.tab = "hall";
-    openGuildModal("detail");
+    if (!GUILD_HALL_UI.guildId || typeof openGuildHallWorld !== "function") return;
+    openGuildHallWorld();
   });
   for (const event of ["tibia-idle-session-invalid", "tibia-idle-server-offline"]) window.addEventListener(event, () => {
     btn.hidden = true; GUILD_HALL_UI.guildId = null;

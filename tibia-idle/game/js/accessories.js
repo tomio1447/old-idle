@@ -318,11 +318,24 @@ function itemVocationAllowed(p, it) {
   return it.vocs.some((v) => mine.has(normVocName(v)));
 }
 
+/* Segundo slot de arma do paladino: guarda o arco/besta reserva (o helper
+ * alterna qual está "na mão" por quantidade de alvos). Só aceita arma de
+ * distance e só existe para paladin/royal paladin. */
+function paladinDualWeaponOk(p) {
+  const v = String(p && p.voc || "").toLowerCase().replace(/[^a-z]/g, "");
+  return v === "paladin" || v === "royalpaladin";
+}
+
 function canEquipItem(p, slug, targetSlot) {
   const it = GAMEDATA.items[slug];
   if (!it || !it.s) return { ok: false, msg: "Esse item não é equipável." };
-  const slot = it.s;
-  if (targetSlot && targetSlot !== slot) {
+  let slot = it.s;
+  if (targetSlot === "weapon2") {
+    if (!paladinDualWeaponOk(p)) return { ok: false, msg: "Somente paladins têm o segundo slot de arma." };
+    if (slot !== "weapon" || it.t !== "distance")
+      return { ok: false, msg: "O segundo slot só aceita arco ou crossbow." };
+    slot = "weapon2";
+  } else if (targetSlot && targetSlot !== slot) {
     return { ok: false, msg: `Esse item equipa em ${slot}, não em ${targetSlot}.` };
   }
   if (it.lvl && p.level < it.lvl) return { ok: false, msg: `Requer nível ${it.lvl}.` };

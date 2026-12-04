@@ -487,30 +487,32 @@ function npcUmbralCreationHtml(p) {
 
   const renderRecipe = (r, tab, cost) => {
     let canCraft = true;
-    let reqHtml = "";
     const from = r.from || null;
     const to = r.to;
 
-    for (const [mat, qty] of Object.entries(cost)) {
-      const have = (p.bag && p.bag[mat] || 0) >= qty;
-      canCraft = canCraft && have;
-      reqHtml += `<div class="umbral-recipe-ing">${icon(mat, qty, have)}</div>`;
-    }
-
-    let sourceHtml = "";
+    // Dois slots de ingrediente, em colunas fixas: base (item de origem ou
+    // Dream Matter) + Cluster of Solace.
+    const slots = [];
     if (from) {
       const haveFrom = (p.bag && p.bag[from] || 0) >= 1;
       canCraft = canCraft && haveFrom;
-      sourceHtml = `<div class="umbral-recipe-ing">${icon(from, 1, haveFrom)}</div><span class="tiny dim">+</span>`;
+      slots.push(icon(from, 1, haveFrom));
     }
+    for (const [mat, qty] of Object.entries(cost)) {
+      const have = (p.bag && p.bag[mat] || 0) >= qty;
+      canCraft = canCraft && have;
+      slots.push(icon(mat, qty, have));
+    }
+    const [ingA, ingB] = slots;
 
     return `
-      <div class="shop-row umbral-recipe" style="align-items:center;gap:8px;flex-wrap:wrap">
-        ${sourceHtml}
-        ${reqHtml}
-        <span class="tiny dim">=</span>
-        <div class="umbral-recipe-res">${icon(to, 1, true)}</div>
-        <button class="sm primary" data-umbral-craft="${tab}" data-umbral-to="${to}" data-umbral-from="${from || ''}"
+      <div class="umbral-recipe">
+        <div class="umbral-ing">${ingA}</div>
+        <span class="umbral-op">+</span>
+        <div class="umbral-ing">${ingB}</div>
+        <span class="umbral-op">=</span>
+        <div class="umbral-res">${icon(to, 1, true)}<span class="umbral-res-name">${itemName(to)}</span></div>
+        <button class="sm primary umbral-btn" data-umbral-craft="${tab}" data-umbral-to="${to}" data-umbral-from="${from || ''}"
           data-umbral-dream="${cost['dream-matter'] || 0}" data-umbral-cluster="${cost['cluster-of-solace'] || 0}" ${canCraft ? "" : "disabled"}>
           Craft
         </button>
@@ -525,22 +527,24 @@ function npcUmbralCreationHtml(p) {
   const masterRows = UMBRAL_MASTER.recipes.map((r) => renderRecipe(r, "master", UMBRAL_MASTER.cost)).join("");
 
   return `
-    <div class="umbral-tabs row" style="gap:4px;margin-bottom:10px">
-      ${tabBtn("craft", "Craft Umbral", true)}
-      ${tabBtn("improve", "Upgrade to Umbral", false)}
-      ${tabBtn("master", "Master Umbral", false)}
-    </div>
-    <div data-umbral-panel="craft" class="umbral-panel">
-      <div class="small mb8 dim">Combine 1 Dream Matter + 50 Clusters of Solace to create a Crude Umbral item of your choice.</div>
-      ${craftRows}
-    </div>
-    <div data-umbral-panel="improve" class="umbral-panel" style="display:none">
-      <div class="small mb8 dim">Upgrade a Crude Umbral item to its Umbral version with 75 Clusters of Solace.</div>
-      ${improveRows}
-    </div>
-    <div data-umbral-panel="master" class="umbral-panel" style="display:none">
-      <div class="small mb8 dim">Transform an Umbral item into its Master version with 150 Clusters of Solace.</div>
-      ${masterRows}
+    <div class="umbral-root">
+      <div class="umbral-tabs">
+        ${tabBtn("craft", "Craft Umbral", true)}
+        ${tabBtn("improve", "Upgrade to Umbral", false)}
+        ${tabBtn("master", "Master Umbral", false)}
+      </div>
+      <div data-umbral-panel="craft" class="umbral-panel">
+        <div class="umbral-rule">Combine 1 Dream Matter + 50 Clusters of Solace to create a Crude Umbral item of your choice.</div>
+        <div class="umbral-recipes">${craftRows}</div>
+      </div>
+      <div data-umbral-panel="improve" class="umbral-panel" style="display:none">
+        <div class="umbral-rule">Upgrade a Crude Umbral item to its Umbral version with 75 Clusters of Solace.</div>
+        <div class="umbral-recipes">${improveRows}</div>
+      </div>
+      <div data-umbral-panel="master" class="umbral-panel" style="display:none">
+        <div class="umbral-rule">Transform an Umbral item into its Master version with 150 Clusters of Solace.</div>
+        <div class="umbral-recipes">${masterRows}</div>
+      </div>
     </div>`;
 }
 

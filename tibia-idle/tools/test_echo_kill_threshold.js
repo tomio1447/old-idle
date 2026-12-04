@@ -33,6 +33,14 @@ for (const server of [false, true]) {
   assert.equal(rolls, 2);
   assert.equal(state.echo.pending.length, 1);
   assert.equal(state.echo.kills, 0);
+  /* 5★ conta (hunts BLOOD ROTTEN usam mobs 5★); mob sem bestiário não. */
+  const five = Object.assign({}, mob, { slug: "sulphider", def: { best: { stars: 5 } } });
+  for (let i = 0; i < 1000; i++) kill(state, five, 1000);
+  assert.equal(rolls, 3);
+  assert.equal(state.echo.pending.length, 1);
+  const noStars = Object.assign({}, mob, { slug: "plunder-patriarch", def: {} });
+  for (let i = 0; i < 1000; i++) kill(state, noStars, 1000);
+  assert.equal(rolls, 3);
   kill(state, Object.assign({}, mob, { summoned: true }), 1000);
   assert.equal(state.echo.kills, 0);
   const other = { kind: "boss", events: [] };

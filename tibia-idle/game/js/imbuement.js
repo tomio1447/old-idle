@@ -53,6 +53,10 @@ const IMB_TIER_COINS = { 1: 30, 2: 60, 3: 90 };
 /* Duracao oficial: bases[1].duration segundos (72000 = 20h) */
 const IMB_DURACAO_MS = (typeof IMBDATA !== "undefined"
   ? IMBDATA.bases[1].duration : 72000) * 1000;
+/* Bônus da Imbuing/Gilded Imbuing Shrine da Guild Hall: +12h em qualquer
+ * imbuement aplicado enquanto o modal foi aberto pela shrine (19h→31h no
+ * pedido original; a base oficial aqui é 20h → shrine rende 32h). */
+const IMB_SHRINE_BONUS_MS = 12 * 3600 * 1000;
 
 /* Chave canonica de um imbuement aplicado: "Scorch|fire" */
 function imbKeyOf(group) {
@@ -305,17 +309,18 @@ function imbPrecheck(p, slot, key, tier) {
   return { ok: true, e: e, g: g, lista: lista };
 }
 
-/* Grava o imbuement no item (instId quando houver) — mesmo rest/bonus. */
-function imbApplySlot(p, slot, key, tier) {
+/* Grava o imbuement no item (instId quando houver) — `bonusMs` estende o
+ * rest inicial (bônus da Imbuing Shrine da GH). */
+function imbApplySlot(p, slot, key, tier, bonusMs) {
   const e = p.equip[slot];
   const instId = e && e.instId ? e.instId : null;
   const lista = imbOf(p, slot);
   p.imbuements = p.imbuements || {};
   p.imbuements[imbStoreKey(slot, instId)] =
-    lista.concat([{ key: key, tier: tier, rest: IMB_DURACAO_MS }]);
+    lista.concat([{ key: key, tier: tier, rest: IMB_DURACAO_MS + Math.max(0, Number(bonusMs) || 0) }]);
 }
 
-function imbAdd(p, slot, key, tier, protection) {
+function imbAdd(p, slot, key, tier, protection, bonusMs) {
   const pre = imbPrecheck(p, slot, key, tier);
   if (!pre.ok) return pre;
   if (!imbHaveMats(p, key, tier))
@@ -335,17 +340,17 @@ function imbAdd(p, slot, key, tier, protection) {
              msg: "A imbuiação FALHOU! Os materiais e o gold foram perdidos (" +
                   custo.pct + "% de chance)." };
 
-  imbApplySlot(p, slot, key, tier);
+  imbApplySlot(p, slot, key, tier, bonusMs);
   return { ok: true, msg: `${pre.g.name} ${IMB_TIER_NOME[tier - 1]} aplicado!`,
            cost: custo.price };
 }
 
 /* Via Tibia Coins: sem materiais, sem gold e sucesso garantido — o debito
  * dos coins ja foi feito pelo servidor (storeBuyImbuement) antes daqui. */
-function imbAddTc(p, slot, key, tier) {
+function imbAddTc(p, slot, key, tier, bonusMs) {
   const pre = imbPrecheck(p, slot, key, tier);
   if (!pre.ok) return pre;
-  imbApplySlot(p, slot, key, tier);
+  imbApplySlot(p, slot, key, tier, bonusMs);
   return { ok: true,
            msg: `${pre.g.name} ${IMB_TIER_NOME[tier - 1]} aplicado via Tibia Coins!` };
 }

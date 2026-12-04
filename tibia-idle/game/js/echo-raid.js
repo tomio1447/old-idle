@@ -56,16 +56,17 @@ function echoBestiaryStars(m) {
 }
 
 /* Guardas do crystalserver: sem summon/master, sem reward boss/bosstiary
- * boss, sem forge stack (fiendish/influenced), 1–4 estrelas — estendido
- * do 1–2★ oficial para cobrir as hunts 250+/400+ (4★). Mobs da
- * própria raid nunca re-disparam portal. */
+ * boss, sem forge stack (fiendish/influenced), 1–5 estrelas — estendido
+ * do 1–2★ oficial para cobrir todas as hunts (5★ inclui as BLOOD
+ * ROTTEN: Darklight/Putrefactory/Jade/Gloom). Mobs da própria raid
+ * nunca re-disparam portal. */
 function echoRaidEligibleMob(m) {
   if (!m) return false;
   if (m.boss || m.bossHelper || m.summoned) return false;
   if (m.echoSpawned || m.echoWarden || m.echoMinion) return false;
   if (m.fiendish || m.influenced || Number(m.sinisterStacks) > 0) return false;
   const s = echoBestiaryStars(m);
-  return s >= 1 && s <= 4;
+  return s >= 1 && s <= 5;
 }
 
 /* Chamado no loop de mortes do combate local. Faz o roll do portal e o

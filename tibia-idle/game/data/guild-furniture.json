@@ -200,7 +200,7 @@
       "id": "azure-carpet",
       "name": "Azure Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 23710,
       "componentIds": [
         23710
@@ -554,7 +554,7 @@
       "id": "bamboo-mat",
       "name": "Bamboo Mat",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 23433,
       "componentIds": [
         23433
@@ -1179,7 +1179,7 @@
       "id": "colourful-carpet",
       "name": "Colourful Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 24417,
       "componentIds": [
         24417
@@ -1206,7 +1206,7 @@
       "id": "colourful-pom-pom-carpet",
       "name": "Colourful Pom-Pom Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 35889,
       "componentIds": [
         35889
@@ -1233,7 +1233,7 @@
       "id": "crested-carpet",
       "name": "Crested Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 26152,
       "componentIds": [
         26152
@@ -1260,7 +1260,7 @@
       "id": "crimson-carpet",
       "name": "Crimson Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 23707,
       "componentIds": [
         23707
@@ -1337,7 +1337,7 @@
       "id": "dark-parquet",
       "name": "Dark Parquet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 23713,
       "componentIds": [
         23713
@@ -1364,7 +1364,7 @@
       "id": "decorated-carpet",
       "name": "Decorated Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 26154,
       "componentIds": [
         26154
@@ -1527,7 +1527,7 @@
       "id": "diamond-carpet",
       "name": "Diamond Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 24420,
       "componentIds": [
         24420
@@ -1746,7 +1746,7 @@
       "id": "emerald-carpet",
       "name": "Emerald Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 23711,
       "componentIds": [
         23711
@@ -2210,7 +2210,7 @@
       "id": "flowery-carpet",
       "name": "Flowery Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 24416,
       "componentIds": [
         24416
@@ -2237,7 +2237,7 @@
       "id": "flowery-grass",
       "name": "Flowery Grass",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 39797,
       "componentIds": [
         39797
@@ -2366,7 +2366,7 @@
       "id": "fur-carpet",
       "name": "Fur Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 24419,
       "componentIds": [
         24419
@@ -2622,7 +2622,7 @@
       "id": "grass",
       "name": "Grass",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 37019,
       "componentIds": [
         37019
@@ -3464,7 +3464,7 @@
       "id": "light-parquet",
       "name": "Light Parquet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 23712,
       "componentIds": [
         23712
@@ -3633,7 +3633,7 @@
       "id": "loose-opulent-floor-intarsia",
       "name": "Loose Opulent Floor Intarsia",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 42338,
       "componentIds": [
         42338
@@ -3861,7 +3861,7 @@
       "id": "midnight-panther-rug",
       "name": "Midnight Panther Rug",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 35895,
       "componentIds": [
         35895
@@ -4056,7 +4056,7 @@
       "id": "mystic-carpet",
       "name": "Mystic Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 26118,
       "componentIds": [
         26118
@@ -4083,7 +4083,7 @@
       "id": "natural-pom-pom-carpet",
       "name": "Natural Pom-Pom Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 35891,
       "componentIds": [
         35891
@@ -4110,7 +4110,7 @@
       "id": "night-sky-carpet",
       "name": "Night Sky Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 24422,
       "componentIds": [
         24422
@@ -4288,7 +4288,7 @@
       "id": "opulent-wood-floor-planks",
       "name": "Opulent Wood Floor Planks",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 42336,
       "componentIds": [
         42336
@@ -4360,7 +4360,7 @@
       "id": "owin-rug",
       "name": "Owin Rug",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 35893,
       "componentIds": [
         35893
@@ -4478,7 +4478,7 @@
       "id": "rolled-up-opulent-carpet",
       "name": "Rolled-Up Opulent Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 42340,
       "componentIds": [
         42340
@@ -4505,7 +4505,7 @@
       "id": "patterned-carpet",
       "name": "Patterned Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 24421,
       "componentIds": [
         24421
@@ -5060,7 +5060,7 @@
       "id": "romantic-carpet",
       "name": "Romantic Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 35899,
       "componentIds": [
         35899
@@ -5387,7 +5387,7 @@
       "id": "shaggy-carpet",
       "name": "Shaggy Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 26116,
       "componentIds": [
         26116
@@ -5489,7 +5489,7 @@
       "id": "star-carpet",
       "name": "Star Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 24423,
       "componentIds": [
         24423
@@ -5541,7 +5541,7 @@
       "id": "striped-carpet",
       "name": "Striped Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 24418,
       "componentIds": [
         24418
@@ -5988,7 +5988,7 @@
       "id": "verdant-carpet",
       "name": "Verdant Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 26114,
       "componentIds": [
         26114
@@ -6387,7 +6387,7 @@
       "id": "white-fur-carpet",
       "name": "White Fur Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 23432,
       "componentIds": [
         23432
@@ -6439,7 +6439,7 @@
       "id": "wooden-planks",
       "name": "Wooden Planks",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 26123,
       "componentIds": [
         26123
@@ -6493,7 +6493,7 @@
       "id": "yalaharian-carpet",
       "name": "Yalaharian Carpet",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 23431,
       "componentIds": [
         23431
@@ -6570,7 +6570,7 @@
       "id": "zaoan-bamboo-tiles-1",
       "name": "Zaoan Bamboo Tiles 1",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 37763,
       "componentIds": [
         37763
@@ -6622,7 +6622,7 @@
       "id": "zaoan-bamboo-tiles-3",
       "name": "Zaoan Bamboo Tiles 3",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 37765,
       "componentIds": [
         37765
@@ -6674,7 +6674,7 @@
       "id": "zaoan-bamboo-tiles-5",
       "name": "Zaoan Bamboo Tiles 5",
       "price": 100,
-      "count": 1,
+      "count": 5,
       "sourceItemId": 37767,
       "componentIds": [
         37767
@@ -10714,7 +10714,7 @@
       "category": "Upgrades",
       "published": true,
       "unavailableReason": null,
-      "kind": "decoration",
+      "kind": "shrine",
       "placement": "floor",
       "width": 1,
       "height": 1,
@@ -10795,7 +10795,7 @@
       "category": "Upgrades",
       "published": true,
       "unavailableReason": null,
-      "kind": "decoration",
+      "kind": "imbue",
       "placement": "floor",
       "width": 1,
       "height": 1,
@@ -10844,7 +10844,7 @@
       "category": "Upgrades",
       "published": true,
       "unavailableReason": null,
-      "kind": "decoration",
+      "kind": "imbue",
       "placement": "floor",
       "width": 1,
       "height": 1,
@@ -10974,7 +10974,7 @@
       "category": "Upgrades",
       "published": true,
       "unavailableReason": null,
-      "kind": "decoration",
+      "kind": "shrine",
       "placement": "floor",
       "width": 1,
       "height": 1,

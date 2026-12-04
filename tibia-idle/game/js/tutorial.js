@@ -10,9 +10,9 @@
  *      personagem PELA TELA DE PERSONAGENS (botao CONTA, clique no card =
  *      trocar) e configurar o Helper de cada um dos 4.
  *   5) Ao concluir os 4, credita 3 dias de VIP na conta (uma vez) e agenda
- *      1500 cargas de cada exercise weapon nos 4 personagens do tutorial
- *      (creditadas na proxima vez que cada um carregar — ver
- *      tutorialGrantExerciseIfDue, chamado em startGame).
+ *      o desbloqueio da Durable Exercise Weapon em todas as skills dos 4
+ *      personagens do tutorial (aplicada na proxima vez que cada um
+ *      carregar — ver tutorialGrantExerciseIfDue, chamado em startGame).
  *
  * Estado por conta (account.tutorial), sincronizado como missions/missionsDone
  * (o cliente manda o estado completo — ver accountUpdateTutorial no server).
@@ -391,12 +391,17 @@ function tutorialGrantExerciseIfDue(p) {
   const t = acc && acc.tutorial;
   if (!t || !t.rewardGranted || !Array.isArray(t.charIds)) return;
   if (t.charIds.map(String).indexOf(String(p.id)) === -1) return;
-  if (typeof ensureTraining !== "function" || typeof EXERCISE_WEAPONS === "undefined") return;
-  ensureTraining(p);
-  for (const id in EXERCISE_WEAPONS) p.exercise[id] = (p.exercise[id] || 0) + 1500;
+  if (typeof ensureTraining !== "function" || typeof TRAINING_SKILLS === "undefined") return;
+  const s = ensureTraining(p);
+  /* Exercise weapons são desbloqueio permanente por skill: o tutorial libera
+   * a Durable (mid) em todas as skills do personagem. */
+  for (const sk of TRAINING_SKILLS) {
+    const bk = s.balances[sk] = s.balances[sk] && typeof s.balances[sk] === "object" ? s.balances[sk] : {};
+    bk.exercise = Math.max(1, Math.floor(Number(bk.exercise) || 0));
+  }
   p.tutorialExerciseGranted = true;
   if (typeof toast === "function")
-    toast("Tutorial concluído: +1500 cargas de cada exercise weapon!", "level");
+    toast("Tutorial concluído: Durable Exercise Weapon desbloqueada em todas as skills!", "level");
   if (typeof save === "function") save();
 }
 function tutorialShowCompletionModal() {
@@ -410,7 +415,7 @@ function tutorialShowCompletionModal() {
         VOCÊ RECEBEU <b>${TUTORIAL_VIP_DAYS} DIAS DE VIP</b> NA SUA CONTA!
       </div>
       <div class="tiny dim" style="margin-bottom:16px">
-        As exercise weapons já foram adicionadas aos seus personagens.
+        As Durable Exercise Weapons já foram desbloqueadas nos seus personagens.
       </div>
       <button class="primary full" id="tutorial-reward-ok">OK</button>
     </div>`;

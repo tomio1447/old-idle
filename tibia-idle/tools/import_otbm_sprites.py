@@ -98,16 +98,19 @@ def ids_do_canary_otbm(data, path):
     ids = set()
 
     def attr(aid, ctx):
+        # Espelha o skipAttr do readCanaryV4 (game/js/otbm.js):
+        # str c/ u16 len {1,2,6,7,11,13,23,24}; u32 {3,12,16,22};
+        # u16 {4,5,9,10}; teleport {8}; u8 {14,15}.
         if aid in (1, 2, 6, 7, 11, 13, 23, 24):
             r.skip_str()
         elif aid in (3, 12, 16, 22):
             r.u32()
-        elif aid in (4, 5):
-            r.u16()
         elif aid == 9:
             ground = r.u16()
             if ctx.get("z") is not None:
                 ids.add(ground)
+        elif aid in (4, 5, 10):
+            r.u16()
         elif aid == 8:
             r.u16(); r.u16(); r.u8()
         elif aid in (14, 15):
@@ -126,6 +129,8 @@ def ids_do_canary_otbm(data, path):
             child = {"x": r.u16(), "y": r.u16(), "z": r.u8()}
         elif typ == 5:
             r.u8(); r.u8()
+        elif typ == 14:  # HOUSETILE: x/y u8 + houseId u32
+            r.u8(); r.u8(); r.u32()
         elif typ == 6:
             item = r.u16()
             if child.get("z") is not None:
@@ -266,8 +271,11 @@ def extrair_patterns(dat, spr, usados):
         # Patterns posicionais pertencem a grounds/borders/paredes OnBottom.
         # Em fluid containers e itens carregáveis, px/py representa subtipo
         # (cor do líquido etc.), não a coordenada do mapa.
+        # Grounds animados px=py=1 (água, lava: anim>1) também viram
+        # pattern — o runtime usa as durações reais do DAT em vez do
+        # timing fake da strip _anim.
         positional = bool({"Ground", "GroundBorder", "OnBottom"} & obj.flags)
-        if not positional or (group.px <= 1 and group.py <= 1):
+        if not positional or (group.px <= 1 and group.py <= 1 and group.anim <= 1):
             patterns.pop(str(cid), None)
             stale = os.path.join(TILES_DIR, "%d_pattern.png" % cid)
             if os.path.exists(stale):

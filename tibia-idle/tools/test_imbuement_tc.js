@@ -68,8 +68,18 @@ async function main() {
   let coins = 100;
   const db = {
     findAccountByToken: async (t) => (t === "tok" ? acc : null),
-    debitCoins: async (id, n) => { debits.push(n); if (coins < n) return false; coins -= n; return true; },
-    updateCoins: async () => { throw Error("debitCoins disponível — não usar updateCoins"); },
+    /* Contrato atual: débito atômico NT-first via db.spendStoreCoins —
+     * updateCoins/updateCoinsNt (read-modify-write) não podem ser usados. */
+    spendStoreCoins: async (id, n) => {
+      debits.push(n);
+      const nt = Math.max(0, Number(acc.coins_nt) || 0);
+      if (nt + coins < n) return null;
+      const ntSpent = Math.min(nt, n);
+      acc.coins_nt = nt - ntSpent; coins -= (n - ntSpent);
+      return { coins, coinsNt: acc.coins_nt };
+    },
+    updateCoins: async () => { throw Error("spendStoreCoins disponível — não usar updateCoins"); },
+    updateCoinsNt: async () => { throw Error("spendStoreCoins disponível — não usar updateCoinsNt"); },
     findAccountById: async () => ({ coins }),
     coinLedgerAdd: async (row) => { ledger.push(row); return row; },
   };

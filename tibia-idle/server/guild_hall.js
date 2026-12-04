@@ -65,7 +65,7 @@ async function state(db, token, charId) {
     templates: Catalog.templates.map((t) => ({ id: t.id, name: t.name, stage: t.stage,
       version: t.version, published: t.published, price: t.price })),
     furniture: Catalog.furniture.filter(Properties.furnitureReady).map((d) => ({ id: d.id, name: d.name,
-      price: d.price, width: d.width, height: d.height, rotations: d.rotations, kind: d.kind, sprite: d.sprite,
+      price: d.price, count: d.count, width: d.width, height: d.height, rotations: d.rotations, kind: d.kind, sprite: d.sprite,
       category: d.category, placement: d.placement, blocking: d.blocking, spriteIds: d.spriteIds,
       unfoldsTo: d.unfoldsTo, unfoldedSprite: d.unfoldedSprite,
       anim: d.anim, unfoldedAnim: d.unfoldedAnim })),
